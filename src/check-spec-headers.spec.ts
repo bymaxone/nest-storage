@@ -7,9 +7,10 @@
  * @layer tests
  */
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const SCRIPT = resolve(__dirname, '..', 'scripts', 'check-spec-headers.mjs')
 const REPO_ROOT = resolve(__dirname, '..')
@@ -20,6 +21,15 @@ interface Result {
 }
 
 const roots: string[] = []
+
+/**
+ * The environment without git's variables. A git hook exports GIT_DIR and others, and a fixture's git command
+ * would then write to that repository. Passed to every child: deleting from Jest's `process.env` does not
+ * reach them.
+ */
+const ENV = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))
+)
 
 /** A valid header followed by code. */
 const GOOD =
@@ -32,12 +42,12 @@ const HEADERLESS = 'import x from "x"\n'
 function scratch(files: Record<string, string>): string {
   const root = mkdtempSync(join(tmpdir(), 'spec-headers-spec-'))
   roots.push(root)
-  execFileSync('git', ['init', '-q'], { cwd: root })
+  execFileSync('git', ['init', '-q'], { cwd: root, env: ENV })
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true })
     writeFileSync(join(root, path), text)
   }
-  execFileSync('git', ['add', '-A'], { cwd: root })
+  execFileSync('git', ['add', '-A'], { cwd: root, env: ENV })
   return root
 }
 
@@ -47,7 +57,7 @@ function run(root: string, baselineText: string, ...args: string[]): Result {
   const result = spawnSync(
     process.execPath,
     [SCRIPT, '--root', root, '--baseline', join(root, 'baseline.json'), ...args],
-    { encoding: 'utf8' }
+    { encoding: 'utf8', env: ENV }
   )
   return { status: result.status, output: `${result.stdout}${result.stderr}` }
 }
@@ -63,6 +73,46 @@ afterAll(() => {
 })
 
 describe('check-spec-headers', () => {
+  describe('how it is started', () => {
+    // Scenario: the script is started through a symlinked directory over a spec with no header.
+    // Expected: it runs and fails. Why: a skipped run exits 0, so the gate would pass unread.
+    it('runs when its path goes through a symlink', () => {
+      const root = scratch({ 'src/x.spec.ts': HEADERLESS })
+      writeFileSync(join(root, 'baseline.json'), '{"files":[]}')
+      symlinkSync(dirname(SCRIPT), join(root, 'linked'), 'dir')
+
+      const result = spawnSync(
+        process.execPath,
+        [
+          join(root, 'linked', 'check-spec-headers.mjs'),
+          '--root',
+          root,
+          '--baseline',
+          join(root, 'baseline.json')
+        ],
+        { encoding: 'utf8', env: ENV }
+      )
+
+      expect(result.status).toBe(1)
+      expect(result.stderr).toContain('src/x.spec.ts')
+    })
+
+    // Scenario: the module is imported by another program whose argument is not a file. Expected:
+    // nothing runs and nothing throws. Why: only starting the script may run the gate.
+    it('does not run when it is only imported', () => {
+      const importer = `await import(${JSON.stringify(pathToFileURL(SCRIPT).href)})`
+
+      const result = spawnSync(
+        process.execPath,
+        ['--input-type=module', '-e', importer, 'no-such-file'],
+        { cwd: tmpdir(), encoding: 'utf8', env: ENV }
+      )
+
+      expect(result.status).toBe(0)
+      expect(result.stdout + result.stderr).toBe('')
+    })
+  })
+
   describe('what a header is', () => {
     // Scenario: a header with a purpose and a layer, a header in the `Layer:` sentence form behind a
     // byte-order mark, and layers the repository names in its own words. Expected: all pass. Why:
@@ -102,7 +152,9 @@ describe('check-spec-headers', () => {
         ' * @layer x\n * Layer: x. Layer: x. Layer: x. Layer: x. Layer: x.'
       ]
       for (const body of bodies) {
-        expect(problemOf(`/**\n${body}\n */\n`)).toContain('states a layer but not what the file tests')
+        expect(problemOf(`/**\n${body}\n */\n`)).toContain(
+          'states a layer but not what the file tests'
+        )
       }
     })
 
@@ -111,10 +163,14 @@ describe('check-spec-headers', () => {
     // header that says what the file tests.
     it('accepts a header with a purpose beside several markers, and a purpose that names a layer in prose', () => {
       expect(
-        problemOf('/**\n * Specs of the widget and what it accepts. Layer: a.\n * @layer b\n * Layer: c.\n */\n')
+        problemOf(
+          '/**\n * Specs of the widget and what it accepts. Layer: a.\n * @layer b\n * Layer: c.\n */\n'
+        )
       ).toBeNull()
       expect(
-        problemOf('/**\n * Specs of the transport layer and its codecs.\n * @layer transport\n */\n')
+        problemOf(
+          '/**\n * Specs of the transport layer and its codecs.\n * @layer transport\n */\n'
+        )
       ).toBeNull()
     })
 
@@ -122,7 +178,11 @@ describe('check-spec-headers', () => {
     // fails as a header that names a layer and not what the file tests. Why: the purpose is the point of the
     // header, and a run of dots or dashes is as long as a sentence without saying one.
     it('refuses a purpose line that is only punctuation', () => {
-      for (const filler of ['...........................', '--------------------------', '* * * * * * * * * * * * *']) {
+      for (const filler of [
+        '...........................',
+        '--------------------------',
+        '* * * * * * * * * * * * *'
+      ]) {
         expect(problemOf(`/**\n * ${filler}\n * @layer transport\n */\n`)).toContain(
           'states a layer but not what the file tests'
         )
@@ -134,7 +194,9 @@ describe('check-spec-headers', () => {
     // the lines read it as one.
     it('refuses a bare @layer tag, even when prose follows on the next line', () => {
       expect(
-        problemOf('/**\n * What the widget spec covers in this file.\n * @layer\n * Further detail follows.\n */\n')
+        problemOf(
+          '/**\n * What the widget spec covers in this file.\n * @layer\n * Further detail follows.\n */\n'
+        )
       ).toContain('header has no layer marker')
     })
 
@@ -224,7 +286,10 @@ describe('check-spec-headers', () => {
     // Scenario: this repository's own tracked specs against the baseline it ships. Expected: pass. Why: the
     // baseline is the repository's own inherited list, whatever it holds, and it must stay exactly current.
     it('holds for this repository against its own shipped baseline', () => {
-      const result = spawnSync(process.execPath, [SCRIPT, '--root', REPO_ROOT], { encoding: 'utf8' })
+      const result = spawnSync(process.execPath, [SCRIPT, '--root', REPO_ROOT], {
+        encoding: 'utf8',
+        env: ENV
+      })
 
       expect({ status: result.status, output: `${result.stdout}${result.stderr}` }).toMatchObject({
         status: 0
@@ -273,9 +338,10 @@ describe('check-spec-headers', () => {
     it('fails an entry the base revision lacks and passes one it has', () => {
       const root = scratch({ 'src/old.spec.ts': HEADERLESS })
       writeFileSync(join(root, 'baseline.json'), '{"files":[]}')
-      execFileSync('git', ['add', '-A'], { cwd: root })
+      execFileSync('git', ['add', '-A'], { cwd: root, env: ENV })
       execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'base'], {
-        cwd: root
+        cwd: root,
+        env: ENV
       })
 
       const widened = run(root, '{"files":["src/old.spec.ts"]}', '--base', 'HEAD')
@@ -285,12 +351,13 @@ describe('check-spec-headers', () => {
         'src/old.spec.ts is on the baseline but the base revision does not have it'
       )
       writeFileSync(join(root, 'baseline.json'), '{"files":["src/old.spec.ts"]}')
-      execFileSync('git', ['add', '-A'], { cwd: root })
+      execFileSync('git', ['add', '-A'], { cwd: root, env: ENV })
       execFileSync(
         'git',
         ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'listed'],
         {
-          cwd: root
+          cwd: root,
+          env: ENV
         }
       )
       expect(run(root, '{"files":["src/old.spec.ts"]}', '--base', 'HEAD').status).toBe(0)
