@@ -71,15 +71,11 @@ function attachCredentials(
   resolved: Omit<ResolvedBymaxStorageOptions, 'credentials'>,
   credentials: ResolvedBymaxStorageOptions['credentials'],
 ): void {
-  // The long-lived AWS keys are attached as a non-enumerable accessor rather
-  // than as a plain field. This object is injected into every service, so an
-  // enumerable `credentials` is emitted by whatever serializes one of them
-  // incidentally: a structured logger rendering its arguments, an error
-  // reporter capturing the scope of a throw, an object spread. Non-enumerable
-  // removes it from `JSON.stringify`, spread and `util.inspect`; making it an
-  // accessor also keeps it out of `inspect({ showHidden: true })`, which is
-  // what a diagnostic dump uses and which still prints a hidden data property.
-  // Reads are unchanged — `options.credentials.accessKeyId` resolves as before.
+  // The AWS keys are a non-enumerable accessor: this object is injected into
+  // every service, so a plain field would be emitted by a logger, an error
+  // reporter or a spread. Non-enumerable removes it from `JSON.stringify`,
+  // spread and `util.inspect`; the accessor also hides it from
+  // `inspect({ showHidden: true })`. Reads are unchanged.
   Object.defineProperty(resolved, 'credentials', {
     // No prototype: a key planted on the root object prototype must not become a field of the descriptor.
     __proto__: null,
@@ -104,7 +100,7 @@ function optionalSettings(
     ...(options.validation !== undefined
       ? { validation: definedOnly(options.validation, VALIDATION_KEYS) }
       : {}),
-    // A group is an object or it is not configured. `forRoot` refuses a `null` scanner before this runs; if one reaches here it adds no scanner.
+    // `forRoot` refuses a `null` scanner; here it adds none.
     ...(options.scanner
       ? {
           scanner: definedOnly(options.scanner, SCANNER_KEYS) as NonNullable<
