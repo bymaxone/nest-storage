@@ -290,11 +290,11 @@ to fix in the presigner.
 ### `defaultPublicRead` is not a candidate for an environment flag
 
 `publicRead` emits `ACL: public-read`. Modern AWS S3 buckets reject that with HTTP 400
-`AccessControlListNotSupported`, so there the option is a hard failure; its effect is not measured on
-R2. It exists for the providers where it still works — the
-DigitalOcean Spaces recipe sets it — and public access is otherwise a bucket policy, a CDN, or a
-signed URL. Do not propose promoting it to a configurable default, and do not read a `publicRead`
-path as the way to serve public objects.
+`AccessControlListNotSupported`, so there the option is a hard failure. That the ACL makes an object
+publicly readable is not measured on any provider. The DigitalOcean Spaces recipe sets the option;
+otherwise public access is a bucket policy, a CDN, or a signed URL. Do not propose turning it on by
+default or driving it from an environment flag, and do not read a `publicRead` path as the way to
+serve public objects.
 
 ### `STORAGE_ERROR_CODES` is a frozen contract, not a stringly-typed smell
 

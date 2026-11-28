@@ -13,6 +13,13 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ## [Unreleased]
 
+### Security
+
+- [GHSA-4jg5-4qjr-pq55](https://github.com/bymaxone/nest-storage/security/advisories/GHSA-4jg5-4qjr-pq55) is published for
+  the upload crash fixed in 1.1.26. It affects 1.0.0 to 1.1.25.
+
+**Apply to a derived backend:** if you are on 1.1.25 or earlier, upgrade; the advisory gives a workaround.
+
 ## [1.1.27] - 2026-11-27
 
 ### Fixed
