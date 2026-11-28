@@ -30,10 +30,10 @@ jobs:
       run-mutation: true
       mutation-source-globs: '^(src/)'
       # The per-push run is incremental, but a push that touches many files re-tests most
-      # mutants, which takes more than an hour, and the cache is saved only when the job
+      # mutants, which can take more than three hours, and the cache is saved only when the job
       # succeeds, so a run that lands on the ceiling is lost. The job is CANCELLED rather
       # than failed when it lands, which reads as an infrastructure blip instead of a budget.
-      mutation-timeout-minutes: 180
+      mutation-timeout-minutes: 300
 
   verify:
     name: Verify build + size
