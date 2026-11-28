@@ -39,7 +39,7 @@ describe('providerRecipes.awsS3', () => {
 
 describe('providerRecipes.digitalOceanSpaces', () => {
   it('builds the Spaces endpoint, a CDN host, and opts out of checksums', () => {
-    // DO Spaces is public-by-default and needs the checksum opt-out.
+    // DO Spaces sets `defaultPublicRead` and needs the checksum opt-out.
     const config = providerRecipes.digitalOceanSpaces({ region: 'nyc3', bucket: 'b', ...CREDS })
     expect(config.endpoint).toBe('https://nyc3.digitaloceanspaces.com')
     expect(config.publicBaseUrl).toBe('https://b.nyc3.digitaloceanspaces.com')

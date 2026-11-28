@@ -98,7 +98,7 @@ export const providerRecipes = {
     }
   },
 
-  /** DigitalOcean Spaces — virtual-hosted, public by default, with a CDN host. */
+  /** DigitalOcean Spaces — virtual-hosted, sends a `public-read` ACL by default, with a CDN host. */
   digitalOceanSpaces(input: BaseInput): BymaxStorageModuleOptions {
     return {
       endpoint: `https://${input.region}.digitaloceanspaces.com`,
