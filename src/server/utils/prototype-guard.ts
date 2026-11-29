@@ -112,45 +112,85 @@ const symbolFor = reflectGet(Symbol, 'for') as (key: string) => symbol
  * `undefined`. The `Buffer` and `ArrayBuffer` statics are bound all the same, because their typings declare them as
  * methods.
  */
+/** `Object.assign`, read at load. */
 export const objectAssign = Object.assign
+/** `Object.create`, read at load. */
 export const objectCreate = Object.create
+/** `Object.defineProperty`, read at load. */
 export const objectDefineProperty = Object.defineProperty
+/** `Object.entries`, read at load. */
 export const objectEntries = Object.entries
+/** `Object.freeze`, read at load. */
 export const objectFreeze = Object.freeze
+/** `Object.fromEntries`, read at load. */
 export const objectFromEntries = Object.fromEntries
+/** `Object.getOwnPropertyDescriptor`, read at load. */
 export const objectGetOwnPropertyDescriptor = Object.getOwnPropertyDescriptor
+/** `Object.getPrototypeOf`, read at load. */
 export const objectGetPrototypeOf = Object.getPrototypeOf
+/** `Object.hasOwn`, read at load. */
 export const objectHasOwn = Object.hasOwn
+/** `Array.from`, read at load; called without `this`, it builds a plain array. */
 export const arrayFrom = Array.from
+/** `Array.isArray`, read at load. */
 export const arrayIsArray = Array.isArray
+/** `Number.isInteger`, read at load. */
 export const numberIsInteger = Number.isInteger
+/** `Number.isFinite`, read at load. */
 export const numberIsFinite = Number.isFinite
+/** `Number.MAX_SAFE_INTEGER`, read at load. */
 export const MAX_SAFE_INTEGER = Number.MAX_SAFE_INTEGER
+/** `Number.MAX_VALUE`, read at load. */
 export const MAX_NUMBER = Number.MAX_VALUE
+/** `Math.min`, read at load. */
 export const mathMin = Math.min
+/** `JSON.stringify`, read at load. */
 export const jsonStringify = JSON.stringify
+/** `Buffer.alloc`, read at load and bound to `Buffer`. */
 export const bufferAlloc = Buffer.alloc.bind(Buffer)
+/** `Buffer.byteLength`, read at load and bound to `Buffer`. */
 export const bufferByteLength = Buffer.byteLength.bind(Buffer)
+/** `Buffer.concat`, read at load and bound to `Buffer`. */
 export const bufferConcat = Buffer.concat.bind(Buffer)
+/** `Buffer.from`, read at load and bound to `Buffer`. */
 export const bufferFrom = Buffer.from.bind(Buffer)
+/** `Buffer.isBuffer`, read at load and bound to `Buffer`. */
 export const bufferIsBuffer = Buffer.isBuffer.bind(Buffer)
+/** `ArrayBuffer.isView`, read at load and bound to `ArrayBuffer`. */
 export const arrayBufferIsView = ArrayBuffer.isView.bind(ArrayBuffer)
+/** `Symbol.asyncIterator`, read at load. */
 export const asyncIteratorSymbol: typeof Symbol.asyncIterator = Symbol.asyncIterator
+/** `Reflect.apply`, read at load. */
 export const reflectApply = Reflect.apply
+/** The `String` function, read at load. */
 export const toText = String
+/** The `Symbol` function, read at load. */
 export const toSymbol = Symbol
+/** `encodeURIComponent`, read at load. */
 export const encodeComponent = encodeURIComponent
+/** `Object.prototype`, read at load. */
 export const objectPrototype: object = Object.prototype
+/** `process.hrtime.bigint`, read at load and bound to `process.hrtime`. */
 export const hrtimeBigint = process.hrtime.bigint.bind(process.hrtime)
+/** The `Number` function, read at load. */
 export const toNumber = Number
+/** The `Boolean` function, read at load. */
 export const toBoolean = Boolean
+/** The `Error` constructor, read at load. */
 export const BuiltinError = Error
+/** The `Map` constructor, read at load. */
 export const BuiltinMap = Map
+/** The `Set` constructor, read at load. */
 export const BuiltinSet = Set
+/** The `WeakMap` constructor, read at load. */
 export const BuiltinWeakMap = WeakMap
+/** The `RegExp` constructor, read at load. */
 export const BuiltinRegExp = RegExp
+/** The `URL` constructor, read at load. */
 export const BuiltinURL = URL
+/** The `Uint8Array` constructor, read at load. */
 export const BuiltinUint8Array = Uint8Array
+/** The `ArrayBuffer` constructor, read at load. */
 export const BuiltinArrayBuffer = ArrayBuffer
 /** The longest prototype chain {@link settles} walks; chains are a handful deep. */
 const CHAIN_LIMIT = 64
