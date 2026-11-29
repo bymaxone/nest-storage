@@ -13,6 +13,7 @@ import { describeError } from './describe-error'
 import { emit } from './log-event'
 import { STORAGE_LOG_EVENTS } from './log-events'
 import { escapeForLog } from './log-value'
+import { BuiltinError, objectDefineProperty } from './prototype-guard'
 
 /**
  * Secrets that can sit in a message, as `name=value`: a presigned URL's signature and credentials, the
@@ -103,10 +104,10 @@ export function projectProviderFailure(err: unknown): ProviderFailureView {
  */
 export function failureError(err: unknown): Error {
   const view = projectProviderFailure(err)
-  const error = new Error(view.message)
+  const error = new BuiltinError(view.message)
   if (view.name !== undefined) error.name = view.name
   if (view.awsCode !== undefined)
-    Object.defineProperty(error, 'awsCode', {
+    objectDefineProperty(error, 'awsCode', {
       __proto__: null,
       value: view.awsCode,
       enumerable: true

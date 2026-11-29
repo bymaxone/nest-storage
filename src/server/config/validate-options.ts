@@ -11,6 +11,14 @@ import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constant
 import { MAX_TIMER_MS } from '../constants/timer.constants'
 import { isHeaderValue } from '../utils/header-value'
 import { isBoundedLength, MAX_OPTION_ARRAY_LENGTH, OVERSIZED_ARRAY } from './option-array-bound'
+import {
+  BuiltinURL,
+  MAX_SAFE_INTEGER,
+  arrayFrom,
+  arrayIsArray,
+  numberIsInteger,
+  toText
+} from '../utils/prototype-guard'
 
 const MIN_PART_SIZE_BYTES = 5 * 1024 * 1024
 /** S3's largest part. */
@@ -69,7 +77,7 @@ function asParsed(value: string): string {
  */
 export function parsedCarriesCredentials(value: string): boolean {
   try {
-    const url = new URL(value)
+    const url = new BuiltinURL(value)
     return url.username !== '' || url.password !== ''
   } catch {
     return false
@@ -109,10 +117,10 @@ function assertTimerMs(options: Record<string, unknown>, name: string, min: 0 | 
   const value = options[name]
   if (
     value !== undefined &&
-    (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > MAX_TIMER_MS)
+    (typeof value !== 'number' || !numberIsInteger(value) || value < min || value > MAX_TIMER_MS)
   ) {
     throw invalid(
-      `${name} must be an integer from ${String(min)} to ${String(MAX_TIMER_MS)}` +
+      `${name} must be an integer from ${toText(min)} to ${toText(MAX_TIMER_MS)}` +
         (min === 0 ? ' (0 disables the guard)' : '')
     )
   }
@@ -140,12 +148,12 @@ function assertBoundedInteger(
   if (value === undefined || value === null) return
   if (
     typeof value !== 'number' ||
-    !Number.isInteger(value) ||
+    !numberIsInteger(value) ||
     value < range.min ||
     value > range.max
   ) {
     throw invalid(
-      `${group}.${key} must be an integer ${range.words ?? `from ${String(range.min)} to ${String(range.max)}`}`
+      `${group}.${key} must be an integer ${range.words ?? `from ${toText(range.min)} to ${toText(range.max)}`}`
     )
   }
 }
@@ -207,7 +215,7 @@ function assertValidationKinds(validation: unknown): void {
     )
   }
   assertBoundedArray('customValidators', customValidators)
-  if (customValidators !== undefined && !Array.isArray(customValidators)) {
+  if (customValidators !== undefined && !arrayIsArray(customValidators)) {
     throw invalid('validation.customValidators must be an array')
   }
   if (customValidators !== undefined && !isValidatorList(customValidators as unknown[])) {
@@ -217,22 +225,21 @@ function assertValidationKinds(validation: unknown): void {
 
 /** Refuses an array option with more entries than {@link MAX_OPTION_ARRAY_LENGTH}, or whose length is not a count, before any entry is read. */
 function assertBoundedArray(name: string, value: unknown): void {
-  if (value === OVERSIZED_ARRAY || (Array.isArray(value) && !isBoundedLength(value.length))) {
-    throw invalid(`validation.${name} must hold at most ${String(MAX_OPTION_ARRAY_LENGTH)} entries`)
+  if (value === OVERSIZED_ARRAY || (arrayIsArray(value) && !isBoundedLength(value.length))) {
+    throw invalid(`validation.${name} must hold at most ${toText(MAX_OPTION_ARRAY_LENGTH)} entries`)
   }
 }
 
 /** Whether `value` is an array whose every entry, holes included, is a string. A value that throws when read is the host's, and `forRoot` refuses it. */
 function isStringArray(value: unknown): boolean {
   return (
-    Array.isArray(value) &&
-    Array.from(value as unknown[]).every((entry) => typeof entry === 'string')
+    arrayIsArray(value) && arrayFrom(value as unknown[]).every((entry) => typeof entry === 'string')
   )
 }
 
 /** Whether every entry is an object with a `validate` function, which is what the upload path calls; reads each entry once. */
 function isValidatorList(entries: unknown[]): boolean {
-  return Array.from(entries).every(
+  return arrayFrom(entries).every(
     (entry) => isObject(entry) && typeof entry.validate === 'function'
   )
 }
@@ -248,7 +255,7 @@ function isValidatorList(entries: unknown[]): boolean {
 function assertGroupKinds(options: Record<string, unknown>): void {
   for (const group of ['signedUrls', 'multipart', 'validation']) {
     const value = options[group]
-    if (value !== undefined && value !== null && (!isObject(value) || Array.isArray(value))) {
+    if (value !== undefined && value !== null && (!isObject(value) || arrayIsArray(value))) {
       throw invalid(`options.${group} must be an object`)
     }
   }
@@ -256,7 +263,7 @@ function assertGroupKinds(options: Record<string, unknown>): void {
 
 /** Validates the numeric options that sit in a group: the size limit, the signed-URL TTLs and the multipart sizes. */
 function assertNumericSections(options: Record<string, unknown>): void {
-  const MAX = Number.MAX_SAFE_INTEGER
+  const MAX = MAX_SAFE_INTEGER
   assertBoundedInteger(options.validation, 'validation', 'maxSizeBytes', { min: 1, max: MAX })
   for (const key of ['defaultGetTtlSeconds', 'defaultPutTtlSeconds', 'maxTtlSeconds']) {
     assertBoundedInteger(options.signedUrls, 'signedUrls', key, { min: 1, max: MAX })
@@ -286,9 +293,9 @@ function assertLimitsAndEncryption(options: Record<string, unknown>): void {
   if (
     maxAttempts !== undefined &&
     (typeof maxAttempts !== 'number' ||
-      !Number.isInteger(maxAttempts) ||
+      !numberIsInteger(maxAttempts) ||
       maxAttempts < 1 ||
-      maxAttempts > Number.MAX_SAFE_INTEGER)
+      maxAttempts > MAX_SAFE_INTEGER)
   ) {
     throw invalid('maxAttempts must be an integer from 1 to 9007199254740991')
   }
@@ -355,7 +362,7 @@ export function validateOptions(options: unknown): void {
   if (!isObject(options.credentials)) {
     throw invalid('options.credentials is required')
   }
-  if (Array.isArray(options.credentials)) {
+  if (arrayIsArray(options.credentials)) {
     throw invalid('options.credentials must be an object')
   }
   // Credentials may be empty strings — handled lazily via STORAGE_NOT_CONFIGURED.

@@ -10,7 +10,23 @@ import { StorageException } from '../errors/storage-exception'
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import { absorb } from './absorb'
 import { stepOf, verdictOf } from './settle-or-cut'
-import { assertCleanRoot, settles, follow, INTRINSIC_PROMISE } from './prototype-guard'
+import {
+  BuiltinArrayBuffer,
+  BuiltinError,
+  BuiltinUint8Array,
+  INTRINSIC_PROMISE,
+  arrayBufferIsView,
+  assertCleanRoot,
+  asyncIteratorSymbol,
+  bufferAlloc,
+  bufferConcat,
+  bufferFrom,
+  bufferIsBuffer,
+  follow,
+  objectAssign,
+  settles,
+  toSymbol
+} from './prototype-guard'
 
 /** Every shape accepted as an upload body. */
 export type UploadBody = Buffer | NodeJS.ReadableStream | Uint8Array
@@ -22,7 +38,7 @@ export type UploadBody = Buffer | NodeJS.ReadableStream | Uint8Array
  * @returns `true` for buffer-like bodies.
  */
 export function isBufferLike(body: UploadBody): body is Buffer | Uint8Array {
-  return body instanceof Uint8Array
+  return body instanceof BuiltinUint8Array
 }
 
 /**
@@ -68,14 +84,14 @@ export async function peekFirstBytes(
   idleMs = 0
 ): Promise<{ head: Buffer; replacementBody: UploadBody }> {
   if (isBufferLike(body)) {
-    const buf = Buffer.isBuffer(body) ? body : Buffer.from(body)
+    const buf = bufferIsBuffer(body) ? body : bufferFrom(body)
     return { head: buf.subarray(0, maxBytes), replacementBody: buf }
   }
   // The tee attaches a data listener to the caller's stream, which starts it flowing, so the root is checked first.
   assertCleanRoot()
   const failed = failedInPlaceOf(body)
   return failed
-    ? settles({ head: Buffer.alloc(0), replacementBody: failed })
+    ? settles({ head: bufferAlloc(0), replacementBody: failed })
     : await verdictOf(teeAndPeek(body, maxBytes, idleMs))
 }
 
@@ -182,7 +198,7 @@ export function asReadable(source: NodeJS.ReadableStream): NodeJS.ReadableStream
  * to report, so that whoever sends it stops waiting. An event of its own: an `'error'` on a request
  * body reaches the SDK's wrappers of it.
  */
-export const SOURCE_LOST = Symbol('source-lost')
+export const SOURCE_LOST = toSymbol('source-lost')
 
 /**
  * Calls `lost` when a source is destroyed before its end, which with no error to report only its
@@ -206,7 +222,7 @@ export function onSourceLost(
 
 /** The error Node reports for a stream that closed before its end. */
 export function prematureClose(): Error {
-  return Object.assign(new Error('Premature close'), { code: 'ERR_STREAM_PREMATURE_CLOSE' })
+  return objectAssign(new BuiltinError('Premature close'), { code: 'ERR_STREAM_PREMATURE_CLOSE' })
 }
 
 /**
@@ -292,7 +308,7 @@ interface SilenceBound {
 
 /** No bound: with `ms` at `0` no clock starts, so the error is never used. */
 // Stryker disable next-line ObjectLiteral: with no `ms` no clock starts either.
-const UNBOUNDED: SilenceBound = { ms: 0, error: new Error() }
+const UNBOUNDED: SilenceBound = { ms: 0, error: new BuiltinError() }
 
 interface Silence {
   heard: () => void
@@ -366,7 +382,7 @@ async function teeAndPeek(
     peekPT.end()
   }
   source.on('data', (chunk: Buffer | string) => {
-    const buf = typeof chunk === 'string' ? Buffer.from(chunk) : chunk
+    const buf = typeof chunk === 'string' ? bufferFrom(chunk) : chunk
     silence.heard()
     if (peeked < maxBytes) {
       const slice = buf.subarray(0, maxBytes - peeked)
@@ -412,7 +428,7 @@ async function eachChunk(
 ): Promise<void> {
   // `stepOf` does not scan the root, so the source is opened, and asked for its first chunk, only on a clean one.
   assertCleanRoot()
-  const iterator = (source as AsyncIterable<unknown>)[Symbol.asyncIterator]()
+  const iterator = (source as AsyncIterable<unknown>)[asyncIteratorSymbol]()
   let more = true
   while (more) {
     const step = await stepOf(iterator.next())
@@ -432,7 +448,7 @@ async function collectStream(stream: PassThrough): Promise<Buffer> {
       return true
     })
   )
-  return settles(Buffer.concat(chunks))
+  return settles(bufferConcat(chunks))
 }
 
 /**
@@ -442,7 +458,7 @@ async function collectStream(stream: PassThrough): Promise<Buffer> {
  * @returns A readable stream emitting the buffer's bytes.
  */
 export function bufferToReadable(buf: Buffer | Uint8Array): Readable {
-  return Readable.from(Buffer.isBuffer(buf) ? buf : Buffer.from(buf))
+  return Readable.from(bufferIsBuffer(buf) ? buf : bufferFrom(buf))
 }
 
 /**
@@ -496,14 +512,14 @@ export async function readStreamUpTo(
   let within = true as boolean
   await verdictOf(
     readUnlessSilent(source, idle, (chunk) => {
-      const buf = typeof chunk === 'string' ? Buffer.from(chunk) : (chunk as Buffer)
+      const buf = typeof chunk === 'string' ? bufferFrom(chunk) : (chunk as Buffer)
       total += buf.byteLength
       within = total <= maxBytes
       chunks.push(buf)
       return within
     })
   )
-  return within ? settles(Buffer.concat(chunks)) : undefined
+  return within ? settles(bufferConcat(chunks)) : undefined
 }
 
 /**
@@ -516,11 +532,11 @@ export async function readStream(source: NodeJS.ReadableStream): Promise<Buffer>
   const chunks: Buffer[] = []
   await verdictOf(
     eachChunk(source, (chunk) => {
-      chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : (chunk as Buffer))
+      chunks.push(typeof chunk === 'string' ? bufferFrom(chunk) : (chunk as Buffer))
       return true
     })
   )
-  return settles(Buffer.concat(chunks))
+  return settles(bufferConcat(chunks))
 }
 
 /**
@@ -534,13 +550,13 @@ export async function readStream(source: NodeJS.ReadableStream): Promise<Buffer>
  */
 export function toUploadBody(body: unknown): UploadBody {
   if (typeof body === 'string') {
-    return Buffer.from(body, 'utf8')
+    return bufferFrom(body, 'utf8')
   }
-  if (body instanceof ArrayBuffer) {
-    return Buffer.from(body)
+  if (body instanceof BuiltinArrayBuffer) {
+    return bufferFrom(body)
   }
-  if (ArrayBuffer.isView(body) && !(body instanceof Uint8Array)) {
-    return Buffer.from(body.buffer, body.byteOffset, body.byteLength)
+  if (arrayBufferIsView(body) && !(body instanceof BuiltinUint8Array)) {
+    return bufferFrom(body.buffer, body.byteOffset, body.byteLength)
   }
   const stream = body as
     | { pipe?: unknown; on?: unknown; once?: unknown; pause?: unknown; resume?: unknown }
@@ -554,7 +570,7 @@ export function toUploadBody(body: unknown): UploadBody {
     typeof stream.once === 'function' &&
     typeof stream.pause === 'function' &&
     typeof stream.resume === 'function'
-  if (!(body instanceof Uint8Array) && !readable) {
+  if (!(body instanceof BuiltinUint8Array) && !readable) {
     // A Blob, an array of chunks or any other object is not a body the SDK can send; refusing it here gives
     // the caller a validation error instead of a failure that blames the multipart upload.
     throw new StorageException(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED, undefined, {

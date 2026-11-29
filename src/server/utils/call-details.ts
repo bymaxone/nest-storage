@@ -1,3 +1,4 @@
+import { objectEntries } from './prototype-guard'
 /**
  * @fileoverview The details an error carries about the call that failed. Only what the caller supplied in
  * this request is repeated (the key, the per-call bucket, the list prefix), as text of at most 1024
@@ -19,7 +20,7 @@ export const MAX_CALLER_TEXT_LENGTH = 1024
  */
 export function callerFields(given: Readonly<Record<string, unknown>>): Record<string, string> {
   const fields: Record<string, string> = {}
-  for (const [field, value] of Object.entries(given)) {
+  for (const [field, value] of objectEntries(given)) {
     if (typeof value === 'string' && value.length <= MAX_CALLER_TEXT_LENGTH) fields[field] = value
   }
   return fields

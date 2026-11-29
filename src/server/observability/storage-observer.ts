@@ -5,7 +5,15 @@
  */
 import { Inject, Injectable } from '@nestjs/common'
 import { absorb } from '../utils/absorb'
-import { assertCleanRoot, dispatch, rejectedWith, tagged, settles } from '../utils/prototype-guard'
+import {
+  assertCleanRoot,
+  dispatch,
+  hrtimeBigint,
+  rejectedWith,
+  settles,
+  tagged,
+  toNumber
+} from '../utils/prototype-guard'
 import { verdictOf } from '../utils/settle-or-cut'
 import { releaseAnswer } from '../utils/release-answer'
 import { StorageMetricsTally } from './storage-metrics-tally'
@@ -28,7 +36,7 @@ export interface ObservedOptions<T> {
 
 /** Seconds elapsed since `startedAt` (a `process.hrtime.bigint()` reading). */
 function secondsSince(startedAt: bigint): number {
-  return Number(process.hrtime.bigint() - startedAt) / 1e9
+  return toNumber(hrtimeBigint() - startedAt) / 1e9
 }
 
 /**
@@ -58,7 +66,7 @@ export class StorageObserver {
     options: ObservedOptions<T> = {}
   ): Promise<T> {
     const counted = async (): Promise<T> => {
-      const startedAt = process.hrtime.bigint()
+      const startedAt = hrtimeBigint()
       let result: T
       try {
         result = await verdictOf(run())

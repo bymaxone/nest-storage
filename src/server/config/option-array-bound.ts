@@ -1,3 +1,4 @@
+import { numberIsInteger, objectFreeze } from '../utils/prototype-guard'
 /**
  * @fileoverview The bound on an option array. A MIME whitelist or a validator list longer than this is
  * already a mistake, and a sparse array that claims billions of entries would stall the copy of the options
@@ -13,7 +14,7 @@ export const MAX_OPTION_ARRAY_LENGTH = 1000
  * not a count: the array itself is never kept, so validation cannot read its length a second time and get
  * another answer. Validation refuses it by name.
  */
-export const OVERSIZED_ARRAY: object = Object.freeze({})
+export const OVERSIZED_ARRAY: object = objectFreeze({})
 
 /**
  * Whether `length` is a count an option array may have.
@@ -24,7 +25,7 @@ export const OVERSIZED_ARRAY: object = Object.freeze({})
 export function isBoundedLength(length: unknown): boolean {
   return (
     typeof length === 'number' &&
-    Number.isInteger(length) &&
+    numberIsInteger(length) &&
     length >= 0 &&
     length <= MAX_OPTION_ARRAY_LENGTH
   )

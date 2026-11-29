@@ -8,6 +8,7 @@
 import { StorageException } from './storage-exception'
 import { mapAwsError } from './aws-error-mapper'
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
+import { BuiltinSet } from '../utils/prototype-guard'
 
 interface AwsLikeError {
   name?: string
@@ -16,21 +17,21 @@ interface AwsLikeError {
 }
 
 /** Error names that mean the provider does not implement the lifecycle API. */
-const UNSUPPORTED_NAMES = new Set<string | undefined>([
+const UNSUPPORTED_NAMES = new BuiltinSet<string | undefined>([
   'NotImplemented',
   'XNotImplemented',
   'MethodNotAllowed'
 ])
 
 /** Error names that mean the provider refused the configuration it was sent. */
-const REJECTED_NAMES = new Set<string | undefined>([
+const REJECTED_NAMES = new BuiltinSet<string | undefined>([
   'MalformedXML',
   'InvalidArgument',
   'InvalidRequest',
   'BadRequest'
 ])
 
-const UNSUPPORTED_STATUSES = new Set([405, 501])
+const UNSUPPORTED_STATUSES = new BuiltinSet([405, 501])
 
 /**
  * Whether a `GetBucketLifecycleConfiguration` failure only means that the bucket

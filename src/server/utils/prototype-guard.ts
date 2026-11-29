@@ -27,7 +27,7 @@ const STANDARD_NAMES = [
   '__proto__',
   'toLocaleString'
 ]
-/** The Buffer functions the library calls live. */
+/** The Buffer functions the guard compares; the library calls the copies taken at load. */
 const BUFFER_CALLS = ['from', 'alloc', 'concat', 'byteLength', 'isBuffer']
 /**
  * The functions the language puts on `Reflect`. Not the whole object: a second copy of the metadata polyfill
@@ -102,6 +102,56 @@ const defineOwn = Object.defineProperty.bind(Object) as (
 ) => unknown
 const create = Object.create.bind(Object) as (prototype: null) => Record<string, unknown>
 const symbolFor = reflectGet(Symbol, 'for') as (key: string) => symbol
+
+/*
+ * The built-ins the rest of the library uses, each read from its global once, here. The guard compares a global
+ * binding with its baseline only when it checks, so a source that read the binding at each use would take what an
+ * accessor the host defined on the global answers at that moment, after the check passed. Every source uses these
+ * copies instead, and the source scan refuses a live reference anywhere else. None of these functions needs its
+ * `this`: `Array.from` reads it only to pick the constructor of its result and builds a plain array when it is
+ * `undefined`. The `Buffer` and `ArrayBuffer` statics are bound all the same, because their typings declare them as
+ * methods.
+ */
+export const objectAssign = Object.assign
+export const objectCreate = Object.create
+export const objectDefineProperty = Object.defineProperty
+export const objectEntries = Object.entries
+export const objectFreeze = Object.freeze
+export const objectFromEntries = Object.fromEntries
+export const objectGetOwnPropertyDescriptor = Object.getOwnPropertyDescriptor
+export const objectGetPrototypeOf = Object.getPrototypeOf
+export const objectHasOwn = Object.hasOwn
+export const arrayFrom = Array.from
+export const arrayIsArray = Array.isArray
+export const numberIsInteger = Number.isInteger
+export const numberIsFinite = Number.isFinite
+export const MAX_SAFE_INTEGER = Number.MAX_SAFE_INTEGER
+export const MAX_NUMBER = Number.MAX_VALUE
+export const mathMin = Math.min
+export const jsonStringify = JSON.stringify
+export const bufferAlloc = Buffer.alloc.bind(Buffer)
+export const bufferByteLength = Buffer.byteLength.bind(Buffer)
+export const bufferConcat = Buffer.concat.bind(Buffer)
+export const bufferFrom = Buffer.from.bind(Buffer)
+export const bufferIsBuffer = Buffer.isBuffer.bind(Buffer)
+export const arrayBufferIsView = ArrayBuffer.isView.bind(ArrayBuffer)
+export const asyncIteratorSymbol: typeof Symbol.asyncIterator = Symbol.asyncIterator
+export const reflectApply = Reflect.apply
+export const toText = String
+export const toSymbol = Symbol
+export const encodeComponent = encodeURIComponent
+export const objectPrototype: object = Object.prototype
+export const hrtimeBigint = process.hrtime.bigint.bind(process.hrtime)
+export const toNumber = Number
+export const toBoolean = Boolean
+export const BuiltinError = Error
+export const BuiltinMap = Map
+export const BuiltinSet = Set
+export const BuiltinWeakMap = WeakMap
+export const BuiltinRegExp = RegExp
+export const BuiltinURL = URL
+export const BuiltinUint8Array = Uint8Array
+export const BuiltinArrayBuffer = ArrayBuffer
 /** The longest prototype chain {@link settles} walks; chains are a handful deep. */
 const CHAIN_LIMIT = 64
 const exemptSymbol = symbolFor('$$jest-protect-from-deletion')

@@ -14,6 +14,7 @@ import { absorb } from './absorb'
 import { buildACL, buildCacheControl, buildContentDisposition, buildSSE } from './header-utils'
 import { buildPublicUrl } from './public-url'
 import { isBufferLike, type UploadBody } from './stream-utils'
+import { bufferFrom, bufferIsBuffer } from './prototype-guard'
 
 /** What a progress hook is given. */
 type ProgressEvent = Parameters<NonNullable<UploadOptions['onProgress']>>[0]
@@ -56,7 +57,7 @@ export function normalizeSingleShotBody(
   body: UploadBody
 ): NonNullable<PutObjectCommandInput['Body']> {
   if (isBufferLike(body)) {
-    return Buffer.isBuffer(body) ? body : Buffer.from(body)
+    return bufferIsBuffer(body) ? body : bufferFrom(body)
   }
   return body as NonNullable<PutObjectCommandInput['Body']>
 }

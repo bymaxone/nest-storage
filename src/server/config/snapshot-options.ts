@@ -13,7 +13,7 @@ import {
   SIGNED_URL_KEYS,
   VALIDATION_KEYS
 } from './option-keys'
-import { bindTo } from '../utils/prototype-guard'
+import { arrayIsArray, bindTo, objectCreate, objectEntries } from '../utils/prototype-guard'
 import { readField } from '../utils/read-once'
 import { isBoundedLength, OVERSIZED_ARRAY } from './option-array-bound'
 
@@ -23,7 +23,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 /** Copies the listed keys of `source` that are not `undefined` into an object with no prototype, reading each one once; a key that only the root prototype supplies is left out. */
 function pick(source: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
-  const copy: Record<string, unknown> = Object.create(null) as Record<string, unknown>
+  const copy: Record<string, unknown> = objectCreate(null) as Record<string, unknown>
   for (const key of keys) {
     const value = readField(source, key)
     if (value !== undefined) copy[key] = value
@@ -36,7 +36,7 @@ function pick(source: Record<string, unknown>, keys: readonly string[]): Record<
  * empty group), is kept as it is, for validation to refuse.
  */
 function pickGroup(value: unknown, keys: readonly string[]): unknown {
-  return isObject(value) && !Array.isArray(value) ? pick(value, keys) : value
+  return isObject(value) && !arrayIsArray(value) ? pick(value, keys) : value
 }
 
 /**
@@ -48,7 +48,7 @@ function pickGroup(value: unknown, keys: readonly string[]): unknown {
  * here: `forRoot` refuses it with the library's code and keeps the host's error as the cause.
  */
 function copyArray(value: unknown): unknown {
-  if (!Array.isArray(value)) return value
+  if (!arrayIsArray(value)) return value
   const length: unknown = value.length
   if (!isBoundedLength(length)) return OVERSIZED_ARRAY
   const copy: unknown[] = []
@@ -113,7 +113,7 @@ const GROUPS = {
 export function snapshotOptions(options: unknown): unknown {
   if (!isObject(options)) return options
   const copy = pick(options, OPTION_KEYS)
-  for (const [group, keys] of Object.entries(GROUPS)) {
+  for (const [group, keys] of objectEntries(GROUPS)) {
     if (group in copy) copy[group] = pickGroup(copy[group], keys)
   }
   const scanner = copy.scanner
@@ -124,7 +124,7 @@ export function snapshotOptions(options: unknown): unknown {
       if (key in validation) validation[key] = copyArray(validation[key])
     }
     const validators = validation.customValidators
-    if (Array.isArray(validators)) validation.customValidators = validators.map(copyValidator)
+    if (arrayIsArray(validators)) validation.customValidators = validators.map(copyValidator)
   }
   return copy
 }

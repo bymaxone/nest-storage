@@ -6,6 +6,7 @@
  */
 import { createHash } from 'node:crypto'
 import type { UploadResult } from '../../shared/types/storage-types'
+import { BuiltinMap, jsonStringify } from './prototype-guard'
 
 /** A cached upload result with its absolute expiry instant. */
 interface CacheEntry {
@@ -27,7 +28,7 @@ interface CacheEntry {
  * this version.
  */
 export class IdempotencyCache {
-  private readonly entries = new Map<string, CacheEntry>()
+  private readonly entries = new BuiltinMap<string, CacheEntry>()
 
   /**
    * @param maxEntries - Hard cap; the oldest entries are evicted beyond it.
@@ -54,7 +55,7 @@ export class IdempotencyCache {
    * @returns A hex-encoded sha256 digest.
    */
   computeKey(idempotencyKey: string, finalKey: string): string {
-    const preimage = JSON.stringify([idempotencyKey, finalKey])
+    const preimage = jsonStringify([idempotencyKey, finalKey])
     return createHash('sha256').update(preimage).digest('hex')
   }
 

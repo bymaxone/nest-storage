@@ -17,7 +17,7 @@ import { emit } from '../utils/log-event'
 import { STORAGE_LOG_EVENTS } from '../utils/log-events'
 import { failureError } from '../utils/provider-failure-log'
 import { readOptionalField } from '../utils/read-once'
-import { isRootRefusal } from '../utils/prototype-guard'
+import { BuiltinError, isRootRefusal, jsonStringify } from '../utils/prototype-guard'
 import { settleOrCut, verdictOf } from '../utils/settle-or-cut'
 import { StorageObserver } from '../observability/storage-observer'
 
@@ -55,7 +55,7 @@ function labelForLog(label: string | undefined): string | undefined {
 
 /** `JSON.stringify` as it behaves: `undefined`, not a string, for a value whose `toJSON()` returns nothing. */
 function toJson(value: unknown): string | undefined {
-  return JSON.stringify(value)
+  return jsonStringify(value)
 }
 
 /**
@@ -143,7 +143,7 @@ export class FileScannerService {
    */
   async scan(input: ScanInput, caller: Record<string, unknown> = {}): Promise<FileScanResult> {
     if (!this.scanner) {
-      throw new Error(
+      throw new BuiltinError(
         'FileScannerService.scan() called without a configured scanner — guard with isEnabled() first.'
       )
     }

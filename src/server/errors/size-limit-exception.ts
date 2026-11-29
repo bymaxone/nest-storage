@@ -6,6 +6,7 @@
 import { StorageException } from './storage-exception'
 import { SizeLimitError, SizeShortfallError, type SizeLimitKind } from '../utils/size-limit'
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
+import { mathMin } from '../utils/prototype-guard'
 
 /**
  * Builds the `STORAGE_SIZE_EXCEEDED` exception for a bound that was crossed.
@@ -70,7 +71,7 @@ export function declaredSizeMismatch(
   context: Record<string, unknown>
 ): StorageException {
   // The two differ here, so the smaller one being the declared size means the body is longer.
-  if (Math.min(receivedBytes, declaredBytes) === declaredBytes) {
+  if (mathMin(receivedBytes, declaredBytes) === declaredBytes) {
     return sizeLimitException(declaredBytes, 'declared', context)
   }
   return new StorageException(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED, undefined, {

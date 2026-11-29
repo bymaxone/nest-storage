@@ -4,6 +4,7 @@
  * @layer server/utils
  */
 import { describeError } from './describe-error'
+import { jsonStringify, toNumber } from './prototype-guard'
 
 /**
  * The characters JSON leaves literal that a terminal or a log viewer can still act on, by Unicode
@@ -28,7 +29,7 @@ const SHORT_ESCAPES: Readonly<Record<string, string>> = {
 function escapeChar(char: string): string {
   const short = SHORT_ESCAPES[char]
   if (short !== undefined) return short
-  const codePoint = Number(char.codePointAt(0))
+  const codePoint = toNumber(char.codePointAt(0))
   const hex = codePoint.toString(16)
   // Two code units mean a character beyond U+FFFF, which four digits cannot write.
   return char.length === 1 ? `\\u${hex.padStart(4, '0')}` : `\\u{${hex}}`
@@ -57,5 +58,5 @@ export function escapeForLog(text: string): string {
  * @returns The value as one quoted, escaped token; never throws.
  */
 export function logValue(value: unknown): string {
-  return JSON.stringify(describeError(value)).replace(LEFT_LITERAL_BY_JSON, escapeChar)
+  return jsonStringify(describeError(value)).replace(LEFT_LITERAL_BY_JSON, escapeChar)
 }

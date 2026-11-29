@@ -11,6 +11,7 @@ import type { ObjectMetadata } from '../../shared/types/storage-types'
 import { mapBodyReadFailure } from './download-body'
 import { destroyStream, readStream, readStreamUpTo } from './stream-utils'
 import { verdictOf } from './settle-or-cut'
+import { numberIsInteger } from './prototype-guard'
 
 /**
  * Refuses a `maxBytes` that is not an integer of at least 1, before any request is made.
@@ -20,7 +21,7 @@ import { verdictOf } from './settle-or-cut'
  */
 export function assertMaxBytes(maxBytes: number | undefined): void {
   // `Number.isInteger` is false for every value that is not a number, so no separate type test is needed.
-  if (maxBytes !== undefined && (!Number.isInteger(maxBytes) || maxBytes < 1)) {
+  if (maxBytes !== undefined && (!numberIsInteger(maxBytes) || maxBytes < 1)) {
     throw new StorageException(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED, undefined, {
       reason: 'maxBytes must be an integer >= 1'
     })

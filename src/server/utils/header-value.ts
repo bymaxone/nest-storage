@@ -7,14 +7,19 @@
  */
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import { StorageException } from '../errors/storage-exception'
+import {
+  objectEntries,
+  objectGetOwnPropertyDescriptor,
+  objectHasOwn,
+  objectPrototype,
+  reflectApply
+} from './prototype-guard'
 
 // Taken when the module loads, so that replacing `Object.prototype.toString` later changes nothing here.
-const toStringSlot = Object.getOwnPropertyDescriptor(Object.prototype, 'toString')
+const toStringSlot = objectGetOwnPropertyDescriptor(objectPrototype, 'toString')
 // A descriptor is an ordinary object: `value` is read only when the descriptor has it, never off the root prototype.
 const objectToString = (
-  toStringSlot !== undefined && Object.hasOwn(toStringSlot, 'value')
-    ? toStringSlot.value
-    : undefined
+  toStringSlot !== undefined && objectHasOwn(toStringSlot, 'value') ? toStringSlot.value : undefined
 ) as (this: unknown) => string
 
 /** RFC 9110 field-value characters this library accepts: tab, space and printable ASCII. */
@@ -58,7 +63,7 @@ export function isHeaderValue(value: unknown): value is string {
  *   assertHeaderValues({ cacheControl: options.cacheControl, contentDisposition: options.contentDisposition })
  */
 export function assertHeaderValues(fields: Readonly<Record<string, string | undefined>>): void {
-  for (const [field, value] of Object.entries(fields)) {
+  for (const [field, value] of objectEntries(fields)) {
     if (value !== undefined && !isHeaderValue(value)) {
       refuse(field, VALUE_REASON)
     }
@@ -78,7 +83,7 @@ export function assertMetadata(metadata: Readonly<Record<string, string>> | unde
     return
   }
   assertMetadataKind(metadata)
-  for (const [key, value] of Object.entries(metadata)) {
+  for (const [key, value] of objectEntries(metadata)) {
     if (!HEADER_NAME.test(key.toLowerCase())) {
       refuse('metadata', KEY_REASON)
     }
@@ -101,7 +106,7 @@ function assertMetadataKind(metadata: unknown): void {
   // code when the value is a Proxy or has a `Symbol.toStringTag` getter.
   let tag: string
   try {
-    tag = Reflect.apply<unknown, [], string>(objectToString, metadata, [])
+    tag = reflectApply<unknown, [], string>(objectToString, metadata, [])
   } catch (error) {
     throw metadataUnreadable(error)
   }

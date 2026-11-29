@@ -4,8 +4,9 @@
  * @layer server/utils
  */
 import type { UploadResult } from '../../shared/types/storage-types'
+import { BuiltinWeakMap } from './prototype-guard'
 
-const SENT = new WeakMap<UploadResult, number>()
+const SENT = new BuiltinWeakMap<UploadResult, number>()
 
 /**
  * Remembers how many bytes a multipart upload sent.

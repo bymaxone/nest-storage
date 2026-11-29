@@ -1,3 +1,4 @@
+import { toText } from './prototype-guard'
 /**
  * @fileoverview Turns whatever a promise rejected with into a printable string without ever
  * throwing, so the code that reports a failure cannot replace it with one of its own.
@@ -24,7 +25,7 @@ export function describeError(value: unknown): string {
         return message
       }
     }
-    return String(value)
+    return toText(value)
   } catch {
     return NON_PRINTABLE_REJECTION
   }
