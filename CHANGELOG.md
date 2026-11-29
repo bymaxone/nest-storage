@@ -16,7 +16,7 @@ note on each entry is the compatibility contract — read it, not the number.
 ### Fixed
 
 - The global built-ins the runtime guard compares (`Buffer`, `Number`, `Error`, the `Object` statics and the rest of
-  its list) are read once when the library loads, and every source uses those copies. Before, the library read each
+  its list) are read once when the library loads, and every source uses a copy taken at load. Before, the library read each
   global at every use, so a global redefined as an accessor that answered the real built-in while the guard checked
   and another value afterwards was used: a stream could be read as that value, a fraction accepted as an integer and
   an error built by it. A method on a built-in prototype is still looked up at each use.

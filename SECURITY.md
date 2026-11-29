@@ -111,8 +111,8 @@ late, such as a polyfill or an instrumentation agent. They are not a security bo
 hostile and in the same process can defeat them. Keep untrusted code out of the process, or isolate it.
 
 The global built-ins the guard compares (`Buffer`, `Number`, `Error`, the `Object` statics and the rest of its list)
-are read once, when the library loads, and the library uses those copies: a global that is replaced afterwards, or
-redefined as an accessor whose answer changes between a check and a use, changes nothing the library reads.
+are read once, when the library loads, and used from those copies: a global replaced afterwards is refused at the
+check, and an accessor that answers differently after the check changes nothing the library uses.
 
 Known limits:
 
