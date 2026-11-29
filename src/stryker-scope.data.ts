@@ -21,20 +21,31 @@ export const EXCLUSIONS: readonly Exclusion[] = [
   },
   {
     kind: 'types',
-    reason: 'Types only: it compiles to nothing, and a runtime declaration added to it fails the spec.',
+    reason:
+      'Types only: it compiles to nothing, and a runtime declaration added to it fails the spec.',
     files: ['src/server/interfaces/*.interface.ts', 'src/shared/types/*.ts']
+  },
+  {
+    kind: 'const-table',
+    reason:
+      'Exported `as const` literals only: Stryker generates 0 mutants for them, and ' +
+      '`src/shared/constants/constant-tables.spec.ts` and ' +
+      '`src/server/constants/timer.constants.spec.ts` check the values.',
+    files: [
+      'src/server/constants/timer.constants.ts',
+      'src/shared/constants/default-ttls.constants.ts',
+      'src/shared/constants/error-codes.constants.ts'
+    ]
   },
   {
     kind: 'constants',
     reason:
-      'Constant data and its derived types, with no logic: Stryker generates 0 mutants for an `as const` ' +
-      'literal (measured on these files), and `src/shared/constants/constant-tables.spec.ts`, ' +
-      '`src/server/constants/default-options.constants.spec.ts` and ' +
-      '`src/server/constants/timer.constants.spec.ts` check the values.',
+      'Constant data with imports, booleans or arrays, which `const-table` rejects, and no logic: ' +
+      '`src/shared/constants/constant-tables.spec.ts` and ' +
+      '`src/server/constants/default-options.constants.spec.ts` check the values.',
     files: [
       'src/server/constants/default-options.constants.ts',
-      'src/server/constants/timer.constants.ts',
-      'src/shared/constants/*.constants.ts'
+      'src/shared/constants/mime-types.constants.ts'
     ]
   }
 ]
@@ -50,4 +61,5 @@ export const EXPECTED = {
 export const SHIPPED_DATA: readonly { readonly path: string; readonly tsupNeedle: string }[] = []
 
 /** No exclusion is judged by an end-to-end suite. */
-export const E2E_OWNED: { readonly suites: readonly string[]; readonly subpath: string } | null = null
+export const E2E_OWNED: { readonly suites: readonly string[]; readonly subpath: string } | null =
+  null
