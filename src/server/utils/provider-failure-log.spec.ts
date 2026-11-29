@@ -147,6 +147,19 @@ describe('a failure whose fields cannot be read', () => {
     expect(failureError(throwingGetter(field)).message).toBe('m')
   })
 
+  it('takes no field from the root prototype in place of one whose getter throws', () => {
+    // A key planted on Object.prototype after the operation's scan must not stand in for the unread field.
+    const failure = throwingGetter('name')
+    Object.defineProperty(Object.prototype, 'value', { value: 'planted', configurable: true })
+    let projected: object
+    try {
+      projected = projectProviderFailure(failure)
+    } finally {
+      Reflect.deleteProperty(Object.prototype, 'value')
+    }
+    expect(projected).toEqual({ message: 'm' })
+  })
+
   it('is logged, and the call being logged is not replaced by the getter', () => {
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
 

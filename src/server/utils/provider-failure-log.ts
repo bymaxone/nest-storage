@@ -54,11 +54,11 @@ function readOrUndefined<T>(read: () => T): T | undefined {
 }
 
 /** `{ value }` with what `read` returns, or no value when it throws. */
-function outcomeOf<T>(read: () => T): { readonly value?: T } {
+function outcomeOf<T>(read: () => T): { readonly value: T | undefined } {
   try {
     return { value: read() }
   } catch {
-    return {}
+    return { value: undefined }
   }
 }
 
