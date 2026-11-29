@@ -18,7 +18,13 @@ note on each entry is the compatibility contract — read it, not the number.
 - [GHSA-4jg5-4qjr-pq55](https://github.com/bymaxone/nest-storage/security/advisories/GHSA-4jg5-4qjr-pq55) is published for
   the upload crash fixed in 1.1.26. It affects 1.0.0 to 1.1.25.
 
-**Apply to a derived backend:** if you are on 1.1.25 or earlier, upgrade; the advisory gives a workaround.
+### Changed
+
+- The optional peer `@bymax-one/nest-core` is `^1.6.15`, not `>=1.6.15`: a later major is no longer declared
+  as supported before it exists.
+
+**Apply to a derived backend:** if you are on 1.1.25 or earlier, upgrade; the advisory gives a workaround. With `@bymax-one/nest-core` installed, keep
+it on 1.x, 1.6.15 or later.
 
 ## [1.1.27] - 2026-11-27
 
