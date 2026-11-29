@@ -12,6 +12,7 @@ import { StorageException } from '../errors/storage-exception'
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import { requestAborted } from './abort-support'
 import { SourceIdleError, withIdleTimeout } from './idle-timeout'
+import { hearErrors } from './stream-utils'
 
 /**
  * Brings the body the SDK answered with to the Node stream a download hands its caller. The SDK's
@@ -32,7 +33,11 @@ export function nodeBodyOf(
     return body
   }
   if (body instanceof ReadableStream) {
-    return Readable.fromWeb(body)
+    // The adapter takes the web stream's error as soon as it is made, before the caller reads; heard, it stays on
+    // the adapter and fails the first read instead of being raised on the process.
+    const adapter = Readable.fromWeb(body)
+    hearErrors(adapter)
+    return adapter
   }
   throw new StorageException(STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR, undefined, {
     ...context,
