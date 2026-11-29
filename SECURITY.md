@@ -2,11 +2,12 @@
 
 ## Supported Versions
 
-| Version | Supported |
-| ------- | --------- |
-| 1.1.x   | ✅        |
+Only the most recent minor of the `1.x` line receives security fixes. Earlier versions are not supported: update to the latest minor to get a fix.
 
-Only the latest minor release receives security patches. Upgrade to the current version before reporting.
+| Version                 | Status                              |
+| ----------------------- | ----------------------------------- |
+| Latest `1.x` minor      | ✅ Active — receives security fixes |
+| Any earlier `1.x` minor | ❌ Not supported — update           |
 
 ## Reporting a Vulnerability
 
