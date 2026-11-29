@@ -3,7 +3,7 @@
  * scan or by a validator, has no request in flight to time it out. `uploadIdleTimeoutMs` ends it.
  * @layer server/services
  */
-import { createServer, type Server } from 'node:http'
+import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Readable } from 'node:stream'
 import { Test, type TestingModule } from '@nestjs/testing'
@@ -59,19 +59,18 @@ function slow(count: number): Readable {
 }
 
 describe('a source read ahead of the request', () => {
-  let server: Server
+  const server = createServer((req, res) => {
+    requests += 1
+    req.resume()
+    req.on('end', () => {
+      res.setHeader('ETag', '"abc"')
+      res.end()
+    })
+  })
   let requests = 0
   let moduleRef: TestingModule | undefined
 
   beforeAll(async () => {
-    server = createServer((req, res) => {
-      requests += 1
-      req.resume()
-      req.on('end', () => {
-        res.setHeader('ETag', '"abc"')
-        res.end()
-      })
-    })
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   })
 

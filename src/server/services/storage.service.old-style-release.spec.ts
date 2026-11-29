@@ -4,7 +4,7 @@
  * the SDK's own that do not listen for its errors.
  * @layer server/services
  */
-import { createServer, type Server } from 'node:http'
+import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Stream } from 'node:stream'
 import { Test, type TestingModule } from '@nestjs/testing'
@@ -39,22 +39,21 @@ const oldStyle = (then: 'close' | 'error' | undefined, onDestroy: string[]): Str
 }
 
 describe('an old-style source under the default checksum settings', () => {
-  let server: Server
+  const server = createServer((req, res) => {
+    req.on('data', () => undefined)
+    req.on('error', () => undefined)
+    if (!refuses) return
+    setTimeout(() => {
+      res.statusCode = 403
+      res.setHeader('connection', 'close')
+      res.end('<Error><Code>AccessDenied</Code></Error>')
+    }, 60)
+  })
   let moduleRef: TestingModule | undefined
   let storage: StorageService
   let refuses = false
 
   beforeAll(async () => {
-    server = createServer((req, res) => {
-      req.on('data', () => undefined)
-      req.on('error', () => undefined)
-      if (!refuses) return
-      setTimeout(() => {
-        res.statusCode = 403
-        res.setHeader('connection', 'close')
-        res.end('<Error><Code>AccessDenied</Code></Error>')
-      }, 60)
-    })
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     moduleRef = await Test.createTestingModule({
       imports: [

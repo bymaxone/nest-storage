@@ -5,7 +5,7 @@
  * @layer server/services
  */
 import { once } from 'node:events'
-import { createServer, type Server } from 'node:http'
+import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { PassThrough, Readable, Stream } from 'node:stream'
 import { Test, type TestingModule } from '@nestjs/testing'
@@ -247,22 +247,21 @@ const code = (error: unknown): string =>
   ((error as StorageException).getResponse() as { error: { code: string } }).error.code
 
 describe('an upload of a stream in each state it can be in', () => {
-  let server: Server
+  const server = createServer((req, res) => {
+    let length = 0
+    req.on('data', (chunk: Buffer) => {
+      length += chunk.byteLength
+    })
+    req.on('end', () => {
+      if (req.method === 'PUT') stored.push(length)
+      res.setHeader('ETag', '"e"')
+      res.end()
+    })
+  })
   let stored: number[] = []
   let moduleRef: TestingModule | undefined
 
   beforeAll(async () => {
-    server = createServer((req, res) => {
-      let length = 0
-      req.on('data', (chunk: Buffer) => {
-        length += chunk.byteLength
-      })
-      req.on('end', () => {
-        if (req.method === 'PUT') stored.push(length)
-        res.setHeader('ETag', '"e"')
-        res.end()
-      })
-    })
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   })
 

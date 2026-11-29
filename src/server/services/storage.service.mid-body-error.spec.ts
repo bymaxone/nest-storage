@@ -6,7 +6,7 @@
  * against a local server that sends the headers and part of the body, then resets or goes silent.
  * @layer server/services
  */
-import { createServer, type Server } from 'node:http'
+import { createServer } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
 import { Logger } from '@nestjs/common'
 import { Test, type TestingModule } from '@nestjs/testing'
@@ -30,7 +30,25 @@ function detailsOf(error: unknown): Record<string, unknown> {
 jest.setTimeout(15_000)
 
 describe('a download body that fails after its headers', () => {
-  let server: Server
+  const server = createServer((req, res) => {
+    // The marker of the test that sent this request, so a late write cannot settle a later test's.
+    const mark = markBodyStarted
+    req.resume()
+    req.on('end', () => {
+      res.writeHead(200, {
+        'content-length': String(BODY_BYTES),
+        'content-type': 'application/octet-stream'
+      })
+      res.write(Buffer.alloc(SENT_BYTES, 1), () => {
+        mark()
+        if (afterPartialBody === 'reset') {
+          setTimeout(() => {
+            res.socket?.destroy()
+          }, 30)
+        }
+      })
+    })
+  })
   let port: number
   /** What the stand-in does after it has sent part of the body. */
   let afterPartialBody: 'reset' | 'silence' = 'reset'
@@ -42,25 +60,6 @@ describe('a download body that fails after its headers', () => {
   const sockets = new Set<Socket>()
 
   beforeAll(async () => {
-    server = createServer((req, res) => {
-      // The marker of the test that sent this request, so a late write cannot settle a later test's.
-      const mark = markBodyStarted
-      req.resume()
-      req.on('end', () => {
-        res.writeHead(200, {
-          'content-length': String(BODY_BYTES),
-          'content-type': 'application/octet-stream'
-        })
-        res.write(Buffer.alloc(SENT_BYTES, 1), () => {
-          mark()
-          if (afterPartialBody === 'reset') {
-            setTimeout(() => {
-              res.socket?.destroy()
-            }, 30)
-          }
-        })
-      })
-    })
     server.on('connection', (socket) => {
       sockets.add(socket)
       socket.once('close', () => {

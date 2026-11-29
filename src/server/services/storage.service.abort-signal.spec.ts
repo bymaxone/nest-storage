@@ -5,7 +5,7 @@
  * no listener on a signal a host reuses. Driven through the real SDK against a local S3 stand-in.
  * @layer server/services
  */
-import { createServer, type Server, type ServerResponse } from 'node:http'
+import { createServer, type ServerResponse } from 'node:http'
 import type { Socket } from 'node:net'
 import { Readable } from 'node:stream'
 import { getEventListeners } from 'node:events'
@@ -82,7 +82,26 @@ async function listenersAt(signal: AbortSignal, baseline: number): Promise<numbe
 }
 
 describe('abortSignal', () => {
-  let server: Server
+  const server = createServer((req, res) => {
+    const url = new URL(req.url ?? '/', 'http://stand-in')
+    const call = `${req.method ?? ''} ${url.searchParams.has('uploads') ? 'uploads' : (url.search.split('&')[0] ?? '')}`
+    req.resume()
+    res.on('close', () => {
+      if (!res.writableFinished) dropped.push(call)
+    })
+    req.on('end', () => {
+      calls.push(call)
+      if (hang(call)) return
+      if (fail(call)) {
+        res.statusCode = 500
+        res.end()
+        return
+      }
+      setTimeout(() => {
+        respond(req.method ?? '', url, res)
+      }, delayMs(call))
+    })
+  })
   let port: number
   let calls: string[] = []
   /** Requests the client cut off before the stand-in answered them, by `METHOD search`. */
@@ -99,26 +118,6 @@ describe('abortSignal', () => {
   const sockets = new Set<Socket>()
 
   beforeAll(async () => {
-    server = createServer((req, res) => {
-      const url = new URL(req.url ?? '/', 'http://stand-in')
-      const call = `${req.method ?? ''} ${url.searchParams.has('uploads') ? 'uploads' : (url.search.split('&')[0] ?? '')}`
-      req.resume()
-      res.on('close', () => {
-        if (!res.writableFinished) dropped.push(call)
-      })
-      req.on('end', () => {
-        calls.push(call)
-        if (hang(call)) return
-        if (fail(call)) {
-          res.statusCode = 500
-          res.end()
-          return
-        }
-        setTimeout(() => {
-          respond(req.method ?? '', url, res)
-        }, delayMs(call))
-      })
-    })
     server.on('connection', (socket) => {
       sockets.add(socket)
       socket.once('close', () => {

@@ -5,7 +5,7 @@
  * off shows which calls reached the provider, including the abort.
  * @layer server/services
  */
-import { createServer, type Server } from 'node:http'
+import { createServer } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
 import { PassThrough, Readable } from 'node:stream'
 import { Test, type TestingModule } from '@nestjs/testing'
@@ -41,7 +41,41 @@ function mibStream(chunks: number): { stream: Readable; pulled: () => number } {
 }
 
 describe('upload size bound', () => {
-  let server: Server
+  const server = createServer((req, res) => {
+    const url = new URL(req.url ?? '/', 'http://stand-in')
+    const received: Buffer[] = []
+    req.on('data', (chunk: Buffer) => {
+      received.push(chunk)
+    })
+    req.on('end', () => {
+      if (req.method === 'PUT' && !url.searchParams.has('partNumber')) {
+        putBodies.push(Buffer.concat(received))
+      }
+      calls.push(
+        `${req.method ?? ''} ${url.searchParams.has('uploads') ? 'uploads' : (url.search.split('&')[0] ?? '')}`
+      )
+      if (req.method === 'POST' && url.searchParams.has('uploads')) {
+        res.setHeader('content-type', 'application/xml')
+        res.end(
+          '<InitiateMultipartUploadResult><Bucket>b</Bucket><Key>k</Key><UploadId>u1</UploadId></InitiateMultipartUploadResult>'
+        )
+      } else if (req.method === 'PUT' && url.searchParams.has('partNumber')) {
+        res.setHeader('ETag', '"p"')
+        res.end()
+      } else if (req.method === 'DELETE') {
+        res.statusCode = 204
+        res.end()
+      } else if (req.method === 'PUT') {
+        res.setHeader('ETag', '"single"')
+        res.end()
+      } else {
+        res.setHeader('content-type', 'application/xml')
+        res.end(
+          '<CompleteMultipartUploadResult><ETag>"done"</ETag></CompleteMultipartUploadResult>'
+        )
+      }
+    })
+  })
   let port: number
   let calls: string[] = []
   let putBodies: Buffer[] = []
@@ -49,41 +83,6 @@ describe('upload size bound', () => {
   const sockets = new Set<Socket>()
 
   beforeAll(async () => {
-    server = createServer((req, res) => {
-      const url = new URL(req.url ?? '/', 'http://stand-in')
-      const received: Buffer[] = []
-      req.on('data', (chunk: Buffer) => {
-        received.push(chunk)
-      })
-      req.on('end', () => {
-        if (req.method === 'PUT' && !url.searchParams.has('partNumber')) {
-          putBodies.push(Buffer.concat(received))
-        }
-        calls.push(
-          `${req.method ?? ''} ${url.searchParams.has('uploads') ? 'uploads' : (url.search.split('&')[0] ?? '')}`
-        )
-        if (req.method === 'POST' && url.searchParams.has('uploads')) {
-          res.setHeader('content-type', 'application/xml')
-          res.end(
-            '<InitiateMultipartUploadResult><Bucket>b</Bucket><Key>k</Key><UploadId>u1</UploadId></InitiateMultipartUploadResult>'
-          )
-        } else if (req.method === 'PUT' && url.searchParams.has('partNumber')) {
-          res.setHeader('ETag', '"p"')
-          res.end()
-        } else if (req.method === 'DELETE') {
-          res.statusCode = 204
-          res.end()
-        } else if (req.method === 'PUT') {
-          res.setHeader('ETag', '"single"')
-          res.end()
-        } else {
-          res.setHeader('content-type', 'application/xml')
-          res.end(
-            '<CompleteMultipartUploadResult><ETag>"done"</ETag></CompleteMultipartUploadResult>'
-          )
-        }
-      })
-    })
     server.on('connection', (socket) => {
       sockets.add(socket)
       socket.once('close', () => {

@@ -5,7 +5,7 @@
  * against a local server for the provider failures.
  * @layer server/services
  */
-import { createServer, type Server } from 'node:http'
+import { createServer } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
 import { Readable } from 'node:stream'
 import { Test, type TestingModule } from '@nestjs/testing'
@@ -38,7 +38,17 @@ function endedStream(bytes = 64): Readable {
 describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
   'upload() takes ownership of a Readable body (%s)',
   (checksumMode) => {
-    let server: Server
+    const server = createServer((req, res) => {
+      req.resume()
+      if (stall) {
+        return
+      }
+      req.on('end', () => {
+        res.statusCode = status
+        res.setHeader('ETag', '"abc"')
+        res.end()
+      })
+    })
     let port: number
     let status = 500
     /** When set, the server reads the request and never answers, so only the client timeout ends it. */
@@ -47,17 +57,6 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
     const sockets = new Set<Socket>()
 
     beforeAll(async () => {
-      server = createServer((req, res) => {
-        req.resume()
-        if (stall) {
-          return
-        }
-        req.on('end', () => {
-          res.statusCode = status
-          res.setHeader('ETag', '"abc"')
-          res.end()
-        })
-      })
       server.on('connection', (socket) => {
         sockets.add(socket)
         socket.once('close', () => {

@@ -5,7 +5,7 @@
  * settings (the SDK wraps a stream body in its own Readable under its default).
  * @layer server/services
  */
-import { createServer, type Server } from 'node:http'
+import { createServer } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
 import { Readable } from 'node:stream'
 import { Test, type TestingModule } from '@nestjs/testing'
@@ -68,42 +68,41 @@ function pacedSource(
 describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
   'multipart upload with a source that goes silent (%s)',
   (checksumMode) => {
-    let server: Server
+    const server = createServer((req, res) => {
+      const url = new URL(req.url ?? '/', 'http://stand-in')
+      req.resume()
+      req.on('end', () => {
+        calls.push(
+          `${req.method ?? ''} ${url.searchParams.has('uploads') ? 'uploads' : (url.search.split('&')[0] ?? '')}`
+        )
+        if (req.method === 'POST' && url.searchParams.has('uploads')) {
+          res.setHeader('content-type', 'application/xml')
+          res.end(
+            '<InitiateMultipartUploadResult><Bucket>b</Bucket><Key>k</Key><UploadId>u1</UploadId></InitiateMultipartUploadResult>'
+          )
+        } else if (req.method === 'PUT' && url.searchParams.has('partNumber')) {
+          res.setHeader('ETag', '"p"')
+          res.end()
+        } else if (req.method === 'DELETE') {
+          res.statusCode = 204
+          res.end()
+        } else if (req.method === 'PUT') {
+          res.setHeader('ETag', '"single"')
+          res.end()
+        } else {
+          res.setHeader('content-type', 'application/xml')
+          res.end(
+            '<CompleteMultipartUploadResult><ETag>"done"</ETag></CompleteMultipartUploadResult>'
+          )
+        }
+      })
+    })
     let port: number
     let calls: string[] = []
     let moduleRef: TestingModule | undefined
     const sockets = new Set<Socket>()
 
     beforeAll(async () => {
-      server = createServer((req, res) => {
-        const url = new URL(req.url ?? '/', 'http://stand-in')
-        req.resume()
-        req.on('end', () => {
-          calls.push(
-            `${req.method ?? ''} ${url.searchParams.has('uploads') ? 'uploads' : (url.search.split('&')[0] ?? '')}`
-          )
-          if (req.method === 'POST' && url.searchParams.has('uploads')) {
-            res.setHeader('content-type', 'application/xml')
-            res.end(
-              '<InitiateMultipartUploadResult><Bucket>b</Bucket><Key>k</Key><UploadId>u1</UploadId></InitiateMultipartUploadResult>'
-            )
-          } else if (req.method === 'PUT' && url.searchParams.has('partNumber')) {
-            res.setHeader('ETag', '"p"')
-            res.end()
-          } else if (req.method === 'DELETE') {
-            res.statusCode = 204
-            res.end()
-          } else if (req.method === 'PUT') {
-            res.setHeader('ETag', '"single"')
-            res.end()
-          } else {
-            res.setHeader('content-type', 'application/xml')
-            res.end(
-              '<CompleteMultipartUploadResult><ETag>"done"</ETag></CompleteMultipartUploadResult>'
-            )
-          }
-        })
-      })
       server.on('connection', (socket) => {
         sockets.add(socket)
         socket.once('close', () => {

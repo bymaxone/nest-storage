@@ -5,7 +5,7 @@
  * carry the prefix, or feeding it back would address `prefix/prefix/key`.
  * @layer server/services
  */
-import { createServer, type Server } from 'node:http'
+import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Test, type TestingModule } from '@nestjs/testing'
 import { BymaxStorageModule } from '../bymax-storage.module'
@@ -18,34 +18,33 @@ const LIST_XML = (keys: string[]): string =>
     .join('')}</ListBucketResult>`
 
 describe('keys the library returns can be passed back', () => {
-  let server: Server
+  const server = createServer((req, res) => {
+    req.resume()
+    req.on('end', () => {
+      const url = req.url ?? ''
+      paths.push(`${req.method ?? ''} ${url.split('?')[0] ?? ''}`)
+      res.setHeader('ETag', '"abc"')
+      if (req.headers['x-amz-copy-source'] !== undefined) {
+        res.setHeader('Content-Type', 'application/xml')
+        res.end('<CopyObjectResult><ETag>"abc"</ETag></CopyObjectResult>')
+      } else if (url.includes('list-type=2')) {
+        res.setHeader('Content-Type', 'application/xml')
+        res.end(LIST_XML(['tenant/listed.txt']))
+      } else if (req.method === 'DELETE') {
+        res.statusCode = 204
+        res.end()
+      } else {
+        res.setHeader('Content-Type', 'text/plain')
+        res.setHeader('Content-Length', '3')
+        res.end(req.method === 'HEAD' ? undefined : 'abc')
+      }
+    })
+  })
   let port: number
   let paths: string[] = []
   let moduleRef: TestingModule | undefined
 
   beforeAll(async () => {
-    server = createServer((req, res) => {
-      req.resume()
-      req.on('end', () => {
-        const url = req.url ?? ''
-        paths.push(`${req.method ?? ''} ${url.split('?')[0] ?? ''}`)
-        res.setHeader('ETag', '"abc"')
-        if (req.headers['x-amz-copy-source'] !== undefined) {
-          res.setHeader('Content-Type', 'application/xml')
-          res.end('<CopyObjectResult><ETag>"abc"</ETag></CopyObjectResult>')
-        } else if (url.includes('list-type=2')) {
-          res.setHeader('Content-Type', 'application/xml')
-          res.end(LIST_XML(['tenant/listed.txt']))
-        } else if (req.method === 'DELETE') {
-          res.statusCode = 204
-          res.end()
-        } else {
-          res.setHeader('Content-Type', 'text/plain')
-          res.setHeader('Content-Length', '3')
-          res.end(req.method === 'HEAD' ? undefined : 'abc')
-        }
-      })
-    })
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     port = (server.address() as AddressInfo).port
   })
