@@ -73,7 +73,7 @@ import {
   bufferStreamForScan,
   withBytesBody
 } from '../utils/upload-body'
-import { guardDownloadBody } from '../utils/download-body'
+import { guardDownloadBody, nodeBodyOf } from '../utils/download-body'
 import { escapeForLog } from '../utils/log-value'
 import {
   abortable,
@@ -476,11 +476,8 @@ export class StorageService {
       if (!response.Body) {
         throw new StorageException(STORAGE_ERROR_CODES.STORAGE_OBJECT_NOT_FOUND, undefined, context)
       }
-      // The SDK types `Body` as a cross-runtime union; in Node it is always a
-      // Readable. The bridge is unavoidable because the static type is broader
-      // than the concrete runtime value.
       const stream = guardDownloadBody(
-        response.Body as unknown as NodeJS.ReadableStream,
+        nodeBodyOf(response.Body, context),
         this.options.bodyIdleTimeoutMs,
         context,
         options.abortSignal

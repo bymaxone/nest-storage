@@ -89,7 +89,8 @@ function attachCredentials(
  * The settings that have no default: each is present only when the options configure it.
  *
  * @param options - The validated consumer options.
- * @returns The configured ones among `validation`, `scanner`, `serverSideEncryption` and `kmsKeyId`.
+ * @returns The configured ones among `validation`, `scanner`, `serverSideEncryption` and `kmsKeyId`;
+ *   `cdnBaseUrl`, which has no default either, is added by {@link applyDefaults}.
  */
 function optionalSettings(
   options: BymaxStorageModuleOptions

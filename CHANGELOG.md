@@ -13,6 +13,19 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ## [Unreleased]
 
+### Fixed
+
+- A download whose body is a web `ReadableStream` (the SDK's fetch handler) is now cancelled when the idle guard
+  fails a read that is still pending; before, the guard failed the read and left the web stream open. `download()`
+  hands back a Node stream over it in both modes of the guard.
+
+### Changed
+
+- A download whose body is neither a Node stream nor a web `ReadableStream` (a `Blob`) fails with
+  `STORAGE_PROVIDER_ERROR` (`details.reason` `'GetObject returned a body that is not a stream'`) and the body is
+  released. Before, `download()` handed it back as a stream it was not.
+  **Apply to a derived backend:** nothing to change unless your S3 client answers `GetObject` with a `Blob`.
+
 ## [1.2.0] - 2026-11-29
 
 ### Security

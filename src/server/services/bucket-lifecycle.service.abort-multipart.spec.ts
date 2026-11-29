@@ -69,7 +69,7 @@ function foreignRules(): LifecycleRule[] {
   ]
 }
 
-/** Makes the next S3 call return `value`, or throw it when it is an Error. */
+/** The error S3 answers with for a bucket that has no lifecycle configuration. */
 function noSuchLifecycle(): Error {
   return Object.assign(new Error('The lifecycle configuration does not exist'), {
     name: 'NoSuchLifecycleConfiguration',
