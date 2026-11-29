@@ -49,8 +49,7 @@ export function nodeBodyOf(
  * @param idleMs - Longest silence allowed; `0` returns `body` unchanged.
  * @param context - Non-sensitive details to carry on the error (key, bucket).
  * @param signal - The caller's `abortSignal`: a body that ends because it aborted ends as the typed abort error.
- * @returns The guarded stream, or `body` when the guard is off: the SDK's own stream, which errors with
- *   the SDK's own error.
+ * @returns The guarded stream, or `body` unchanged when the guard is off.
  */
 export function guardDownloadBody(
   body: NodeJS.ReadableStream,
