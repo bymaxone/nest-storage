@@ -12,7 +12,7 @@ import {
   BymaxStorageModule,
   SignedUrlService,
   StorageService,
-  providerRecipes,
+  providerRecipes
 } from '@bymax-one/nest-storage'
 import { startMinio, type MinioHandle } from './fixtures/minio-container'
 
@@ -34,10 +34,10 @@ describe('Storage E2E — header values', () => {
             endpoint: minio.endpoint,
             bucket: minio.bucket,
             accessKeyId: minio.accessKeyId,
-            secretAccessKey: minio.secretAccessKey,
-          }),
-        ),
-      ],
+            secretAccessKey: minio.secretAccessKey
+          })
+        )
+      ]
     }).compile()
     await moduleRef.init()
     storage = moduleRef.get(StorageService)
@@ -48,7 +48,7 @@ describe('Storage E2E — header values', () => {
       forcePathStyle: true,
       credentials: { accessKeyId: minio.accessKeyId, secretAccessKey: minio.secretAccessKey },
       requestChecksumCalculation: 'WHEN_REQUIRED',
-      responseChecksumValidation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED'
     })
   }, 120_000)
 
@@ -64,7 +64,7 @@ describe('Storage E2E — header values', () => {
       body: Buffer.from('pdf'),
       contentType: 'application/pdf',
       contentDisposition: FILENAME_STAR,
-      metadata: { owner: encodeURIComponent('José') },
+      metadata: { owner: encodeURIComponent('José') }
     })
 
     const head = await storage.head('e2e/encoded.pdf')
@@ -82,13 +82,13 @@ describe('Storage E2E — header values', () => {
         key: 'e2e/injected.txt',
         body: Buffer.from('x'),
         contentType: 'text/plain',
-        contentDisposition: 'attachment\r\nX-Injected: 1',
+        contentDisposition: 'attachment\r\nX-Injected: 1'
       })
       .catch((err: unknown) => err)
 
     expect(error).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED' })
     await expect(storage.head('e2e/injected.txt')).rejects.toMatchObject({
-      code: 'STORAGE_OBJECT_NOT_FOUND',
+      code: 'STORAGE_OBJECT_NOT_FOUND'
     })
   })
 
@@ -96,7 +96,7 @@ describe('Storage E2E — header values', () => {
     const error: unknown = await signed
       .getDownloadUrl({
         key: 'e2e/encoded.pdf',
-        responseContentDisposition: 'attachment\r\nX-Injected: 1',
+        responseContentDisposition: 'attachment\r\nX-Injected: 1'
       })
       .catch((err: unknown) => err)
 
@@ -111,9 +111,9 @@ describe('Storage E2E — header values', () => {
       new GetObjectCommand({
         Bucket: minio.bucket,
         Key: 'e2e/encoded.pdf',
-        ResponseContentDisposition: 'attachment\r\nX-Injected: 1',
+        ResponseContentDisposition: 'attachment\r\nX-Injected: 1'
       }),
-      { expiresIn: 60 },
+      { expiresIn: 60 }
     )
 
     const response = await fetch(url)

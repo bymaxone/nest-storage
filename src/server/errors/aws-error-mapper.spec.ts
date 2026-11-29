@@ -48,7 +48,7 @@ describe('mapAwsError', () => {
 
   it.each([
     ['name', { name: 'NoSuchBucket', $metadata: { httpStatusCode: 404 } }],
-    ['Code', { name: 'Unknown', Code: 'NoSuchBucket', $metadata: { httpStatusCode: 404 } }],
+    ['Code', { name: 'Unknown', Code: 'NoSuchBucket', $metadata: { httpStatusCode: 404 } }]
   ])(
     'should map NoSuchBucket (by %s) to STORAGE_BUCKET_NOT_FOUND, not to an absent object',
     (_how, failure) => {
@@ -56,12 +56,12 @@ describe('mapAwsError', () => {
       const e = mapAwsError(failure)
       expect(e.code).toBe('STORAGE_BUCKET_NOT_FOUND')
       expect(e.getStatus()).toBe(HttpStatus.NOT_FOUND)
-    },
+    }
   )
 
   it('should keep NoSuchKey as STORAGE_OBJECT_NOT_FOUND', () => {
     expect(mapAwsError({ name: 'NoSuchKey', $metadata: { httpStatusCode: 404 } }).code).toBe(
-      'STORAGE_OBJECT_NOT_FOUND',
+      'STORAGE_OBJECT_NOT_FOUND'
     )
   })
 
@@ -93,9 +93,9 @@ describe('mapAwsError', () => {
         Code: 'AccessDenied',
         name: 'Forbidden',
         message: 'denied',
-        $metadata: { httpStatusCode: 403, requestId: 'req-1' },
+        $metadata: { httpStatusCode: 403, requestId: 'req-1' }
       },
-      { scope: 'upload' },
+      { scope: 'upload' }
     )
     expect(e.code).toBe('STORAGE_PROVIDER_ERROR')
     expect(e.getStatus()).toBe(HttpStatus.BAD_GATEWAY)
@@ -115,48 +115,48 @@ describe('mapAwsError', () => {
       [
         'a refused connection',
         { name: 'Error', code: 'ECONNREFUSED', message: 'connect ECONNREFUSED 10.1.2.3:9000' },
-        'unreachable',
+        'unreachable'
       ],
       [
         'a connection the SDK names a timeout but whose code is a reset',
         { name: 'TimeoutError', code: 'ECONNRESET' },
-        'unreachable',
+        'unreachable'
       ],
       [
         'the SDK deadline, with no code',
         {
           name: 'TimeoutError',
-          message: 'a request has exceeded the configured 300 ms requestTimeout',
+          message: 'a request has exceeded the configured 300 ms requestTimeout'
         },
-        'timeout',
+        'timeout'
       ],
       ['the SDK deadline, with ETIMEDOUT', { name: 'TimeoutError', code: 'ETIMEDOUT' }, 'timeout'],
       [
         'a connection that timed out at the socket, not named a TimeoutError',
         { name: 'Error', code: 'ETIMEDOUT', message: 'connect ETIMEDOUT 10.1.2.3:9000' },
-        'unreachable',
+        'unreachable'
       ],
       ['a TimeoutError with some other code', { name: 'TimeoutError', code: 'EOTHER' }, 'timeout'],
       [
         'an answer of 500',
         { name: 'InternalError', Code: 'InternalError', $metadata: { httpStatusCode: 500 } },
-        'provider-error',
+        'provider-error'
       ],
       [
         'refused credentials',
         {
           name: 'SignatureDoesNotMatch',
           Code: 'SignatureDoesNotMatch',
-          $metadata: { httpStatusCode: 403 },
+          $metadata: { httpStatusCode: 403 }
         },
-        'credentials-refused',
+        'credentials-refused'
       ],
       [
         'an access denied on an object',
         { name: 'AccessDenied', Code: 'AccessDenied', $metadata: { httpStatusCode: 403 } },
-        'rejected',
+        'rejected'
       ],
-      ['a 404', { name: 'NotFound', $metadata: { httpStatusCode: 404 } }, 'rejected'],
+      ['a 404', { name: 'NotFound', $metadata: { httpStatusCode: 404 } }, 'rejected']
     ])("says %s as %s, and not in the provider's words", (_label, failure, reason) => {
       const e = mapAwsError(failure)
       const details = (
@@ -174,11 +174,11 @@ describe('mapAwsError', () => {
     it.each([
       [
         'a refused connection',
-        { name: 'Error', code: 'ECONNREFUSED', message: 'connect ECONNREFUSED 127.0.0.1:9000' },
+        { name: 'Error', code: 'ECONNREFUSED', message: 'connect ECONNREFUSED 127.0.0.1:9000' }
       ],
       [
         'an unknown host',
-        { name: 'Error', code: 'ENOTFOUND', message: 'getaddrinfo ENOTFOUND minio' },
+        { name: 'Error', code: 'ENOTFOUND', message: 'getaddrinfo ENOTFOUND minio' }
       ],
       ['a temporary DNS failure', { name: 'Error', code: 'EAI_AGAIN' }],
       ['an unreachable host', { name: 'Error', code: 'EHOSTUNREACH' }],
@@ -188,52 +188,52 @@ describe('mapAwsError', () => {
         'a refused connection, as the SDK reports it from inside a test runner',
         {
           name: 'Error',
-          message: 'AWS SDK error wrapper for Error: connect ECONNREFUSED 127.0.0.1:9000',
-        },
+          message: 'AWS SDK error wrapper for Error: connect ECONNREFUSED 127.0.0.1:9000'
+        }
       ],
       [
         'a reset connection, as the SDK reports it from inside a test runner',
         {
           name: 'Error',
-          message: 'AWS SDK error wrapper for TimeoutError: connect ECONNRESET 127.0.0.1:9000',
-        },
+          message: 'AWS SDK error wrapper for TimeoutError: connect ECONNRESET 127.0.0.1:9000'
+        }
       ],
       [
         'every address of a host refused (the dual-stack error)',
         {
           name: 'AggregateError',
           code: 'ECONNREFUSED',
-          errors: [{ code: 'ECONNREFUSED' }, { code: 'ECONNREFUSED' }],
-        },
+          errors: [{ code: 'ECONNREFUSED' }, { code: 'ECONNREFUSED' }]
+        }
       ],
       [
         'every address of a host refused, as the SDK reports it from inside a test runner',
-        { name: 'Error', message: 'AWS SDK error wrapper for AggregateError' },
+        { name: 'Error', message: 'AWS SDK error wrapper for AggregateError' }
       ],
       [
         'a dual-stack error that carries its codes only in errors',
-        { name: 'AggregateError', errors: [{ code: 'ECONNREFUSED' }] },
+        { name: 'AggregateError', errors: [{ code: 'ECONNREFUSED' }] }
       ],
       [
         'a wrapper for the dual-stack error with more text after it',
-        { name: 'Error', message: 'AWS SDK error wrapper for AggregateError: all failed' },
+        { name: 'Error', message: 'AWS SDK error wrapper for AggregateError: all failed' }
       ],
       ['a read that was reset, as Node words it', { name: 'Error', message: 'read ECONNRESET' }],
       [
         'a hang up, as the SDK reports it from inside a test runner',
-        { name: 'Error', message: 'AWS SDK error wrapper for Error: socket hang up' },
+        { name: 'Error', message: 'AWS SDK error wrapper for Error: socket hang up' }
       ],
       ['a failure whose cause is a reset', { name: 'Error', cause: { code: 'ECONNRESET' } }],
       [
         'an answer of 503 SlowDown',
-        { name: 'SlowDown', Code: 'SlowDown', $metadata: { httpStatusCode: 503 } },
+        { name: 'SlowDown', Code: 'SlowDown', $metadata: { httpStatusCode: 503 } }
       ],
       [
         'an answer of 500',
-        { name: 'InternalError', Code: 'InternalError', $metadata: { httpStatusCode: 500 } },
+        { name: 'InternalError', Code: 'InternalError', $metadata: { httpStatusCode: 500 } }
       ],
       ['an answer of 502 with no body', { name: 'Unknown', $metadata: { httpStatusCode: 502 } }],
-      ['an answer of 504 with no body', { name: 'Unknown', $metadata: { httpStatusCode: 504 } }],
+      ['an answer of 504 with no body', { name: 'Unknown', $metadata: { httpStatusCode: 504 } }]
     ])('answers 503 for %s, keeping STORAGE_PROVIDER_ERROR', (_label, failure) => {
       const e = mapAwsError(failure)
 
@@ -248,19 +248,19 @@ describe('mapAwsError', () => {
 
         expect(e.code).toBe('STORAGE_PROVIDER_ERROR')
         expect(e.getStatus()).toBe(HttpStatus.INTERNAL_SERVER_ERROR)
-      },
+      }
     )
 
     it.each([
       [
         'a 403 AccessDenied on an object',
-        { name: 'AccessDenied', Code: 'AccessDenied', $metadata: { httpStatusCode: 403 } },
+        { name: 'AccessDenied', Code: 'AccessDenied', $metadata: { httpStatusCode: 403 } }
       ],
       ['a 400', { name: 'BadRequest', Code: 'BadRequest', $metadata: { httpStatusCode: 400 } }],
       ['a 409', { name: 'Conflict', Code: 'Conflict', $metadata: { httpStatusCode: 409 } }],
       [
         'a 501 the provider does not implement',
-        { name: 'NotImplemented', $metadata: { httpStatusCode: 501 } },
+        { name: 'NotImplemented', $metadata: { httpStatusCode: 501 } }
       ],
       ['an error with an unrelated code', { name: 'Error', code: 'ERR_INVALID_ARG_TYPE' }],
       ['an error whose code is not a string', { name: 'Error', code: 7 }],
@@ -269,34 +269,34 @@ describe('mapAwsError', () => {
         {
           name: 'Conflict',
           message: 'connect ECONNRESET 10.0.0.1:80',
-          $metadata: { httpStatusCode: 409 },
-        },
+          $metadata: { httpStatusCode: 409 }
+        }
       ],
       [
         'a message that only ends with the dual-stack wrapper text',
-        { name: 'Error', message: 'see: AWS SDK error wrapper for AggregateError' },
+        { name: 'Error', message: 'see: AWS SDK error wrapper for AggregateError' }
       ],
       [
         'a message that mentions a socket code after other words',
-        { name: 'Error', message: 'AWS SDK error wrapper for Error: malformed option ECONNRESET' },
+        { name: 'Error', message: 'AWS SDK error wrapper for Error: malformed option ECONNRESET' }
       ],
       [
         'a message that starts with a syscall word but names no socket code',
         {
           name: 'Error',
-          message: 'AWS SDK error wrapper for Error: connect to the endpoint failed',
-        },
+          message: 'AWS SDK error wrapper for Error: connect to the endpoint failed'
+        }
       ],
       [
         'a message that mentions a socket code in prose',
-        { name: 'Error', message: 'we saw ECONNRESET earlier' },
+        { name: 'Error', message: 'we saw ECONNRESET earlier' }
       ],
       [
         'an error whose message names no socket error',
-        { name: 'Error', message: 'the request is malformed' },
+        { name: 'Error', message: 'the request is malformed' }
       ],
       ['an error whose message is not text', { name: 'Error', message: 7 }],
-      ['errors that carry no code', { name: 'AggregateError', errors: [{}, {}] }],
+      ['errors that carry no code', { name: 'AggregateError', errors: [{}, {}] }]
     ])('keeps 502 for %s', (_label, failure) => {
       const e = mapAwsError(failure)
 
@@ -309,7 +309,7 @@ describe('mapAwsError', () => {
       const e = mapAwsError({
         name: 'Error',
         Code: 'SignatureDoesNotMatch',
-        $metadata: { httpStatusCode: 403 },
+        $metadata: { httpStatusCode: 403 }
       })
 
       expect(e.getStatus()).toBe(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -327,7 +327,7 @@ describe('mapAwsError', () => {
     it('keeps a 403 InvalidAccessKeyId that is not a 403 as an ordinary rejection', () => {
       // Only the answer of the provider refuses credentials: the name alone, with another status, does not.
       expect(
-        mapAwsError({ name: 'InvalidAccessKeyId', $metadata: { httpStatusCode: 400 } }).getStatus(),
+        mapAwsError({ name: 'InvalidAccessKeyId', $metadata: { httpStatusCode: 400 } }).getStatus()
       ).toBe(HttpStatus.BAD_GATEWAY)
     })
   })
@@ -349,7 +349,7 @@ describe('mapAwsError', () => {
   it.each([
     ['not-found', { name: 'NotFound' }, 'STORAGE_OBJECT_NOT_FOUND'],
     ['timeout', { name: 'TimeoutError' }, 'STORAGE_TIMEOUT'],
-    ['provider-error', { name: 'AccessDenied' }, 'STORAGE_PROVIDER_ERROR'],
+    ['provider-error', { name: 'AccessDenied' }, 'STORAGE_PROVIDER_ERROR']
   ])('should never attach the caught error on the %s branch', (_label, shape, expectedCode) => {
     // `details` is serialized into the HTTP error envelope this library returns to API
     // clients, so anything reachable from the returned exception is a published surface.
@@ -381,9 +381,9 @@ describe('mapAwsError', () => {
         Code: 'AccessDenied',
         $metadata: { httpStatusCode: 403, requestId: 'req-1' },
         $fault: 'client',
-        leaked: 'FIXTURE-must-not-leak',
+        leaked: 'FIXTURE-must-not-leak'
       },
-      { key: 'k', bucket: 'b', op: 'head' },
+      { key: 'k', bucket: 'b', op: 'head' }
     )
 
     const details = (mapped.getResponse() as { error: { details: MappedDetails } }).error.details
@@ -394,7 +394,7 @@ describe('mapAwsError', () => {
       awsCode: 'AccessDenied',
       httpStatus: 403,
       requestId: 'req-1',
-      reason: 'rejected',
+      reason: 'rejected'
     })
   })
 })

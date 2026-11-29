@@ -11,7 +11,7 @@ import type {
   IFileScanner,
   IUploadValidator,
   SignedUrlService,
-  StorageService,
+  StorageService
 } from '@bymax-one/nest-storage'
 
 declare global {

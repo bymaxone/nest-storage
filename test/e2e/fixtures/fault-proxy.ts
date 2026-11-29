@@ -105,7 +105,7 @@ export async function startFaultProxy(target: { host: string; port: number }): P
     stallAfterBytes: 0,
     count: 0,
     open: new Set(),
-    clients: new Set(),
+    clients: new Set()
   }
   const destroyAll = (): void => {
     for (const socket of state.open) {
@@ -134,7 +134,11 @@ export async function startFaultProxy(target: { host: string; port: number }): P
     },
     close: async () => {
       destroyAll()
-      await new Promise<void>((resolve) => server.close(() => { resolve() }))
-    },
+      await new Promise<void>((resolve) =>
+        server.close(() => {
+          resolve()
+        })
+      )
+    }
   }
 }

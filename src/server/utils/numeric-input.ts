@@ -20,7 +20,7 @@ export function assertIntegerInput(value: number | undefined, field: string, min
   if (!Number.isInteger(value) || value < min) {
     throw new StorageException(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED, undefined, {
       field,
-      reason: `${field} must be an integer of at least ${String(min)}`,
+      reason: `${field} must be an integer of at least ${String(min)}`
     })
   }
 }

@@ -65,7 +65,7 @@ export function getBodySize(body: UploadBody): number | undefined {
 export async function peekFirstBytes(
   body: UploadBody,
   maxBytes: number,
-  idleMs = 0,
+  idleMs = 0
 ): Promise<{ head: Buffer; replacementBody: UploadBody }> {
   if (isBufferLike(body)) {
     const buf = Buffer.isBuffer(body) ? body : Buffer.from(body)
@@ -155,7 +155,7 @@ export function asReadable(source: NodeJS.ReadableStream): NodeJS.ReadableStream
     destroy: (error, done) => {
       if (!ended) destroyStream(source)
       done(error)
-    },
+    }
   })
   source.on('data', (chunk) => {
     if (!adapter.push(chunk)) {
@@ -197,7 +197,7 @@ export const SOURCE_LOST = Symbol('source-lost')
 export function onSourceLost(
   source: NodeJS.ReadableStream,
   ended: () => boolean,
-  lost: () => void,
+  lost: () => void
 ): void {
   source.on('close', () => {
     if ((source as Partial<Readable>).destroyed === true && !ended()) lost()
@@ -264,7 +264,7 @@ export function destroyStream(stream: NodeJS.ReadableStream): void {
 function releaseSourceOnEarlyClose(
   source: NodeJS.ReadableStream,
   replacement: PassThrough,
-  sourceEnded: () => boolean,
+  sourceEnded: () => boolean
 ): void {
   replacement.once('close', () => {
     if (!sourceEnded()) {
@@ -311,7 +311,7 @@ function watchSilence(idleMs: number, silent: () => void): Silence {
     },
     stop: () => {
       clearTimeout(timer)
-    },
+    }
   }
 }
 
@@ -349,7 +349,7 @@ function failBothSides(closePeek: () => void, upload: PassThrough): (error: Erro
 async function teeAndPeek(
   source: NodeJS.ReadableStream,
   maxBytes: number,
-  idleMs: number,
+  idleMs: number
 ): Promise<{ head: Buffer; replacementBody: UploadBody }> {
   const peekPT = new PassThrough()
   const uploadPT = new PassThrough()
@@ -408,7 +408,7 @@ async function teeAndPeek(
  */
 async function eachChunk(
   source: NodeJS.ReadableStream,
-  take: (chunk: unknown) => boolean,
+  take: (chunk: unknown) => boolean
 ): Promise<void> {
   // `stepOf` does not scan the root, so the source is opened, and asked for its first chunk, only on a clean one.
   assertCleanRoot()
@@ -430,7 +430,7 @@ async function collectStream(stream: PassThrough): Promise<Buffer> {
     eachChunk(stream, (chunk) => {
       chunks.push(chunk as Buffer)
       return true
-    }),
+    })
   )
   return settles(Buffer.concat(chunks))
 }
@@ -452,7 +452,7 @@ export function bufferToReadable(buf: Buffer | Uint8Array): Readable {
 function readUnlessSilent(
   source: NodeJS.ReadableStream,
   idle: SilenceBound,
-  take: (chunk: unknown) => boolean,
+  take: (chunk: unknown) => boolean
 ): Promise<undefined> {
   return new NativePromise<undefined>((resolve, reject) => {
     const silence = watchSilence(idle.ms, () => {
@@ -470,7 +470,7 @@ function readUnlessSilent(
       () => {
         resolve(undefined)
       },
-      reject,
+      reject
     )
   })
 }
@@ -489,7 +489,7 @@ function readUnlessSilent(
 export async function readStreamUpTo(
   source: NodeJS.ReadableStream,
   maxBytes: number,
-  idle: SilenceBound = UNBOUNDED,
+  idle: SilenceBound = UNBOUNDED
 ): Promise<Buffer | undefined> {
   const chunks: Buffer[] = []
   let total = 0
@@ -501,7 +501,7 @@ export async function readStreamUpTo(
       within = total <= maxBytes
       chunks.push(buf)
       return within
-    }),
+    })
   )
   return within ? settles(Buffer.concat(chunks)) : undefined
 }
@@ -518,7 +518,7 @@ export async function readStream(source: NodeJS.ReadableStream): Promise<Buffer>
     eachChunk(source, (chunk) => {
       chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : (chunk as Buffer))
       return true
-    }),
+    })
   )
   return settles(Buffer.concat(chunks))
 }
@@ -559,7 +559,7 @@ export function toUploadBody(body: unknown): UploadBody {
     // the caller a validation error instead of a failure that blames the multipart upload.
     throw new StorageException(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED, undefined, {
       field: 'body',
-      reason: 'body must be a Buffer, Uint8Array, ArrayBuffer, string or readable stream',
+      reason: 'body must be a Buffer, Uint8Array, ArrayBuffer, string or readable stream'
     })
   }
   return body as UploadBody

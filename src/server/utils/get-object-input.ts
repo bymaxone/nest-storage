@@ -9,13 +9,13 @@ import type { DownloadOptions } from '../interfaces/download-options.interface'
 export function getObjectInput(
   bucket: string,
   key: string,
-  options: DownloadOptions,
+  options: DownloadOptions
 ): GetObjectCommand {
   return new GetObjectCommand({
     Bucket: bucket,
     Key: key,
     Range: options.range,
     IfNoneMatch: options.ifNoneMatch,
-    IfMatch: options.ifMatch,
+    IfMatch: options.ifMatch
   })
 }

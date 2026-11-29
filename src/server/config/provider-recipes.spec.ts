@@ -27,7 +27,7 @@ describe('providerRecipes.awsS3', () => {
       region: 'us-east-1',
       bucket: 'b',
       ...CREDS,
-      sessionToken: 'tok',
+      sessionToken: 'tok'
     })
     expect(withToken.credentials.sessionToken).toBe('tok')
     const without = providerRecipes.awsS3({ region: 'us-east-1', bucket: 'b', ...CREDS })
@@ -58,7 +58,7 @@ describe('providerRecipes.cloudflareR2', () => {
       accountId: 'abc',
       bucket: 'b',
       customDomain: 'https://cdn.example.com',
-      ...CREDS,
+      ...CREDS
     })
     expect(config.region).toBe('auto')
     expect(config.endpoint).toBe('https://abc.r2.cloudflarestorage.com')
@@ -75,7 +75,7 @@ describe('providerRecipes.backblazeB2', () => {
       region: 'us-west-002',
       bucket: 'b',
       endpointHost: 's3.us-west-002.backblazeb2.com',
-      ...CREDS,
+      ...CREDS
     })
     expect(config.endpoint).toBe('https://s3.us-west-002.backblazeb2.com')
     expect(config.forcePathStyle).toBe(false)
@@ -90,7 +90,7 @@ describe('providerRecipes.minio', () => {
     const config = providerRecipes.minio({
       endpoint: 'http://localhost:9000/',
       bucket: 'b',
-      ...CREDS,
+      ...CREDS
     })
     expect(config.forcePathStyle).toBe(true)
     expect(config.region).toBe('us-east-1')
@@ -104,7 +104,7 @@ describe('providerRecipes.minio', () => {
       endpoint: 'http://localhost:9000',
       bucket: 'b',
       region: 'eu-1',
-      ...CREDS,
+      ...CREDS
     })
     expect(config.region).toBe('eu-1')
     expect(config.publicBaseUrl).toBe('http://localhost:9000/b')
@@ -126,7 +126,7 @@ describe('providerRecipes table', () => {
   it('holds exactly the six published recipes', () => {
     // The table is `as const`, which Stryker does not mutate: a recipe added or dropped shows here.
     expect(Object.keys(providerRecipes).sort()).toStrictEqual(
-      ['awsS3', 'backblazeB2', 'cloudflareR2', 'digitalOceanSpaces', 'minio', 'wasabi'].sort(),
+      ['awsS3', 'backblazeB2', 'cloudflareR2', 'digitalOceanSpaces', 'minio', 'wasabi'].sort()
     )
   })
 
@@ -134,11 +134,11 @@ describe('providerRecipes table', () => {
     // The shared opt-out table is `as const` too; compare the checksum keys whole, not one at a time.
     const checksumKeys = (config: object): Record<string, unknown> =>
       Object.fromEntries(
-        Object.entries(config).filter(([key]) => key.toLowerCase().includes('checksum')),
+        Object.entries(config).filter(([key]) => key.toLowerCase().includes('checksum'))
       )
     const optOut = {
       requestChecksumCalculation: 'WHEN_REQUIRED',
-      responseChecksumValidation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED'
     }
     const base = { region: 'r', bucket: 'b', ...CREDS }
     const r2 = { accountId: 'a', bucket: 'b', customDomain: 'https://c.example', ...CREDS }
@@ -148,7 +148,7 @@ describe('providerRecipes table', () => {
     expect(checksumKeys(providerRecipes.wasabi(base))).toStrictEqual(optOut)
     expect(checksumKeys(providerRecipes.cloudflareR2(r2))).toStrictEqual(optOut)
     expect(checksumKeys(providerRecipes.backblazeB2({ ...base, endpointHost: 'h' }))).toStrictEqual(
-      optOut,
+      optOut
     )
     expect(checksumKeys(providerRecipes.minio(mi))).toStrictEqual(optOut)
   })
@@ -160,7 +160,7 @@ describe('providerRecipes determinism', () => {
     const base = { region: 'us-east-1', bucket: 'b', ...CREDS }
     expect(providerRecipes.awsS3(base)).toEqual(providerRecipes.awsS3(base))
     expect(providerRecipes.digitalOceanSpaces(base)).toEqual(
-      providerRecipes.digitalOceanSpaces(base),
+      providerRecipes.digitalOceanSpaces(base)
     )
     expect(providerRecipes.wasabi(base)).toEqual(providerRecipes.wasabi(base))
     const r2 = { accountId: 'abc', bucket: 'b', customDomain: 'https://cdn.example.com', ...CREDS }

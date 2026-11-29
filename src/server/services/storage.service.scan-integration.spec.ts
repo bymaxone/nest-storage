@@ -23,7 +23,7 @@ function makePassthroughValidation(): ValidationService {
     validate: jest
       .fn()
       .mockImplementation((input: { body: unknown }) => Promise.resolve({ body: input.body })),
-    checkHeaders: jest.fn(),
+    checkHeaders: jest.fn()
   } as unknown as ValidationService
 }
 
@@ -39,7 +39,7 @@ describe('StorageService — scan integration', () => {
   /** Builds a service wired with a custom scanner instead of the disabled stub. */
   function makeServiceWithScanner(
     scanner: FileScannerService,
-    extra: Partial<BymaxStorageModuleOptions> = {},
+    extra: Partial<BymaxStorageModuleOptions> = {}
   ): { service: StorageService; send: jest.Mock } {
     const resolved = applyDefaults({
       endpoint: 'https://s3.example.com',
@@ -47,13 +47,13 @@ describe('StorageService — scan integration', () => {
       bucket: 'test-bucket',
       credentials: { accessKeyId: 'k', secretAccessKey: 's' },
       publicBaseUrl: 'https://cdn.example.com',
-      ...extra,
+      ...extra
     })
     const send = jest.fn().mockResolvedValue({ ETag: '"abc"' })
     const client = { send } as unknown as S3Client
     const s3Provider = {
       isConfigured: (): boolean => true,
-      getClient: (): S3Client => client,
+      getClient: (): S3Client => client
     } as unknown as S3ClientProvider
     const keyResolver = new KeyResolverService(resolved)
     const cache = new IdempotencyCache(100, 60_000, () => 0)
@@ -63,7 +63,7 @@ describe('StorageService — scan integration', () => {
       keyResolver,
       cache,
       makePassthroughValidation(),
-      scanner,
+      scanner
     )
     return { service, send }
   }
@@ -74,7 +74,7 @@ describe('StorageService — scan integration', () => {
     const scanner: FileScannerService = {
       isEnabled: jest.fn().mockReturnValue(true),
       getMode: jest.fn().mockReturnValue('pre-upload'),
-      scan: scanFn,
+      scan: scanFn
     } as unknown as FileScannerService
     const { service, send } = makeServiceWithScanner(scanner)
 
@@ -82,13 +82,13 @@ describe('StorageService — scan integration', () => {
       key: 'a.txt',
       body: Buffer.from('hi'),
       contentType: 'text/plain',
-      size: 2,
+      size: 2
     })
 
     expect(scanFn).toHaveBeenCalledTimes(1)
     expect(scanFn).toHaveBeenCalledWith(
       expect.objectContaining({ mode: 'pre-upload', key: 'a.txt', size: 2 }),
-      { key: 'a.txt' },
+      { key: 'a.txt' }
     )
     expect(send).toHaveBeenCalled()
   })
@@ -99,7 +99,7 @@ describe('StorageService — scan integration', () => {
     const scanner: FileScannerService = {
       isEnabled: jest.fn().mockReturnValue(true),
       getMode: jest.fn().mockReturnValue('pre-upload'),
-      scan: scanFn,
+      scan: scanFn
     } as unknown as FileScannerService
     const { service } = makeServiceWithScanner(scanner, { validation: { maxSizeBytes: 100 } })
 
@@ -107,7 +107,7 @@ describe('StorageService — scan integration', () => {
     await service.upload({
       key: 'a.txt',
       body: Readable.from([Buffer.from('hi')]),
-      contentType: 'text/plain',
+      contentType: 'text/plain'
     })
 
     expect(scanFn).toHaveBeenCalledTimes(1)
@@ -122,14 +122,14 @@ describe('StorageService — scan integration', () => {
     const scanner: FileScannerService = {
       isEnabled: jest.fn().mockReturnValue(true),
       getMode: jest.fn().mockReturnValue('pre-upload'),
-      scan: scanFn,
+      scan: scanFn
     } as unknown as FileScannerService
     const { service } = makeServiceWithScanner(scanner)
 
     await service.upload({
       key: 'a.txt',
       body: new Uint8Array([104, 105]),
-      contentType: 'text/plain',
+      contentType: 'text/plain'
     })
 
     const [[scanArg]] = scanFn.mock.calls as [[{ body: unknown }]]
@@ -142,10 +142,10 @@ describe('StorageService — scan integration', () => {
     const scanner: FileScannerService = {
       isEnabled: jest.fn().mockReturnValue(true),
       getMode: jest.fn().mockReturnValue('pre-upload'),
-      scan: scanFn,
+      scan: scanFn
     } as unknown as FileScannerService
     const { service, send } = makeServiceWithScanner(scanner, {
-      validation: { maxSizeBytes: 1024 },
+      validation: { maxSizeBytes: 1024 }
     })
     const stream = Readable.from([Buffer.from('h'), Buffer.from('i')])
 
@@ -168,7 +168,7 @@ describe('StorageService — scan integration', () => {
     const scanner: FileScannerService = {
       isEnabled: jest.fn().mockReturnValue(true),
       getMode: jest.fn().mockReturnValue('post-upload'),
-      scan: scanFn,
+      scan: scanFn
     } as unknown as FileScannerService
     const { service, send } = makeServiceWithScanner(scanner)
     send.mockImplementation((..._args: unknown[]) => {
@@ -187,7 +187,7 @@ describe('StorageService — scan integration', () => {
     const scanner: FileScannerService = {
       isEnabled: jest.fn().mockReturnValue(true),
       getMode: jest.fn().mockReturnValue('post-upload'),
-      scan: scanFn,
+      scan: scanFn
     } as unknown as FileScannerService
     const { service } = makeServiceWithScanner(scanner)
 
@@ -195,12 +195,12 @@ describe('StorageService — scan integration', () => {
       key: 'a.txt',
       body: Buffer.from('hi'),
       contentType: 'text/plain',
-      size: 2,
+      size: 2
     })
 
     expect(scanFn).toHaveBeenCalledWith(
       expect.objectContaining({ mode: 'post-upload', key: 'a.txt', size: 2 }),
-      { key: 'a.txt' },
+      { key: 'a.txt' }
     )
   })
 
@@ -209,13 +209,13 @@ describe('StorageService — scan integration', () => {
     // `{ bucket }` override, not `{}` (which would fall back to the default bucket).
     const infected = new StorageException(STORAGE_ERROR_CODES.STORAGE_SCAN_INFECTED, undefined, {
       engine: 'test',
-      threat: 'Virus.Z',
+      threat: 'Virus.Z'
     })
     const scanFn = jest.fn().mockRejectedValue(infected)
     const scanner: FileScannerService = {
       isEnabled: jest.fn().mockReturnValue(true),
       getMode: jest.fn().mockReturnValue('post-upload'),
-      scan: scanFn,
+      scan: scanFn
     } as unknown as FileScannerService
     const { service, send } = makeServiceWithScanner(scanner)
 
@@ -224,7 +224,7 @@ describe('StorageService — scan integration', () => {
         key: 'infected.bin',
         body: Buffer.from('evil'),
         contentType: 'application/octet-stream',
-        bucket: 'override-bucket',
+        bucket: 'override-bucket'
       })
       .catch(() => null)
 
@@ -237,13 +237,13 @@ describe('StorageService — scan integration', () => {
     // infected object must be removed from the bucket before the exception propagates
     const infected = new StorageException(STORAGE_ERROR_CODES.STORAGE_SCAN_INFECTED, undefined, {
       engine: 'test',
-      threat: 'Virus.X',
+      threat: 'Virus.X'
     })
     const scanFn = jest.fn().mockRejectedValue(infected)
     const scanner: FileScannerService = {
       isEnabled: jest.fn().mockReturnValue(true),
       getMode: jest.fn().mockReturnValue('post-upload'),
-      scan: scanFn,
+      scan: scanFn
     } as unknown as FileScannerService
     const { service, send } = makeServiceWithScanner(scanner)
 
@@ -251,7 +251,7 @@ describe('StorageService — scan integration', () => {
       .upload({
         key: 'infected.bin',
         body: Buffer.from('evil'),
-        contentType: 'application/octet-stream',
+        contentType: 'application/octet-stream'
       })
       .catch((e: unknown) => e)
 
@@ -264,13 +264,13 @@ describe('StorageService — scan integration', () => {
     // The delete failure is logged and reported in the error details; the verdict code is kept.
     const infected = new StorageException(STORAGE_ERROR_CODES.STORAGE_SCAN_INFECTED, undefined, {
       engine: 'test',
-      threat: 'Virus.Y',
+      threat: 'Virus.Y'
     })
     const scanFn = jest.fn().mockRejectedValue(infected)
     const scanner: FileScannerService = {
       isEnabled: jest.fn().mockReturnValue(true),
       getMode: jest.fn().mockReturnValue('post-upload'),
-      scan: scanFn,
+      scan: scanFn
     } as unknown as FileScannerService
     const { service, send } = makeServiceWithScanner(scanner)
     // PutObject succeeds; DeleteObject fails
@@ -283,7 +283,7 @@ describe('StorageService — scan integration', () => {
       .upload({
         key: 'infected2.bin',
         body: Buffer.from('evil'),
-        contentType: 'application/octet-stream',
+        contentType: 'application/octet-stream'
       })
       .catch((e: unknown) => e)
 
@@ -292,14 +292,14 @@ describe('StorageService — scan integration', () => {
       engine: 'test',
       threat: 'Virus.Y',
       key: 'infected2.bin',
-      cleanup: 'failed',
+      cleanup: 'failed'
     })
     // The delete failure is logged at error level as an entry with a stable event and the stored key.
     expect(errorSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         event: 'STORAGE_SCAN_CLEANUP_FAILED',
-        storedKey: expect.stringContaining('infected2.bin') as string,
-      }),
+        storedKey: expect.stringContaining('infected2.bin') as string
+      })
     )
     errorSpy.mockRestore()
   })

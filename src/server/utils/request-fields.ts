@@ -10,7 +10,7 @@ import type { CopyOptions } from '../interfaces/copy-options.interface'
 import type { DeleteManyOptions } from '../interfaces/delete-many-options.interface'
 import type {
   DownloadBufferOptions,
-  DownloadOptions,
+  DownloadOptions
 } from '../interfaces/download-options.interface'
 import type { LifecycleBucketOptions } from '../interfaces/lifecycle-options.interface'
 import type { ListOptions } from '../interfaces/list-options.interface'
@@ -36,7 +36,7 @@ const DOWNLOAD_KEYS = keysOf<DownloadOptions>()([
   'range',
   'ifNoneMatch',
   'ifMatch',
-  'abortSignal',
+  'abortSignal'
 ])
 const DOWNLOAD_BUFFER_KEYS = keysOf<DownloadBufferOptions>()([...DOWNLOAD_KEYS, 'maxBytes'])
 const LIST_KEYS = keysOf<ListOptions>()([
@@ -45,7 +45,7 @@ const LIST_KEYS = keysOf<ListOptions>()([
   'maxKeys',
   'continuationToken',
   'delimiter',
-  'abortSignal',
+  'abortSignal'
 ])
 const COPY_KEYS = keysOf<CopyOptions>()([
   'sourceKey',
@@ -53,7 +53,7 @@ const COPY_KEYS = keysOf<CopyOptions>()([
   'sourceBucket',
   'destinationBucket',
   'publicRead',
-  'cacheControl',
+  'cacheControl'
 ])
 const DELETE_MANY_KEYS = keysOf<DeleteManyOptions>()(['bucket'])
 // `body` first: it is the field a failed read must still let the caller release.
@@ -71,14 +71,14 @@ export const UPLOAD_KEYS = keysOf<UploadOptions>()([
   'metadata',
   'idempotencyKey',
   'abortSignal',
-  'onProgress',
+  'onProgress'
 ])
 const LIFECYCLE_BUCKET_KEYS = keysOf<LifecycleBucketOptions>()(['bucket'])
 const LIFECYCLE_RULE_KEYS = [
   'id',
   'prefix',
   'expirationDays',
-  'abortIncompleteMultipartDays',
+  'abortIncompleteMultipartDays'
 ] as const
 
 /** The fields of a lifecycle rule as a caller may pass them, whichever of the two rule shapes it is. */

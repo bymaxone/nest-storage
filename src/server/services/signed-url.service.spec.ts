@@ -5,7 +5,7 @@
 
 // Mock the presigner BEFORE importing the service so that ts-jest picks up the mock.
 jest.mock('@aws-sdk/s3-request-presigner', () => ({
-  getSignedUrl: jest.fn(),
+  getSignedUrl: jest.fn()
 }))
 
 import { Test, type TestingModule } from '@nestjs/testing'
@@ -26,7 +26,7 @@ const BUCKET = 'test-bucket'
 const KEY = 'test/file.png'
 
 function buildOptions(
-  overrides?: Partial<ResolvedBymaxStorageOptions['signedUrls']>,
+  overrides?: Partial<ResolvedBymaxStorageOptions['signedUrls']>
 ): ResolvedBymaxStorageOptions {
   return {
     endpoint: 'https://s3.amazonaws.com',
@@ -43,7 +43,7 @@ function buildOptions(
       defaultGetTtlSeconds: 300,
       defaultPutTtlSeconds: 300,
       maxTtlSeconds: 604800,
-      ...overrides,
+      ...overrides
     },
     multipart: { thresholdBytes: 5242880, partSizeBytes: 5242880, queueSize: 4 },
     requestChecksumCalculation: 'WHEN_SUPPORTED',
@@ -52,40 +52,40 @@ function buildOptions(
     requestTimeoutMs: 30000,
     uploadIdleTimeoutMs: 30000,
     bodyIdleTimeoutMs: 30000,
-    hasCredentials: true,
+    hasCredentials: true
   }
 }
 
 function buildMockS3Provider(
   configured = true,
-  sendResult: Record<string, unknown> = {},
+  sendResult: Record<string, unknown> = {}
 ): S3ClientProvider {
   const mockSend = jest.fn().mockResolvedValue(sendResult)
   const mockClient = { send: mockSend } as unknown as ReturnType<S3ClientProvider['getClient']>
   return {
     isConfigured: jest.fn().mockReturnValue(configured),
-    getClient: jest.fn().mockReturnValue(mockClient),
+    getClient: jest.fn().mockReturnValue(mockClient)
   } as unknown as S3ClientProvider
 }
 
 function buildMockKeyResolver(): KeyResolverService {
   return {
-    normalize: jest.fn((k: string) => k),
+    normalize: jest.fn((k: string) => k)
   } as unknown as KeyResolverService
 }
 
 async function buildService(
   opts: ResolvedBymaxStorageOptions,
   s3Provider: S3ClientProvider,
-  keyResolver: KeyResolverService,
+  keyResolver: KeyResolverService
 ): Promise<SignedUrlService> {
   const mod: TestingModule = await Test.createTestingModule({
     providers: [
       SignedUrlService,
       { provide: BYMAX_STORAGE_OPTIONS, useValue: opts },
       { provide: S3ClientProvider, useValue: s3Provider },
-      { provide: KeyResolverService, useValue: keyResolver },
-    ],
+      { provide: KeyResolverService, useValue: keyResolver }
+    ]
   }).compile()
   return mod.get(SignedUrlService)
 }
@@ -112,9 +112,9 @@ describe('SignedUrlService', () => {
         'responseContentDisposition',
         'inline',
         'attachment\r\nx-evil: 1',
-        'ResponseContentDisposition',
+        'ResponseContentDisposition'
       ],
-      ['responseContentType', 'text/plain', 'text/html', 'ResponseContentType'],
+      ['responseContentType', 'text/plain', 'text/html', 'ResponseContentType']
     ])(
       'signs the %s it checked, even when the request answers differently on a later read',
       async (field, first, later, input) => {
@@ -122,7 +122,7 @@ describe('SignedUrlService', () => {
         const service = await buildService(
           buildOptions(),
           buildMockS3Provider(),
-          buildMockKeyResolver(),
+          buildMockKeyResolver()
         )
         let reads = 0
         const request = { key: KEY }
@@ -131,14 +131,14 @@ describe('SignedUrlService', () => {
           get: () => {
             reads += 1
             return reads === 1 ? first : later
-          },
+          }
         })
 
         await service.getDownloadUrl(request)
 
         const command = mockedGetSignedUrl.mock.calls[0]?.[1] as GetObjectCommand
         expect(command.input[input as 'ResponseContentType']).toBe(first)
-      },
+      }
     )
 
     it('returns a URL with expiresAt calculated from the effective TTL', async () => {
@@ -148,7 +148,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const result = await service.getDownloadUrl({ key: KEY, ttlSeconds })
@@ -167,7 +167,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       await service.getDownloadUrl({ key: KEY })
@@ -182,7 +182,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions({ maxTtlSeconds: 600 }),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const result = await service.getDownloadUrl({ key: KEY, ttlSeconds: 9999 })
@@ -197,13 +197,13 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const err = await service.getDownloadUrl({ key: KEY, ttlSeconds: 0 }).catch((e: unknown) => e)
       expect(err).toBeInstanceOf(StorageException)
       expect((err as StorageException).code).toBe(
-        STORAGE_ERROR_CODES.STORAGE_SIGNED_URL_TTL_INVALID,
+        STORAGE_ERROR_CODES.STORAGE_SIGNED_URL_TTL_INVALID
       )
     })
 
@@ -212,7 +212,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(false),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const err = await service.getDownloadUrl({ key: KEY }).catch((e: unknown) => e)
@@ -225,12 +225,12 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       await service.getDownloadUrl({
         key: KEY,
-        responseContentDisposition: 'attachment; filename="x.pdf"',
+        responseContentDisposition: 'attachment; filename="x.pdf"'
       })
 
       const cmdArg = mockedGetSignedUrl.mock.calls[0]?.[1]
@@ -244,7 +244,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       await service.getDownloadUrl({ key: KEY, responseContentType: 'application/pdf' })
@@ -259,12 +259,12 @@ describe('SignedUrlService', () => {
       mockedGetSignedUrl.mockRejectedValue({
         name: 'RequestError',
         message: 'network',
-        $metadata: {},
+        $metadata: {}
       })
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const err = await service.getDownloadUrl({ key: KEY }).catch((e: unknown) => e)
@@ -284,7 +284,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const err = await service.getDownloadUrl({ key: KEY }).catch((e: unknown) => e)
@@ -298,7 +298,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         optsNoBucket,
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const err = await service.getDownloadUrl({ key: KEY }).catch((e: unknown) => e)
@@ -310,7 +310,7 @@ describe('SignedUrlService', () => {
   describe('mimeWhitelist', () => {
     const whitelisted = (): ResolvedBymaxStorageOptions => ({
       ...buildOptions(),
-      validation: { mimeWhitelist: ['image/png', 'application/*'] },
+      validation: { mimeWhitelist: ['image/png', 'application/*'] }
     })
 
     it('refuses to presign an upload whose contentType is outside the whitelist', async () => {
@@ -318,7 +318,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         whitelisted(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const err = await service
@@ -327,7 +327,7 @@ describe('SignedUrlService', () => {
 
       expect(err).toMatchObject({ code: 'STORAGE_MIME_NOT_ALLOWED' })
       expect((err as StorageException).getResponse()).toMatchObject({
-        error: { details: { contentType: 'text/html' } },
+        error: { details: { contentType: 'text/html' } }
       })
       expect(mockedGetSignedUrl).not.toHaveBeenCalled()
     })
@@ -335,7 +335,7 @@ describe('SignedUrlService', () => {
     it.each([
       ['image/png;,text/html', ['image/png']],
       ['image/png; charset=x, text/html', ['image/png']],
-      ['image/png,text/html', ['image/*']],
+      ['image/png,text/html', ['image/*']]
     ])(
       'refuses to presign %j, which a browser would read as its last type',
       async (contentType, mimeWhitelist) => {
@@ -343,21 +343,21 @@ describe('SignedUrlService', () => {
         const service = await buildService(
           { ...buildOptions(), validation: { mimeWhitelist } },
           buildMockS3Provider(),
-          buildMockKeyResolver(),
+          buildMockKeyResolver()
         )
 
         const err = await service.getUploadUrl({ key: KEY, contentType }).catch((e: unknown) => e)
 
         expect(err).toMatchObject({ code: 'STORAGE_MIME_NOT_ALLOWED' })
         expect(mockedGetSignedUrl).not.toHaveBeenCalled()
-      },
+      }
     )
 
     it('presigns an upload whose contentType matches an exact entry or a wildcard', async () => {
       const service = await buildService(
         whitelisted(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       await service.getUploadUrl({ key: KEY, contentType: 'image/png' })
@@ -371,7 +371,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         whitelisted(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
       let reads = 0
       const request = { key: KEY }
@@ -380,7 +380,7 @@ describe('SignedUrlService', () => {
         get: () => {
           reads += 1
           return reads === 1 ? 'image/png' : 'text/html'
-        },
+        }
       })
 
       const result = await service.getUploadUrl(request as never)
@@ -400,7 +400,7 @@ describe('SignedUrlService', () => {
         get: () => {
           reads += 1
           return reads === 1 ? 'image/png' : 'text/html'
-        },
+        }
       })
 
       await service.getMultipartUploadUrls(request as never)
@@ -408,7 +408,7 @@ describe('SignedUrlService', () => {
       const send = (s3Provider.getClient() as unknown as { send: jest.Mock<unknown, [unknown]> })
         .send
       expect((send.mock.calls[0]?.[0] as CreateMultipartUploadCommand).input.ContentType).toBe(
-        'image/png',
+        'image/png'
       )
     })
 
@@ -445,11 +445,11 @@ describe('SignedUrlService', () => {
       const result = await service.getMultipartUploadUrls({
         key: KEY,
         contentType: 'image/png',
-        parts: 3,
+        parts: 3
       })
 
       expect((s3Provider.getClient() as unknown as { send: jest.Mock }).send).toHaveBeenCalledWith(
-        expect.any(CreateMultipartUploadCommand),
+        expect.any(CreateMultipartUploadCommand)
       )
       expect(result.uploadId).toBe(MOCK_UPLOAD_ID)
     })
@@ -462,7 +462,7 @@ describe('SignedUrlService', () => {
       const result = await service.getMultipartUploadUrls({
         key: KEY,
         contentType: 'image/png',
-        parts: 3,
+        parts: 3
       })
 
       expect(result.partUrls).toHaveLength(3)
@@ -481,7 +481,7 @@ describe('SignedUrlService', () => {
       const result = await service.getMultipartUploadUrls({
         key: KEY,
         contentType: 'image/png',
-        parts: 2,
+        parts: 2
       })
 
       expect(typeof result.completeUrl).toBe('string')
@@ -494,7 +494,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(true, { UploadId: MOCK_UPLOAD_ID }),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const err = await service
@@ -513,7 +513,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(true, { UploadId: MOCK_UPLOAD_ID }),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const err = await service
@@ -527,7 +527,7 @@ describe('SignedUrlService', () => {
       ['a fraction', 1.5],
       ['NaN', Number.NaN],
       ['Infinity', Number.POSITIVE_INFINITY],
-      ['one more than the S3 maximum', 10_001],
+      ['one more than the S3 maximum', 10_001]
     ])('throws STORAGE_INVALID_PART_COUNT for %s, before any S3 call', async (_label, parts) => {
       // S3 numbers parts 1 to 10 000; anything else could never complete, and a huge count
       // would presign that many URLs for nothing.
@@ -547,13 +547,13 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(true, { UploadId: MOCK_UPLOAD_ID }),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const result = await service.getMultipartUploadUrls({
         key: KEY,
         contentType: 'image/png',
-        parts: 1,
+        parts: 1
       })
 
       expect(result.partUrls.map((p) => p.partNumber)).toEqual([1])
@@ -564,13 +564,13 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(true, { UploadId: MOCK_UPLOAD_ID }),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const result = await service.getMultipartUploadUrls({
         key: KEY,
         contentType: 'image/png',
-        parts: 10_000,
+        parts: 10_000
       })
 
       expect(result.partUrls).toHaveLength(10_000)
@@ -603,7 +603,7 @@ describe('SignedUrlService', () => {
       sendMock.mockRejectedValue({
         name: 'ServiceUnavailable',
         message: 'try again',
-        $metadata: {},
+        $metadata: {}
       })
       const service = await buildService(buildOptions(), s3Provider, buildMockKeyResolver())
 
@@ -612,7 +612,7 @@ describe('SignedUrlService', () => {
           key: KEY,
           contentType: 'image/png',
           parts: 2,
-          bucket: 'asked-bucket',
+          bucket: 'asked-bucket'
         })
         .catch((e: unknown) => e)
       expect(err).toBeInstanceOf(StorageException)

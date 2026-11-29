@@ -5,7 +5,7 @@
 export type {
   BymaxStorageModuleOptions,
   BymaxStorageModuleAsyncOptions,
-  BymaxStorageModuleOptionsFactory,
+  BymaxStorageModuleOptionsFactory
 } from './storage-module-options.interface'
 export type { UploadOptions } from './upload-options.interface'
 export type { DownloadBufferOptions, DownloadOptions } from './download-options.interface'
@@ -14,13 +14,13 @@ export type { CopyOptions } from './copy-options.interface'
 export type {
   DeleteManyOptions,
   DeleteManyResult,
-  FailedDeletion,
+  FailedDeletion
 } from './delete-many-options.interface'
 export type {
   SignedGetUrlOptions,
   SignedPutUrlOptions,
   MultipartUploadUrlsOptions,
-  MultipartUploadUrlsResult,
+  MultipartUploadUrlsResult
 } from './signed-url-options.interface'
 export type { IUploadValidator } from './upload-validator.interface'
 export type { IFileScanner, FileScanResult } from './file-scanner.interface'
@@ -31,5 +31,5 @@ export type {
   LifecycleBucketOptions,
   ExpirationRuleInput,
   AbortMultipartRuleInput,
-  LifecycleRuleInput,
+  LifecycleRuleInput
 } from './lifecycle-options.interface'

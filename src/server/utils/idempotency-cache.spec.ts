@@ -14,7 +14,7 @@ function makeResult(key: string): UploadResult {
     contentType: 'text/plain',
     publicUrl: `https://cdn.example.com/${key}`,
     multipart: false,
-    fromIdempotencyCache: false,
+    fromIdempotencyCache: false
   }
 }
 

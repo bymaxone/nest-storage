@@ -13,7 +13,7 @@ import {
   SignedUrlService,
   StorageService,
   providerRecipes,
-  type IFileScanner,
+  type IFileScanner
 } from '@bymax-one/nest-storage'
 import { startMinio, type MinioHandle } from './fixtures/minio-container'
 
@@ -36,7 +36,7 @@ describe('Storage E2E — keyPrefix round trip, conditional reads, scanned strea
       }
       scanned.push(bytes)
       return { status: 'clean', engine: 'e2e' }
-    },
+    }
   }
 
   beforeAll(async () => {
@@ -48,13 +48,13 @@ describe('Storage E2E — keyPrefix round trip, conditional reads, scanned strea
             endpoint: minio.endpoint,
             bucket: minio.bucket,
             accessKeyId: minio.accessKeyId,
-            secretAccessKey: minio.secretAccessKey,
+            secretAccessKey: minio.secretAccessKey
           }),
           keyPrefix: 'tenant-a',
           validation: { maxSizeBytes: 1_000_000 },
-          scanner: { impl: scanner, mode: 'pre-upload' },
-        }),
-      ],
+          scanner: { impl: scanner, mode: 'pre-upload' }
+        })
+      ]
     }).compile()
     await moduleRef.init()
     storage = moduleRef.get(StorageService)
@@ -70,7 +70,7 @@ describe('Storage E2E — keyPrefix round trip, conditional reads, scanned strea
     const uploaded = await storage.upload({
       key: 'docs/a.txt',
       body: Buffer.from('round trip'),
-      contentType: 'text/plain',
+      contentType: 'text/plain'
     })
     expect(uploaded.key).toBe('docs/a.txt')
 
@@ -101,13 +101,21 @@ describe('Storage E2E — keyPrefix round trip, conditional reads, scanned strea
   })
 
   it('keeps the public URL complete, with the prefix in the object path', async () => {
-    const uploaded = await storage.upload({ key: 'pub.txt', body: Buffer.from('p'), contentType: 'text/plain' })
+    const uploaded = await storage.upload({
+      key: 'pub.txt',
+      body: Buffer.from('p'),
+      contentType: 'text/plain'
+    })
 
     expect(uploaded.publicUrl).toContain('/tenant-a/pub.txt')
   })
 
   it('maps a matching If-None-Match to STORAGE_NOT_MODIFIED and a failing If-Match to STORAGE_PRECONDITION_FAILED', async () => {
-    const uploaded = await storage.upload({ key: 'cond.txt', body: Buffer.from('c'), contentType: 'text/plain' })
+    const uploaded = await storage.upload({
+      key: 'cond.txt',
+      body: Buffer.from('c'),
+      contentType: 'text/plain'
+    })
 
     const notModified: unknown = await storage
       .download({ key: 'cond.txt', ifNoneMatch: uploaded.etag })
@@ -127,7 +135,7 @@ describe('Storage E2E — keyPrefix round trip, conditional reads, scanned strea
     const uploaded = await storage.upload({
       key: 'scanned/stream.bin',
       body: Readable.from([payload.subarray(0, 70_000), payload.subarray(70_000)]),
-      contentType: 'application/octet-stream',
+      contentType: 'application/octet-stream'
     })
 
     expect(scanned).toEqual([200_000])
@@ -140,7 +148,7 @@ describe('Storage E2E — keyPrefix round trip, conditional reads, scanned strea
       .upload({
         key: 'scanned/too-big.bin',
         body: Readable.from([Buffer.alloc(600_000, 1), Buffer.alloc(600_000, 2)]),
-        contentType: 'application/octet-stream',
+        contentType: 'application/octet-stream'
       })
       .catch((err: unknown) => err)
 
@@ -151,7 +159,11 @@ describe('Storage E2E — keyPrefix round trip, conditional reads, scanned strea
   it('rejects a part count outside 1 to 10000 before any request', async () => {
     const sent = jest.spyOn(S3Client.prototype, 'send')
     const error: unknown = await signedUrls
-      .getMultipartUploadUrls({ key: 'mp.bin', contentType: 'application/octet-stream', parts: 10_001 })
+      .getMultipartUploadUrls({
+        key: 'mp.bin',
+        contentType: 'application/octet-stream',
+        parts: 10_001
+      })
       .catch((err: unknown) => err)
 
     expect(error).toMatchObject({ code: 'STORAGE_INVALID_PART_COUNT' })

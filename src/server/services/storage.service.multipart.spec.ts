@@ -26,7 +26,7 @@ function makePassthroughValidation(): ValidationService {
   return {
     validate: jest
       .fn()
-      .mockImplementation((input: { body: unknown }) => Promise.resolve({ body: input.body })),
+      .mockImplementation((input: { body: unknown }) => Promise.resolve({ body: input.body }))
   } as unknown as ValidationService
 }
 
@@ -34,7 +34,7 @@ function makeDisabledScanner(): FileScannerService {
   return {
     isEnabled: jest.fn().mockReturnValue(false),
     getMode: jest.fn().mockReturnValue(null),
-    scan: jest.fn(),
+    scan: jest.fn()
   } as unknown as FileScannerService
 }
 
@@ -59,7 +59,7 @@ function installUploader(done: (uploader: FakeUploader) => Promise<unknown>): Fa
       listeners[event] = listener
       return uploader
     }),
-    done: jest.fn(() => done(uploader)),
+    done: jest.fn(() => done(uploader))
   }
   UploadMock.mockImplementation(() => uploader)
   return uploader
@@ -77,12 +77,12 @@ function makeService(overrides: Partial<BymaxStorageModuleOptions> = {}): Harnes
     bucket: 'test-bucket',
     credentials: { accessKeyId: 'k', secretAccessKey: 's' },
     publicBaseUrl: 'https://cdn.example.com',
-    ...overrides,
+    ...overrides
   })
   const client = { send: jest.fn() } as unknown as S3Client
   const s3Provider = {
     isConfigured: (): boolean => true,
-    getClient: (): S3Client => client,
+    getClient: (): S3Client => client
   } as unknown as S3ClientProvider
   const keyResolver = new KeyResolverService(resolved)
   const cache = new IdempotencyCache(100, 60_000, () => 0)
@@ -92,7 +92,7 @@ function makeService(overrides: Partial<BymaxStorageModuleOptions> = {}): Harnes
     keyResolver,
     cache,
     makePassthroughValidation(),
-    makeDisabledScanner(),
+    makeDisabledScanner()
   )
   return { service, resolved }
 }
@@ -102,7 +102,7 @@ function uploadOf(overrides: Partial<UploadOptions> = {}): UploadOptions {
     key: 'a.txt',
     body: Readable.from([Buffer.from('data')]),
     contentType: 'text/plain',
-    ...overrides,
+    ...overrides
   }
 }
 
@@ -144,7 +144,7 @@ describe('StorageService — multipart upload', () => {
     expect(uploaderOptions().params).toMatchObject({
       Bucket: 'test-bucket',
       Key: 'a.txt',
-      ContentType: 'text/plain',
+      ContentType: 'text/plain'
     })
   })
 
@@ -207,7 +207,7 @@ describe('StorageService — multipart upload', () => {
       event: 'STORAGE_PROVIDER_CALL_FAILED',
       message: 'Multipart upload failed',
       operation: 'upload-multipart',
-      reason: 'rejected',
+      reason: 'rejected'
     })
     expect((entry.err as Error).message).toBe('part failed')
     expect(JSON.stringify({ ...entry, err: undefined })).not.toMatch(/part failed|big\.bin/)

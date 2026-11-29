@@ -26,7 +26,7 @@ interface SseHeaders {
  */
 export function buildContentDisposition(
   perCall: UploadOptions['contentDisposition'],
-  defaultValue: 'inline' | 'attachment',
+  defaultValue: 'inline' | 'attachment'
 ): string {
   return perCall ?? defaultValue
 }
@@ -40,7 +40,7 @@ export function buildContentDisposition(
  */
 export function buildCacheControl(
   perCall: UploadOptions['cacheControl'],
-  defaultValue: string,
+  defaultValue: string
 ): string {
   return perCall ?? defaultValue
 }
@@ -58,7 +58,7 @@ export function buildCacheControl(
 export function buildSSE(
   perCall: UploadOptions['serverSideEncryption'],
   perCallKmsKeyId: UploadOptions['kmsKeyId'],
-  module: Pick<ResolvedBymaxStorageOptions, 'serverSideEncryption' | 'kmsKeyId'>,
+  module: Pick<ResolvedBymaxStorageOptions, 'serverSideEncryption' | 'kmsKeyId'>
 ): SseHeaders {
   if (perCall === 'NONE') {
     return {}
@@ -92,12 +92,12 @@ export function buildSSE(
  */
 export function buildACL(
   perCall: UploadOptions['publicRead'],
-  defaultValue: boolean,
+  defaultValue: boolean
 ): 'public-read' | undefined {
   if (perCall !== undefined && typeof perCall !== 'boolean') {
     throw new StorageException(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED, undefined, {
       field: 'publicRead',
-      reason: 'must be a boolean',
+      reason: 'must be a boolean'
     })
   }
   return (perCall ?? defaultValue) ? 'public-read' : undefined

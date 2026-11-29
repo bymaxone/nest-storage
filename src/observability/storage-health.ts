@@ -20,7 +20,7 @@ const create = Object.create.bind(Object) as (prototype: null) => Record<string,
 const defineOwn = Object.defineProperty.bind(Object) as (
   target: object,
   key: PropertyKey,
-  descriptor: PropertyDescriptor,
+  descriptor: PropertyDescriptor
 ) => unknown
 const getDescriptor = Object.getOwnPropertyDescriptor.bind(Object)
 const hasOwn = Object.hasOwn.bind(Object)
@@ -44,7 +44,7 @@ function checkedPromise(prototype: object): PromiseConstructor {
 const intrinsicPrototype = getPrototype(
   (async (): Promise<void> => {
     // Nothing to await: only the promise this function returns is read.
-  })(),
+  })()
 )
 const NativePromise = checkedPromise(intrinsicPrototype)
 
@@ -80,12 +80,12 @@ function pinnedWork<P extends Promise<unknown>>(work: P): P {
 function chain<T, R>(
   work: Promise<T>,
   onValue: (value: T) => R,
-  onError: (error: unknown) => R,
+  onError: (error: unknown) => R
 ): Promise<R> {
   return pinned(
     new NativePromise<R>((resolve) => {
       void follow(work, onValue, onError, resolve)
-    }),
+    })
   )
 }
 
@@ -99,7 +99,7 @@ async function follow<T, R>(
   work: Promise<T>,
   onValue: (value: T) => R,
   onError: (error: unknown) => R,
-  resolve: (value: R) => void,
+  resolve: (value: R) => void
 ): Promise<void> {
   try {
     resolve(onValue(await pinnedWork(work)))
@@ -165,7 +165,7 @@ export class StorageHealthIndicator implements HealthIndicator {
       return pinned(
         new NativePromise<HealthIndicatorResult>((resolve) => {
           resolve(answerOf(kept.status))
-        }),
+        })
       )
     }
     // Followed with the captured `then`, never awaited: the answer is built here, after the last step that could
@@ -178,7 +178,7 @@ export class StorageHealthIndicator implements HealthIndicator {
         void chain(this.waitFor(this.#running ?? this.probe(), signal), settle, () => {
           settle('down')
         })
-      }),
+      })
     )
   }
 
@@ -187,7 +187,7 @@ export class StorageHealthIndicator implements HealthIndicator {
     const checked = chain(
       this.storage.checkBucket({ abortSignal: AbortSignal.timeout(STORAGE_HEALTH_TIMEOUT_MS) }),
       () => 'up' as const,
-      down,
+      down
     )
     const running = chain(
       checked,
@@ -197,7 +197,7 @@ export class StorageHealthIndicator implements HealthIndicator {
         this.#answer = { at: now(), status }
         return status
       },
-      down,
+      down
     )
     this.#running = running
     return running
@@ -206,7 +206,7 @@ export class StorageHealthIndicator implements HealthIndicator {
   /** `probe`'s answer, or `down` as soon as `signal` aborts. */
   private waitFor(
     probe: Promise<'up' | 'down'>,
-    signal: AbortSignal | undefined,
+    signal: AbortSignal | undefined
   ): Promise<'up' | 'down'> {
     if (signal === undefined) return probe
     if (signal.aborted) {
@@ -235,7 +235,7 @@ export class StorageHealthIndicator implements HealthIndicator {
           detach()
           resolve(status)
         },
-        stop,
+        stop
       )
     })
   }

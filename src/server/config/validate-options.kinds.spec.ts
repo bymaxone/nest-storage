@@ -16,7 +16,7 @@ const valid: BymaxStorageModuleOptions = {
   endpoint: 'http://localhost',
   region: 'us-east-1',
   bucket: 'b',
-  credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+  credentials: { accessKeyId: 'k', secretAccessKey: 's' }
 }
 
 /** The `details.reason` of the refusal, the whole response body beside it, or a failure when nothing was refused. */
@@ -47,7 +47,7 @@ function unreadable(options: unknown): { reason: string; response: string; cause
     return {
       reason: response.error.details.reason,
       response: JSON.stringify(response),
-      cause: exception.cause as Error,
+      cause: exception.cause as Error
     }
   }
   throw new Error('expected forRoot to throw')
@@ -67,7 +67,7 @@ describe('options.keyPrefix', () => {
 
       expect(result.reason).toBe('options.keyPrefix must be a string')
       expect(result.response).not.toContain('SENTINEL')
-    },
+    }
   )
 
   it.each(['', 'tenant-a', 'tenant/a/', undefined, null])('accepts %p', (value) => {
@@ -89,7 +89,7 @@ describe('validation.mimeWhitelist', () => {
     [[null]],
     [[['image/png']]],
     [[undefined, 'image/png']],
-    [sparse],
+    [sparse]
   ])('refuses %p without repeating it', (value) => {
     const result = refusal({ ...valid, validation: { mimeWhitelist: value } })
 
@@ -99,7 +99,7 @@ describe('validation.mimeWhitelist', () => {
 
   it('refuses null: an absent whitelist allows every type, so null may not stand for "none"', () => {
     expect(refusal({ ...valid, validation: { mimeWhitelist: null } }).reason).toBe(
-      'validation.mimeWhitelist must not be null; omit it to allow every type',
+      'validation.mimeWhitelist must not be null; omit it to allow every type'
     )
   })
 
@@ -108,7 +108,7 @@ describe('validation.mimeWhitelist', () => {
       get: (target, key, receiver) => {
         if (key === '0') throw new Error('SENTINEL index getter ran')
         return Reflect.get(target, key, receiver) as unknown
-      },
+      }
     })
     const refused = unreadable({ ...valid, validation: { mimeWhitelist: throwingIndex } })
 
@@ -147,7 +147,7 @@ describe('validation.customValidators', () => {
 
       expect(result.reason).toBe('validation.customValidators must be an array')
       expect(result.response).not.toContain('SENTINEL')
-    },
+    }
   )
 
   it.each([
@@ -158,12 +158,12 @@ describe('validation.customValidators', () => {
     [[{ validate: 'x' }]],
     [[{ name: 'v' }]],
     [[SENTINEL]],
-    [[{ validate: () => undefined }, 5]],
+    [[{ validate: () => undefined }, 5]]
   ])('refuses the entries %p, which are not validators, without repeating them', (value) => {
     const result = refusal({ ...valid, validation: { customValidators: value } })
 
     expect(result.reason).toBe(
-      'validation.customValidators must hold objects with a validate function',
+      'validation.customValidators must hold objects with a validate function'
     )
     expect(result.response).not.toContain('SENTINEL')
   })
@@ -172,7 +172,7 @@ describe('validation.customValidators', () => {
     const throwingGetter = {
       get validate(): () => void {
         throw new Error('SENTINEL getter ran')
-      },
+      }
     }
 
     const refused = unreadable({ ...valid, validation: { customValidators: [throwingGetter] } })
@@ -193,7 +193,7 @@ describe('validation.customValidators', () => {
 
   it('refuses null: an absent list runs no validator, so null may not stand for "none"', () => {
     expect(refusal({ ...valid, validation: { customValidators: null } }).reason).toBe(
-      'validation.customValidators must not be null; omit it to run no custom validator',
+      'validation.customValidators must not be null; omit it to run no custom validator'
     )
   })
 
@@ -201,14 +201,14 @@ describe('validation.customValidators', () => {
     'accepts %p',
     (value) => {
       accepts({ validation: { customValidators: value } })
-    },
+    }
   )
 })
 
 describe('validation.maxSizeBytes', () => {
   it('refuses null: an absent limit means no limit, so null may not stand for it', () => {
     expect(refusal({ ...valid, validation: { maxSizeBytes: null } }).reason).toBe(
-      'validation.maxSizeBytes must not be null; omit it for no size limit',
+      'validation.maxSizeBytes must not be null; omit it for no size limit'
     )
   })
 
@@ -230,12 +230,12 @@ describe('options.region', () => {
     `${SENTINEL}?x=1`,
     'é-1',
     '-lead',
-    '.lead',
+    '.lead'
   ])('refuses %p, which no region is called, without repeating it', (value) => {
     const result = refusal({ ...valid, region: value })
 
     expect(result.reason).toBe(
-      "options.region must be 1 to 63 letters, digits, '.', '_' or '-', starting with a letter or digit",
+      "options.region must be 1 to 63 letters, digits, '.', '_' or '-', starting with a letter or digit"
     )
     expect(result.response).not.toContain('SENTINEL')
   })
@@ -248,17 +248,17 @@ describe('options.region', () => {
     'us-gov-west-1',
     'sa-east-1',
     'R2',
-    'Region_1.a',
+    'Region_1.a'
   ])('accepts %p', (value) => {
     accepts({ region: value })
   })
 
   it('keeps the existing refusal for an absent or non-string region', () => {
     expect(refusal({ ...valid, region: '' }).reason).toBe(
-      'options.region must be a non-empty string',
+      'options.region must be a non-empty string'
     )
     expect(refusal({ ...valid, region: 5 }).reason).toBe(
-      'options.region must be a non-empty string',
+      'options.region must be a non-empty string'
     )
   })
 })
@@ -266,7 +266,7 @@ describe('options.region', () => {
 describe('options.scanner', () => {
   it('refuses null: an absent scanner scans nothing, so null may not stand for "no scanner"', () => {
     expect(refusal({ ...valid, scanner: null }).reason).toBe(
-      'scanner must not be null; omit it for no scanner',
+      'scanner must not be null; omit it for no scanner'
     )
   })
 
@@ -281,10 +281,10 @@ describe('options.scanner', () => {
       const result = refusal({ ...valid, scanner: value })
 
       expect(result.reason).toMatch(
-        /^scanner(?: must be an object|\.impl must be an object with a scan function)$/,
+        /^scanner(?: must be an object|\.impl must be an object with a scan function)$/
       )
       expect(result.response).not.toContain('SENTINEL')
-    },
+    }
   )
 })
 
@@ -296,7 +296,7 @@ describe.each(['validation', 'signedUrls', 'multipart'])('options.%s', (group) =
 
       expect(result.reason).toBe(`options.${group} must be an object`)
       expect(result.response).not.toContain('SENTINEL')
-    },
+    }
   )
 
   it.each([[undefined], [null], [{}]])('accepts a group that is %p', (value) => {
@@ -312,7 +312,7 @@ describe('options.credentials', () => {
 
       expect(result.reason).toBe('options.credentials must be an object')
       expect(result.response).not.toContain('SENTINEL')
-    },
+    }
   )
 })
 
@@ -324,7 +324,7 @@ describe.each(['defaultPublicRead', 'forcePathStyle'])('options.%s', (name) => {
 
       expect(result.reason).toBe(`options.${name} must be a boolean`)
       expect(result.response).not.toContain('SENTINEL')
-    },
+    }
   )
 
   it.each([[undefined], [true], [false]])('accepts %p', (value) => {
@@ -348,12 +348,12 @@ describe.each([
   [
     'customValidators',
     [{ validate: () => undefined }],
-    'validation.customValidators must hold objects with a validate function',
-  ],
+    'validation.customValidators must hold objects with a validate function'
+  ]
 ])('validation.%s copied by index', (name, good, reason) => {
   it.each([
     ['a hole', 1],
-    ['an undefined entry', 0],
+    ['an undefined entry', 0]
   ])('refuses at boot a list with %s, because the copy holds undefined there', (_label, kind) => {
     // The copy reads every index up to the length, so a hole becomes undefined and cannot pass as an entry.
     const list: unknown[] = [...good]
@@ -372,11 +372,11 @@ describe.each(['mimeWhitelist', 'customValidators'])('validation.%s length', (na
     (length) => {
       const result = refusedAtBoot({
         ...valid,
-        validation: { [name]: new Array<string>(length) },
+        validation: { [name]: new Array<string>(length) }
       })
 
       expect(result).toBe(tooMany)
-    },
+    }
   )
 
   it.each([[-1], [1.5], [Number.NaN], [Number.POSITIVE_INFINITY]])(
@@ -384,11 +384,11 @@ describe.each(['mimeWhitelist', 'customValidators'])('validation.%s length', (na
     (length) => {
       const lying = new Proxy([], {
         get: (target, key): unknown =>
-          key === 'length' ? length : (Reflect.get(target, key) as unknown),
+          key === 'length' ? length : (Reflect.get(target, key) as unknown)
       })
 
       expect(refusal({ ...valid, validation: { [name]: lying } }).reason).toBe(tooMany)
-    },
+    }
   )
 
   it('refuses at boot an array that reports a length over the bound on its first read, and does not read it again', () => {
@@ -398,7 +398,7 @@ describe.each(['mimeWhitelist', 'customValidators'])('validation.%s length', (na
         if (key !== 'length') return Reflect.get(target, key) as unknown
         lengthReads += 1
         return lengthReads === 1 ? 1_000_000_000 : 0
-      },
+      }
     })
 
     expect(refusedAtBoot({ ...valid, validation: { [name]: lying } })).toBe(tooMany)

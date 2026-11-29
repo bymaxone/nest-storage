@@ -36,7 +36,7 @@ describe('withIdleTimeout', () => {
     await expect(failure).rejects.toMatchObject({
       idleMs: 50,
       name: 'SourceIdleError',
-      message: 'The upload source delivered no bytes for 50 ms',
+      message: 'The upload source delivered no bytes for 50 ms'
     })
     expect(source.destroyed).toBe(true)
   })
@@ -52,7 +52,7 @@ describe('withIdleTimeout', () => {
         }
         sent += 1
         setTimeout(() => this.push(Buffer.from('x')), 40)
-      },
+      }
     })
 
     expect(await collect(withIdleTimeout(source, 100))).toBe('xxxx')
@@ -111,7 +111,7 @@ describe('withIdleTimeout', () => {
   it('hands on an error from another realm as it is, with its code', async () => {
     // `instanceof Error` is false for it, and re-wrapping would drop the code a classifier reads.
     const foreign = runInNewContext(
-      "Object.assign(new Error('aborted'), { code: 'ECONNRESET' })",
+      "Object.assign(new Error('aborted'), { code: 'ECONNRESET' })"
     ) as Error
     expect(foreign instanceof Error).toBe(false)
     const source = new PassThrough()
@@ -135,7 +135,7 @@ describe('withIdleTimeout', () => {
     ['an object with a message and no name', { message: 'only a message' }],
     ['an object with a name and no message', { name: 'OnlyAName' }],
     ['an object whose name is not text', { name: 1, message: 'a message' }],
-    ['an object whose message is not text', { name: 'Named', message: 2 }],
+    ['an object whose message is not text', { name: 'Named', message: 2 }]
   ])('turns %s into an error, as it is not one', async (_label, value) => {
     const source = new PassThrough()
     const failure = collect(withIdleTimeout(source, 1000))
@@ -149,14 +149,14 @@ describe('withIdleTimeout', () => {
 
   it.each([
     ['null', null as unknown as Error, 'null'],
-    ['undefined', undefined as unknown as Error, 'undefined'],
+    ['undefined', undefined as unknown as Error, 'undefined']
   ])('turns a source that rejects with %s into an error', async (_label, value, description) => {
     const source = {
-      [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(value) }),
+      [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(value) })
     } as unknown as NodeJS.ReadableStream
 
     const reason: unknown = await collect(withIdleTimeout(source, 1000)).catch(
-      (err: unknown) => err,
+      (err: unknown) => err
     )
 
     expect(reason).toBeInstanceOf(Error)
@@ -169,10 +169,10 @@ describe('withIdleTimeout', () => {
     const hostile = {
       get name(): string {
         throw new Error('name getter')
-      },
+      }
     } as unknown as Error
     const source = {
-      [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(hostile) }),
+      [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(hostile) })
     } as unknown as NodeJS.ReadableStream
     const stalled = Symbol('stalled')
 
@@ -181,8 +181,8 @@ describe('withIdleTimeout', () => {
       new Promise((resolve) =>
         setTimeout(() => {
           resolve(stalled)
-        }, 400),
-      ),
+        }, 400)
+      )
     ])
 
     expect(reason).not.toBe(stalled)
@@ -314,7 +314,7 @@ describe('guardIdleBody', () => {
     const hostile = new Proxy(new LegacyStream(), {
       getPrototypeOf: () => {
         throw failure
-      },
+      }
     })
     let thrown: unknown
     try {
@@ -327,10 +327,10 @@ describe('guardIdleBody', () => {
       response: {
         error: {
           code: 'STORAGE_VALIDATION_FAILED',
-          details: { reason: 'the stream body could not be read' },
-        },
+          details: { reason: 'the stream body could not be read' }
+        }
       },
-      cause: failure,
+      cause: failure
     })
     expect(JSON.stringify((thrown as { response: unknown }).response)).not.toContain('SENTINEL')
   })
@@ -354,7 +354,7 @@ describe('guardIdleBody', () => {
       next: () =>
         new Promise<IteratorResult<Buffer>>((resolve) => {
           answer = resolve
-        }),
+        })
     })) as unknown as (typeof source)[typeof Symbol.asyncIterator]
     const received: string[] = []
     const wrapper = withIdleTimeout(source, 10)
@@ -375,7 +375,7 @@ describe('guardIdleBody', () => {
         await tick()
         Buffer.isBuffer = ((value: unknown) => original(value)) as typeof Buffer.isBuffer
         yield Buffer.from('late')
-      })(),
+      })()
     )
     const received: string[] = []
     let failure: unknown
@@ -410,7 +410,7 @@ describe('guardIdleBody', () => {
     Promise.prototype.then = function replaced(
       this: Promise<unknown>,
       onFulfilled?: unknown,
-      onRejected?: unknown,
+      onRejected?: unknown
     ) {
       const wrapped =
         typeof onFulfilled === 'function'
@@ -452,7 +452,7 @@ describe('withIdleTimeout and a step that settles twice or after the cut', () =>
   function sourceAnswering(next: () => unknown): Readable {
     const source = new Readable({ read() {} })
     source[Symbol.asyncIterator] = (() => ({
-      next,
+      next
     })) as unknown as (typeof source)[typeof Symbol.asyncIterator]
     return source
   }
@@ -470,9 +470,9 @@ describe('withIdleTimeout and a step that settles twice or after the cut', () =>
         () =>
           new Promise<IteratorResult<Buffer>>((resolve) => {
             answer = resolve
-          }),
+          })
       ),
-      10,
+      10
     )
     wrapper.on('data', () => undefined)
     await new Promise<unknown>((resolve) => wrapper.once('error', resolve))
@@ -491,10 +491,10 @@ describe('withIdleTimeout and a step that settles twice or after the cut', () =>
         () =>
           new Promise<IteratorResult<Buffer>>((_resolve, reject) => {
             fail = reject
-          }),
+          })
       ),
       10,
-      toError,
+      toError
     )
     wrapper.on('data', () => undefined)
     await new Promise<unknown>((resolve) => wrapper.once('error', resolve))
@@ -516,15 +516,15 @@ describe('withIdleTimeout and a step that settles twice or after the cut', () =>
         return {
           then(
             onValue: (step: IteratorResult<Buffer>) => void,
-            onError: (reason: unknown) => void,
+            onError: (reason: unknown) => void
           ) {
             onValue({ done: false, value: Buffer.from('first') })
             onError(new Error('second answer'))
-          },
+          }
         }
       }),
       1000,
-      toError,
+      toError
     )
     wrapper.on('data', (chunk: Buffer) => received.push(chunk.toString()))
     wrapper.on('error', () => undefined)
@@ -543,9 +543,9 @@ describe('withIdleTimeout and a step that settles twice or after the cut', () =>
         then(onValue: (step: IteratorResult<Buffer>) => void, onError: (reason: unknown) => void) {
           onError(new Error('first answer'))
           onValue({ done: false, value: Buffer.from('second') })
-        },
+        }
       })),
-      1000,
+      1000
     )
     wrapper.on('data', () => undefined)
     const failure = await new Promise<unknown>((resolve) => wrapper.once('error', resolve))
@@ -562,7 +562,7 @@ describe('withIdleTimeout released early', () => {
     const returned = jest.fn(() => Promise.resolve({ done: true, value: undefined }))
     jest.spyOn(source, Symbol.asyncIterator).mockReturnValue({
       next: () => new Promise(() => undefined),
-      return: returned,
+      return: returned
     } as never)
     const wrapper = withIdleTimeout(source, 1000)
     wrapper.destroy()

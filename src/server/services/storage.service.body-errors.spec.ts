@@ -36,7 +36,7 @@ const source = (then?: (stream: Readable) => void, release?: Error): Readable =>
     },
     destroy: (error, done) => {
       done(release ?? error)
-    },
+    }
   })
   return stream
 }
@@ -60,18 +60,18 @@ interface Case {
 const CASES: Record<string, Case> = {
   'errors midway': { make: () => source((s) => s.destroy(new Error('boom'))) },
   'reports an error without destroying itself': {
-    make: () => source((s) => s.emit('error', new Error('boom'))),
+    make: () => source((s) => s.emit('error', new Error('boom')))
   },
   'reports a second error after the first': {
     make: () =>
       source((s) => {
         s.emit('error', new Error('boom'))
         s.emit('error', new Error('again'))
-      }),
+      })
   },
   'fails to be destroyed after the provider refused': {
     make: () => source(undefined, new Error('cleanup')),
-    refused: true,
+    refused: true
   },
   'reports several errors at once': {
     make: () =>
@@ -79,11 +79,11 @@ const CASES: Record<string, Case> = {
         s.emit('error', new Error('boom'))
         s.emit('error', new Error('again'))
         s.emit('error', new Error('more'))
-      }),
+      })
   },
   'ends short of its declared size': {
     make: () => source((s) => s.push(null)),
-    code: STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED,
+    code: STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED
   },
   'runs past its declared size': {
     make: () =>
@@ -91,10 +91,10 @@ const CASES: Record<string, Case> = {
         s.push(CHUNK)
         s.push(CHUNK)
       }),
-    code: STORAGE_ERROR_CODES.STORAGE_SIZE_EXCEEDED,
+    code: STORAGE_ERROR_CODES.STORAGE_SIZE_EXCEEDED
   },
   'is destroyed with no error': { make: () => source((s) => s.destroy()) },
-  'goes silent': { make: () => source(), code: STORAGE_ERROR_CODES.STORAGE_TIMEOUT },
+  'goes silent': { make: () => source(), code: STORAGE_ERROR_CODES.STORAGE_TIMEOUT }
 }
 
 describe('a checksummed upload whose source stream fails', () => {
@@ -124,9 +124,9 @@ describe('a checksummed upload whose source stream fails', () => {
           forcePathStyle: true,
           credentials: { accessKeyId: 'k', secretAccessKey: 's' },
           maxAttempts: 1,
-          requestTimeoutMs: 800,
-        }),
-      ],
+          requestTimeoutMs: 800
+        })
+      ]
     }).compile()
     await moduleRef.init()
     storage = moduleRef.get(StorageService)
@@ -144,7 +144,7 @@ describe('a checksummed upload whose source stream fails', () => {
 
   const upload = (
     body: NodeJS.ReadableStream,
-    extra: Partial<UploadOptions> = {},
+    extra: Partial<UploadOptions> = {}
   ): ReturnType<StorageService['upload']> =>
     storage.upload({ key: 'k', body, contentType: 'text/plain', size: SIZE, ...extra })
 
@@ -155,7 +155,7 @@ describe('a checksummed upload whose source stream fails', () => {
     refuses = given.refused ?? false
 
     await expect(upload(given.make())).rejects.toMatchObject({
-      response: { error: { code: given.code ?? STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR } },
+      response: { error: { code: given.code ?? STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR } }
     })
     await settled()
   })
@@ -165,9 +165,9 @@ describe('a checksummed upload whose source stream fails', () => {
     refuses = false
 
     await expect(
-      upload(source(undefined, new Error('cleanup')), { abortSignal: AbortSignal.timeout(80) }),
+      upload(source(undefined, new Error('cleanup')), { abortSignal: AbortSignal.timeout(80) })
     ).rejects.toMatchObject({
-      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_REQUEST_ABORTED } },
+      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_REQUEST_ABORTED } }
     })
     await settled()
   })
@@ -177,7 +177,7 @@ describe('a checksummed upload whose source stream fails', () => {
     refuses = true
 
     await expect(upload(endsOnDestroy())).rejects.toMatchObject({
-      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR } },
+      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR } }
     })
     await settled()
   })
@@ -187,7 +187,7 @@ describe('a checksummed upload whose source stream fails', () => {
     const body = source()
 
     await expect(upload(body, { size: -1 })).rejects.toMatchObject({
-      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED } },
+      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED } }
     })
 
     // An `emit` of an error that nothing hears throws.
@@ -206,7 +206,7 @@ describe('a checksummed upload whose source stream fails', () => {
     await settled()
 
     await expect(upload(body)).rejects.toMatchObject({
-      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR } },
+      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR } }
     })
     await settled()
   })

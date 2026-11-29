@@ -16,7 +16,7 @@ describe('logValue', () => {
     ['a\rb', '"a\\rb"'],
     ['a\u001b[31mb', '"a\\u001b[31mb"'],
     ['a\tb', '"a\\tb"'],
-    ['a\u0000b', '"a\\u0000b"'],
+    ['a\u0000b', '"a\\u0000b"']
   ])('shows the control character of %j as an escape', (raw, expected) => {
     // A newline or an escape sequence in a key must read as text, not act on the log.
     expect(logValue(raw)).toBe(expected)
@@ -26,7 +26,7 @@ describe('logValue', () => {
     ['a\u007fb', '"a\\u007fb"'],
     ['a\u009bb', '"a\\u009bb"'],
     ['a\u2028b', '"a\\u2028b"'],
-    ['a\u2029b', '"a\\u2029b"'],
+    ['a\u2029b', '"a\\u2029b"']
   ])('also escapes DEL, the C1 controls and the Unicode line separators in %j', (raw, expected) => {
     // JSON leaves these literal; a terminal reads U+009B as a control sequence introducer.
     expect(logValue(raw)).toBe(expected)
@@ -41,13 +41,13 @@ describe('logValue', () => {
     ['a\u200fb', '"a\\u200fb"'],
     ['a\u00adb', '"a\\u00adb"'],
     ['a\u2060b', '"a\\u2060b"'],
-    ['a\ufeffb', '"a\\ufeffb"'],
+    ['a\ufeffb', '"a\\ufeffb"']
   ])(
     'escapes the format character in %j that can reorder or hide text in a viewer',
     (raw, expected) => {
       // A right-to-left override in a key can make a log viewer show `a.txt` + `exe.txt` reversed as something else.
       expect(logValue(raw)).toBe(expected)
-    },
+    }
   )
 
   it.each([
@@ -55,7 +55,7 @@ describe('logValue', () => {
     ['a\u206ab', '"a\\u206ab"'],
     ['a\ufff9b', '"a\\ufff9b"'],
     ['a\u180eb', '"a\\u180eb"'],
-    ['a\u200db', '"a\\u200db"'],
+    ['a\u200db', '"a\\u200db"']
   ])('escapes every format character, not a list of them: %j', (raw, expected) => {
     // The class is the Unicode category Cf, so a format control nobody listed is still covered.
     expect(logValue(raw)).toBe(expected)
@@ -65,13 +65,13 @@ describe('logValue', () => {
     ['a\u{1f600}b', '"a\u{1f600}b"'],
     ['a\u65e5\u672cb', '"a\u65e5\u672cb"'],
     ['e\u0301', '"e\u0301"'],
-    ['a\ufe0fb', '"a\ufe0fb"'],
+    ['a\ufe0fb', '"a\ufe0fb"']
   ])(
     'leaves %j readable: letters, emoji, combining marks and variation selectors are not controls',
     (raw, expected) => {
       // Escaping by category must not turn ordinary text in a key into escapes.
       expect(logValue(raw)).toBe(expected)
-    },
+    }
   )
 
   it('escapes a Unicode tag character, which is invisible, as a code point escape', () => {
@@ -100,7 +100,7 @@ describe('escapeForLog', () => {
   it.each([
     ['a"b', 'a"b'],
     ['a\\b', 'a\\b'],
-    ['say "hi" \\ bye', 'say "hi" \\ bye'],
+    ['say "hi" \\ bye', 'say "hi" \\ bye']
   ])('leaves the quote and the backslash of %j as they are', (raw, expected) => {
     // The logger escapes them when it serialises the field; escaping them here would show them twice.
     expect(escapeForLog(raw)).toBe(expected)
@@ -119,7 +119,7 @@ describe('escapeForLog', () => {
     ['a\u2028b', 'a\\u2028b'],
     ['a\u202eb', 'a\\u202eb'],
     ['a\u200bb', 'a\\u200bb'],
-    ['a\u{e0041}b', 'a\\u{e0041}b'],
+    ['a\u{e0041}b', 'a\\u{e0041}b']
   ])('escapes the control, format or separator character of %j', (raw, expected) => {
     // A newline or a right-to-left override in a key must read as text, not act on the log.
     expect(escapeForLog(raw)).toBe(expected)
@@ -128,12 +128,12 @@ describe('escapeForLog', () => {
   it.each([
     ['a\ud800b', 'a\\ud800b'],
     ['a\udfffb', 'a\\udfffb'],
-    ['\udc00\ud800', '\\udc00\\ud800'],
+    ['\udc00\ud800', '\\udc00\\ud800']
   ])(
     'escapes the lone surrogate of %j, which a logger would otherwise write as an invalid character',
     (raw, expected) => {
       expect(escapeForLog(raw)).toBe(expected)
-    },
+    }
   )
 
   it('leaves a well-formed surrogate pair, an emoji, readable', () => {

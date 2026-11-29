@@ -7,14 +7,14 @@ import {
   readBucketScoped,
   readDeleteMany,
   readLifecycleBucket,
-  readLifecycleRule,
+  readLifecycleRule
 } from './request-fields'
 
 describe('request-fields', () => {
   it.each([
     ['readBucketScoped', readBucketScoped],
     ['readDeleteMany', readDeleteMany],
-    ['readLifecycleBucket', readLifecycleBucket],
+    ['readLifecycleBucket', readLifecycleBucket]
   ])('%s reads absent options as no fields', (_name, read) => {
     expect({ ...read(undefined) }).toStrictEqual({})
   })
@@ -29,7 +29,7 @@ describe('request-fields', () => {
     expect({ ...readLifecycleRule(rule) }).toStrictEqual({
       id: 'r',
       prefix: 'p/',
-      expirationDays: 7,
+      expirationDays: 7
     })
   })
 })

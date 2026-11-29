@@ -96,7 +96,7 @@ export class FileScannerService {
   constructor(
     @Inject(BYMAX_STORAGE_OPTIONS) private readonly options: ResolvedBymaxStorageOptions,
     @Inject(BYMAX_STORAGE_FILE_SCANNER) private readonly scanner: IFileScanner | null,
-    @Optional() @Inject(StorageObserver) private readonly observer?: StorageObserver,
+    @Optional() @Inject(StorageObserver) private readonly observer?: StorageObserver
   ) {}
 
   /**
@@ -144,13 +144,13 @@ export class FileScannerService {
   async scan(input: ScanInput, caller: Record<string, unknown> = {}): Promise<FileScanResult> {
     if (!this.scanner) {
       throw new Error(
-        'FileScannerService.scan() called without a configured scanner — guard with isEnabled() first.',
+        'FileScannerService.scan() called without a configured scanner — guard with isEnabled() first.'
       )
     }
     const scanner = this.scanner
     const run = (): Promise<FileScanResult> => this.evaluate(scanner, input, caller)
     return await verdictOf(
-      this.observer === undefined ? run() : this.observer.scan(input.mode, run),
+      this.observer === undefined ? run() : this.observer.scan(input.mode, run)
     )
   }
 
@@ -158,7 +158,7 @@ export class FileScannerService {
   private async evaluate(
     scanner: IFileScanner,
     input: ScanInput,
-    caller: Record<string, unknown>,
+    caller: Record<string, unknown>
   ): Promise<FileScanResult> {
     const result = await verdictOf(this.scanLogged(scanner, input, caller))
     // Each field of what the scanner answered is its own: a key only the root prototype supplies is not a field.
@@ -166,7 +166,7 @@ export class FileScannerService {
     const engine = scannerLabel(readOptionalField(result, 'engine'))
     const threat = scannerLabel(readOptionalField(result, 'threat'))
     const details = scannerDetailsForLog(
-      readOptionalField(result, 'details') as Record<string, unknown> | undefined,
+      readOptionalField(result, 'details') as Record<string, unknown> | undefined
     )
 
     if (status === 'clean') {
@@ -178,18 +178,18 @@ export class FileScannerService {
         message: 'Infected file detected',
         engine: labelForLog(engine),
         threat: escapeForLog(threat ?? 'unknown'),
-        ...details,
+        ...details
       })
       throw new StorageException(STORAGE_ERROR_CODES.STORAGE_SCAN_INFECTED, undefined, {
         engine,
-        threat,
+        threat
       })
     }
     if (status === 'unknown' && !this.options.scanner?.rejectOnUnknown) {
       emit(this.logger, 'warn', {
         event: STORAGE_LOG_EVENTS.scanInconclusiveAccepted,
         message: 'Inconclusive scan result accepted',
-        engine: labelForLog(engine),
+        engine: labelForLog(engine)
       })
       return result as FileScanResult
     }
@@ -203,7 +203,7 @@ export class FileScannerService {
   private rejectInconclusive(
     status: unknown,
     engine: string | undefined,
-    details: { details?: string },
+    details: { details?: string }
   ): never {
     const unrecognised = status !== 'unknown'
     emit(this.logger, 'warn', {
@@ -211,11 +211,11 @@ export class FileScannerService {
       message: 'Inconclusive scan result rejected',
       engine: labelForLog(engine),
       ...(unrecognised ? { status: statusForLog(status) } : {}),
-      ...details,
+      ...details
     })
     throw new StorageException(STORAGE_ERROR_CODES.STORAGE_SCAN_INCONCLUSIVE, undefined, {
       engine,
-      ...(unrecognised ? { reason: 'unrecognised scanner status' } : {}),
+      ...(unrecognised ? { reason: 'unrecognised scanner status' } : {})
     })
   }
 
@@ -226,7 +226,7 @@ export class FileScannerService {
   private async scanLogged(
     scanner: IFileScanner,
     input: ScanInput,
-    caller: Record<string, unknown>,
+    caller: Record<string, unknown>
   ): Promise<ScannerOutcome> {
     try {
       return await verdictOf(this.scanWithinDeadline(scanner, input, caller))
@@ -234,13 +234,13 @@ export class FileScannerService {
       if (isRootRefusal(err)) {
         emit(this.logger, 'warn', {
           event: STORAGE_LOG_EVENTS.rootGuardRefused,
-          message: 'The runtime differs from the one the library loaded in; the scan was refused',
+          message: 'The runtime differs from the one the library loaded in; the scan was refused'
         })
       } else if (!(err instanceof StorageException)) {
         emit(this.logger, 'warn', {
           event: STORAGE_LOG_EVENTS.scanFailed,
           message: 'Scanner failed',
-          err: failureError(err),
+          err: failureError(err)
         })
       }
       throw err
@@ -255,7 +255,7 @@ export class FileScannerService {
   private async scanWithinDeadline(
     scanner: IFileScanner,
     input: ScanInput,
-    caller: Record<string, unknown>,
+    caller: Record<string, unknown>
   ): Promise<ScannerOutcome> {
     const timeoutMs = this.options.scanner?.timeoutMs ?? DEFAULT_SCANNER_TIMEOUT_MS
     const controller = new AbortController()
@@ -264,7 +264,7 @@ export class FileScannerService {
         emit(this.logger, 'warn', {
           event: STORAGE_LOG_EVENTS.scanTimeout,
           message: 'Scan timed out',
-          timeoutMs,
+          timeoutMs
         })
         // The rejection comes first: a scanner that settles inside its abort listener queues its outcome
         // behind it, and the deadline's rejection has already ended the wait.
@@ -272,8 +272,8 @@ export class FileScannerService {
           new StorageException(STORAGE_ERROR_CODES.STORAGE_TIMEOUT, undefined, {
             ...caller,
             phase: 'scan',
-            timeoutMs,
-          }),
+            timeoutMs
+          })
         )
         controller.abort()
       }, timeoutMs)

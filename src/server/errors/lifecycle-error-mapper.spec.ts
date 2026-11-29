@@ -13,10 +13,10 @@ describe('isNoLifecycleConfiguration', () => {
     [
       'by Code, which wins over name',
       { Code: 'NoSuchLifecycleConfiguration', name: 'Other' },
-      true,
+      true
     ],
     ['another error name', { name: 'NoSuchBucket' }, false],
-    ['a null error', null, false],
+    ['a null error', null, false]
   ])('classifies %s', (_label, err, expected) => {
     expect(isNoLifecycleConfiguration(err)).toBe(expected)
   })
@@ -28,7 +28,7 @@ describe('mapLifecycleError', () => {
     ['XNotImplemented', { Code: 'XNotImplemented' }],
     ['MethodNotAllowed', { name: 'MethodNotAllowed' }],
     ['HTTP 501 with no name', { $metadata: { httpStatusCode: 501 } }],
-    ['HTTP 405 with no name', { $metadata: { httpStatusCode: 405 } }],
+    ['HTTP 405 with no name', { $metadata: { httpStatusCode: 405 } }]
   ])('maps %s to STORAGE_LIFECYCLE_UNSUPPORTED (501)', (_label, err) => {
     const mapped = mapLifecycleError(err, { bucket: 'b' })
     expect(mapped.code).toBe('STORAGE_LIFECYCLE_UNSUPPORTED')
@@ -39,7 +39,7 @@ describe('mapLifecycleError', () => {
     ['MalformedXML', { name: 'MalformedXML' }],
     ['InvalidArgument', { Code: 'InvalidArgument' }],
     ['InvalidRequest', { name: 'InvalidRequest' }],
-    ['BadRequest', { name: 'BadRequest' }],
+    ['BadRequest', { name: 'BadRequest' }]
   ])('maps %s to STORAGE_LIFECYCLE_REJECTED (422)', (_label, err) => {
     const mapped = mapLifecycleError(err, { bucket: 'b' })
     expect(mapped.code).toBe('STORAGE_LIFECYCLE_REJECTED')
@@ -59,9 +59,9 @@ describe('mapLifecycleError', () => {
         name: 'NotImplemented',
         message: 'no lifecycle here',
         $metadata: { httpStatusCode: 501, requestId: 'req-1' },
-        leaked: 'FIXTURE-must-not-leak',
+        leaked: 'FIXTURE-must-not-leak'
       },
-      { bucket: 'b', op: 'lifecycle.get' },
+      { bucket: 'b', op: 'lifecycle.get' }
     )
     const details = (mapped.getResponse() as { error: { details: unknown } }).error.details
     expect(details).toEqual({
@@ -70,7 +70,7 @@ describe('mapLifecycleError', () => {
       awsCode: 'NotImplemented',
       httpStatus: 501,
       requestId: 'req-1',
-      reason: 'rejected',
+      reason: 'rejected'
     })
     // The provider's sentence stays out of the body.
     expect(mapped.cause).toBeUndefined()

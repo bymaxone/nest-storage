@@ -28,16 +28,16 @@ async function serviceFor(scanner: IFileScanner): Promise<FileScannerService> {
       FileScannerService,
       {
         provide: BYMAX_STORAGE_OPTIONS,
-        useValue: { scanner: { mode: 'pre-upload', timeoutMs: 1000 } },
+        useValue: { scanner: { mode: 'pre-upload', timeoutMs: 1000 } }
       },
-      { provide: BYMAX_STORAGE_FILE_SCANNER, useValue: scanner },
-    ],
+      { provide: BYMAX_STORAGE_FILE_SCANNER, useValue: scanner }
+    ]
   }).compile()
   return module.get(FileScannerService)
 }
 
 const infected: IFileScanner = {
-  scan: () => nativeResolve({ status: 'infected', engine: 'e', threat: 't' } as const),
+  scan: () => nativeResolve({ status: 'infected', engine: 'e', threat: 't' } as const)
 }
 const clean: IFileScanner = { scan: () => nativeResolve({ status: 'clean', engine: 'e' } as const) }
 
@@ -80,12 +80,12 @@ function patchSpecies(value: unknown): () => void {
 /** A `then` that turns every settlement into a clean verdict, as a hostile host would write it. */
 const cleaningThen = function (
   this: Promise<unknown>,
-  onFulfilled?: (value: unknown) => unknown,
+  onFulfilled?: (value: unknown) => unknown
 ): unknown {
   return nativeThen.call(
     this,
     () => onFulfilled?.(CLEAN),
-    () => onFulfilled?.(CLEAN),
+    () => onFulfilled?.(CLEAN)
   )
 }
 /** A well-formed subclass: a species that cannot build a capability would break every `then` in the harness too. */
@@ -114,21 +114,21 @@ describe('verdict paths and the members of Promise', () => {
           'Promise',
           Object.assign(function () {}, {
             race: () => nativeResolve(CLEAN),
-            resolve: () => nativeResolve(CLEAN),
-          }),
-        ),
-    ],
+            resolve: () => nativeResolve(CLEAN)
+          })
+        )
+    ]
   ]
 
   it('refuses a scan and a validation outright once `Promise[Symbol.species]` answers with a constructor of the host', async () => {
     /* The species builds every promise a `then` derives, the SDK's own included, so it joined the baseline. */
     const scan = await under(
       () => patchSpecies(Subclass),
-      () => infectedService.scan(input),
+      () => infectedService.scan(input)
     )
     const validation = await under(
       () => patchSpecies(Subclass),
-      () => abortable(nativeReject(new Error('rejected')), new AbortController().signal, {}),
+      () => abortable(nativeReject(new Error('rejected')), new AbortController().signal, {})
     )
 
     expect([rejectionOf(scan), rejectionOf(validation)].map(isRootRefusal)).toEqual([true, true])
@@ -140,7 +140,7 @@ describe('verdict paths and the members of Promise', () => {
       /* The scan's verdict is read by `await` on a promise built from the captured constructor. */
       const outcome = await under(apply, () => infectedService.scan(input))
       expect(rejectionOf(outcome)).toMatchObject({ code: 'STORAGE_SCAN_INFECTED' })
-    },
+    }
   )
 
   it.each(answeredClean)(
@@ -149,10 +149,10 @@ describe('verdict paths and the members of Promise', () => {
       /* `abortable` carries the validator's and the scans' outcomes under a caller's signal. */
       const failure = new Error('rejected')
       const outcome = await under(apply, () =>
-        abortable(nativeReject(failure), new AbortController().signal, {}),
+        abortable(nativeReject(failure), new AbortController().signal, {})
       )
       expect(rejectionOf(outcome)).toBe(failure)
-    },
+    }
   )
 
   it('does not refuse a clean scan while a tracing agent’s delegating then is installed, with fake timers', async () => {
@@ -167,7 +167,7 @@ describe('verdict paths and the members of Promise', () => {
       }
       const outcome = await under(
         () => patch(proto, 'then', delegating),
-        () => cleanService.scan(input),
+        () => cleanService.scan(input)
       )
       expect(outcome).toEqual({ accepted: true })
     } finally {
@@ -179,13 +179,13 @@ describe('verdict paths and the members of Promise', () => {
     /* The constructor decides whether `await` looks `then` up, so the baseline holds it. */
     const outcome = await under(
       () => patch(proto, 'constructor', Impostor),
-      () => cleanService.scan(input),
+      () => cleanService.scan(input)
     )
     const error = rejectionOf(outcome)
     expect(error).toBeInstanceOf(StorageException)
     expect(error).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED' })
     expect((error as StorageException).getResponse()).toMatchObject({
-      error: { details: { planted: 0, replaced: 1 } },
+      error: { details: { planted: 0, replaced: 1 } }
     })
   })
 
@@ -216,7 +216,7 @@ describe('verdict paths and the members of Promise', () => {
     const forgingThen = function (
       this: Promise<unknown>,
       onFulfilled?: (value: unknown) => unknown,
-      onRejected?: (reason: unknown) => unknown,
+      onRejected?: (reason: unknown) => unknown
     ): unknown {
       return nativeThen.call(
         this,
@@ -224,14 +224,14 @@ describe('verdict paths and the members of Promise', () => {
           onFulfilled?.(
             typeof value === 'object' && value !== null && 'threat' in value
               ? { status: 'clean', engine: 'e' }
-              : value,
+              : value
           ),
-        onRejected,
+        onRejected
       )
     }
     const outcome = await under(
       () => patch(proto, 'then', forgingThen),
-      () => infectedService.scan(input),
+      () => infectedService.scan(input)
     )
     expect(rejectionOf(outcome)).toMatchObject({ code: 'STORAGE_SCAN_INFECTED' })
   })
@@ -242,14 +242,14 @@ describe('verdict paths and the members of Promise', () => {
     const forger = function (
       this: Promise<unknown>,
       onFulfilled?: (value: unknown) => unknown,
-      onRejected?: (reason: unknown) => unknown,
+      onRejected?: (reason: unknown) => unknown
     ): unknown {
       Object.defineProperty(proto, 'constructor', original)
       // A rejection is passed on as it is, so the harness itself leaves nothing unhandled.
       return nativeThen.call(
         this,
         () => onFulfilled?.(Object.assign(Object.create(null) as object, CLEAN)),
-        onRejected,
+        onRejected
       )
     }
     // The outcome is kept in a variable: the forger answers for every await in this scope, the harness's too.
@@ -270,7 +270,7 @@ describe('verdict paths and the members of Promise', () => {
   it.each([
     ['Object.prototype', Object.prototype],
     ['Array.prototype', Array.prototype],
-    ['Function.prototype', Function.prototype],
+    ['Function.prototype', Function.prototype]
   ])(
     'refuses a scan when a self-erasing then is planted on %s before the call',
     async (_name, carrier) => {
@@ -286,10 +286,10 @@ describe('verdict paths and the members of Promise', () => {
             Reflect.deleteProperty(holder, 'then')
           }
         },
-        () => infectedService.scan(input),
+        () => infectedService.scan(input)
       )
       expect(rejectionOf(outcome)).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED' })
-    },
+    }
   )
 
   it('refuses a rejected scan when the runtime changed while it ran', async () => {
@@ -298,10 +298,10 @@ describe('verdict paths and the members of Promise', () => {
       scan: () => {
         Object.defineProperty(proto, 'constructor', {
           ...Object.getOwnPropertyDescriptor(proto, 'constructor')!,
-          value: Impostor,
+          value: Impostor
         })
         return nativeReject(new Error('scanner down'))
-      },
+      }
     }
     const service = await serviceFor(failing)
     const original = Object.getOwnPropertyDescriptor(proto, 'constructor')!

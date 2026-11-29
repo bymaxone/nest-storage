@@ -24,7 +24,7 @@ describe('StorageException', () => {
   it('should derive the default status from the status map', () => {
     // Default-parameter branch — STORAGE_NOT_CONFIGURED maps to 503.
     expect(new StorageException('STORAGE_NOT_CONFIGURED').getStatus()).toBe(
-      HttpStatus.SERVICE_UNAVAILABLE,
+      HttpStatus.SERVICE_UNAVAILABLE
     )
   })
 
@@ -37,7 +37,7 @@ describe('StorageException', () => {
   it('should serialize details into the response body', () => {
     // Details-present branch of the body spread.
     const body = new StorageException('STORAGE_KEY_INVALID', HttpStatus.BAD_REQUEST, {
-      reason: 'X',
+      reason: 'X'
     }).getResponse() as StorageBody
     expect(body.error.code).toBe('STORAGE_KEY_INVALID')
     expect(body.error.message).toBe('Invalid storage key')
@@ -49,7 +49,7 @@ describe('StorageException', () => {
       'STORAGE_KEY_INVALID',
       undefined,
       undefined,
-      'A specific message',
+      'A specific message'
     ).getResponse() as StorageBody
     expect(body.error.code).toBe('STORAGE_KEY_INVALID')
     expect(body.error.message).toBe('A specific message')
@@ -63,7 +63,7 @@ describe('StorageException', () => {
       undefined,
       undefined,
       undefined,
-      cause,
+      cause
     )
 
     expect(exception.cause).toBe(cause)

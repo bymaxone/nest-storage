@@ -11,7 +11,7 @@ import {
   BymaxStorageModule,
   providerRecipes,
   StorageException,
-  StorageService,
+  StorageService
 } from '@bymax-one/nest-storage'
 import { startMinio, type MinioHandle } from './fixtures/minio-container'
 
@@ -40,10 +40,10 @@ describe('Storage E2E — missing bucket', () => {
             endpoint: minio.endpoint,
             bucket: minio.bucket,
             accessKeyId: minio.accessKeyId,
-            secretAccessKey: minio.secretAccessKey,
-          }),
-        ),
-      ],
+            secretAccessKey: minio.secretAccessKey
+          })
+        )
+      ]
     }).compile()
     await moduleRef.init()
     storage = moduleRef.get(StorageService)
@@ -73,8 +73,8 @@ describe('Storage E2E — missing bucket', () => {
           key: 'a.txt',
           body: Readable.from([Buffer.from('x')]),
           contentType: 'text/plain',
-          bucket: MISSING,
-        }),
+          bucket: MISSING
+        })
     ],
     [
       'upload',
@@ -83,23 +83,23 @@ describe('Storage E2E — missing bucket', () => {
           key: 'a.txt',
           body: Buffer.from('x'),
           contentType: 'text/plain',
-          bucket: MISSING,
-        }),
-    ],
+          bucket: MISSING
+        })
+    ]
   ])('%s reports STORAGE_BUCKET_NOT_FOUND', async (_name, call) => {
     expect(await codeOf(call())).toBe('STORAGE_BUCKET_NOT_FOUND')
   })
 
   it('head() and exists() still read a missing bucket as an absent object', async () => {
     expect(await codeOf(storage.head('a.txt', { bucket: MISSING }))).toBe(
-      'STORAGE_OBJECT_NOT_FOUND',
+      'STORAGE_OBJECT_NOT_FOUND'
     )
     await expect(storage.exists('a.txt', { bucket: MISSING })).resolves.toBe(false)
   })
 
   it('a missing key in an existing bucket is still an absent object, and delete() stays idempotent', async () => {
     expect(await codeOf(storage.download({ key: 'never-uploaded.txt' }))).toBe(
-      'STORAGE_OBJECT_NOT_FOUND',
+      'STORAGE_OBJECT_NOT_FOUND'
     )
     await expect(storage.delete('never-uploaded.txt')).resolves.toBeUndefined()
   })

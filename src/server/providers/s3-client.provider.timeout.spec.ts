@@ -54,9 +54,9 @@ describe('requestTimeoutMs', () => {
           responseChecksumValidation: 'WHEN_REQUIRED',
           // One attempt, so the elapsed time is one timeout rather than three plus backoff.
           maxAttempts: 1,
-          requestTimeoutMs,
-        }),
-      ],
+          requestTimeoutMs
+        })
+      ]
     }).compile()
     await moduleRef.init()
     return moduleRef.get(StorageService)

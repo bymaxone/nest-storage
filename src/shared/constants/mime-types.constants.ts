@@ -11,13 +11,13 @@ export const DEFAULT_IMAGE_MIME_WHITELIST: readonly string[] = [
   'image/webp',
   'image/gif',
   'image/svg+xml',
-  'image/avif',
+  'image/avif'
 ] as const
 
 export const DEFAULT_VIDEO_MIME_WHITELIST: readonly string[] = [
   'video/mp4',
   'video/webm',
-  'video/quicktime',
+  'video/quicktime'
 ] as const
 
 export const DEFAULT_DOC_MIME_WHITELIST: readonly string[] = [
@@ -26,5 +26,5 @@ export const DEFAULT_DOC_MIME_WHITELIST: readonly string[] = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'text/csv',
-  'text/plain',
+  'text/plain'
 ] as const

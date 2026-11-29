@@ -15,12 +15,12 @@ export type { StorageErrorCode } from './constants/error-codes.constants'
 export {
   DEFAULT_IMAGE_MIME_WHITELIST,
   DEFAULT_VIDEO_MIME_WHITELIST,
-  DEFAULT_DOC_MIME_WHITELIST,
+  DEFAULT_DOC_MIME_WHITELIST
 } from './constants/mime-types.constants'
 export {
   DEFAULT_SIGNED_URL_TTL_SECONDS,
   MAX_SIGNED_URL_TTL_SECONDS,
   DEFAULT_MULTIPART_THRESHOLD_BYTES,
   DEFAULT_MULTIPART_PART_SIZE_BYTES,
-  DEFAULT_MULTIPART_QUEUE_SIZE,
+  DEFAULT_MULTIPART_QUEUE_SIZE
 } from './constants/default-ttls.constants'

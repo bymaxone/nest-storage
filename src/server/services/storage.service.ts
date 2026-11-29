@@ -14,7 +14,7 @@ import {
   HeadObjectCommand,
   ListObjectsV2Command,
   type PutObjectCommandInput,
-  type GetObjectCommandOutput,
+  type GetObjectCommandOutput
 } from '@aws-sdk/client-s3'
 import { Upload } from '@aws-sdk/lib-storage'
 import { BYMAX_STORAGE_IDEMPOTENCY_CACHE, BYMAX_STORAGE_OPTIONS } from '../bymax-storage.constants'
@@ -22,14 +22,14 @@ import type { ResolvedBymaxStorageOptions } from '../config/resolved-options'
 import type { UploadOptions } from '../interfaces/upload-options.interface'
 import type {
   DownloadBufferOptions,
-  DownloadOptions,
+  DownloadOptions
 } from '../interfaces/download-options.interface'
 import type { ListOptions, ListResult } from '../interfaces/list-options.interface'
 import type { CopyOptions } from '../interfaces/copy-options.interface'
 import type {
   DeleteManyOptions,
   DeleteManyResult,
-  FailedDeletion,
+  FailedDeletion
 } from '../interfaces/delete-many-options.interface'
 import type { ObjectMetadata, UploadResult } from '../../shared/types/storage-types'
 import { S3ClientProvider } from '../providers/s3-client.provider'
@@ -58,7 +58,7 @@ import {
   readDownloadBuffer,
   readList,
   UPLOAD_KEYS,
-  type BucketScopedOptions,
+  type BucketScopedOptions
 } from '../utils/request-fields'
 import { guardIdleBody } from '../utils/idle-timeout'
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
@@ -71,7 +71,7 @@ import {
   assertScannedSize,
   boundStreamSize,
   bufferStreamForScan,
-  withBytesBody,
+  withBytesBody
 } from '../utils/upload-body'
 import { guardDownloadBody } from '../utils/download-body'
 import { escapeForLog } from '../utils/log-value'
@@ -81,7 +81,7 @@ import {
   CLEANUP_DEADLINE_MS,
   failureOrAbort,
   sendOptions,
-  throwIfAborted,
+  throwIfAborted
 } from '../utils/abort-support'
 import { buildPublicUrl } from '../utils/public-url'
 import {
@@ -90,7 +90,7 @@ import {
   validationInput,
   forwardProgress,
   trackLoaded,
-  normalizeScanBody,
+  normalizeScanBody
 } from '../utils/upload-support'
 import { assertMaxBytes, readDownloadBody } from '../utils/download-buffer'
 import { downloadedStream, releaseAnswer } from '../utils/release-answer'
@@ -123,7 +123,7 @@ export class StorageService {
     @Inject(BYMAX_STORAGE_IDEMPOTENCY_CACHE) private readonly idempotencyCache: IdempotencyCache,
     @Inject(ValidationService) private readonly validation: ValidationService,
     @Inject(FileScannerService) private readonly scanner: FileScannerService,
-    @Optional() @Inject(StorageObserver) protected readonly observer?: StorageObserver,
+    @Optional() @Inject(StorageObserver) protected readonly observer?: StorageObserver
   ) {}
 
   /**
@@ -146,7 +146,7 @@ export class StorageService {
   @Observed<UploadResult>('upload', {
     span: 'storage.upload',
     describe: (result) => ({ 'bymax.storage.multipart': result.multipart ? 'true' : 'false' }),
-    bytes: uploadedBytesOf,
+    bytes: uploadedBytesOf
   })
   async upload(request: UploadOptions): Promise<UploadResult> {
     assertCleanRoot()
@@ -167,12 +167,12 @@ export class StorageService {
     options: UploadOptions,
     finalKey: string,
     bucket: string,
-    context: Record<string, unknown>,
+    context: Record<string, unknown>
   ): Promise<UploadResult> {
     const strategy = pickUploadStrategy(
       options.body,
       options.size,
-      this.options.multipart.thresholdBytes,
+      this.options.multipart.thresholdBytes
     )
     return strategy === 'multipart'
       ? this.uploadMultipart(options, finalKey, bucket, context)
@@ -211,7 +211,7 @@ export class StorageService {
     }
 
     const validatedOptions = await verdictOf(
-      this.validateAndScan(options, finalKey, bucket, context),
+      this.validateAndScan(options, finalKey, bucket, context)
     )
     throwIfAborted(options.abortSignal, context)
     const result = await verdictOf(this.send(validatedOptions, finalKey, bucket, context))
@@ -233,7 +233,7 @@ export class StorageService {
     options: UploadOptions,
     finalKey: string,
     bucket: string,
-    context: Record<string, unknown>,
+    context: Record<string, unknown>
   ): Promise<UploadOptions> {
     const signal = options.abortSignal
     // Validation pipeline: MIME → size → custom validators.
@@ -242,7 +242,7 @@ export class StorageService {
     const scanned = await abortable(
       this.bufferForPreUploadScan(validated.body, options.size, context),
       signal,
-      context,
+      context
     )
     assertScannedSize(scanned, options.size, context)
     const body = boundStreamSize(scanned, options.size, this.options)
@@ -263,7 +263,7 @@ export class StorageService {
   private async bufferForPreUploadScan(
     body: UploadBody,
     declaredSize: number | undefined,
-    context: Record<string, unknown>,
+    context: Record<string, unknown>
   ): Promise<UploadBody> {
     if (!this.scanner.isEnabled() || this.scanner.getMode() !== 'pre-upload') {
       return settles(body)
@@ -281,7 +281,7 @@ export class StorageService {
     body: UploadBody,
     finalKey: string,
     bucket: string,
-    options: UploadOptions,
+    options: UploadOptions
   ): Promise<void> {
     if (!this.scanner.isEnabled() || this.scanner.getMode() !== 'pre-upload') {
       return
@@ -294,10 +294,10 @@ export class StorageService {
           key: finalKey,
           bucket,
           contentType: options.contentType,
-          ...(options.size !== undefined ? { size: options.size } : {}),
+          ...(options.size !== undefined ? { size: options.size } : {})
         },
-        callerFields({ key: options.key, bucket: options.bucket }),
-      ),
+        callerFields({ key: options.key, bucket: options.bucket })
+      )
     )
   }
 
@@ -306,7 +306,7 @@ export class StorageService {
     if (!options.idempotencyKey) return
     this.idempotencyCache.set(
       this.idempotencyCache.computeKey(options.idempotencyKey, finalKey),
-      result,
+      result
     )
   }
 
@@ -317,7 +317,7 @@ export class StorageService {
   private async runPostUploadScan(
     finalKey: string,
     bucket: string,
-    options: UploadOptions,
+    options: UploadOptions
   ): Promise<void> {
     if (!this.scanner.isEnabled() || this.scanner.getMode() !== 'post-upload') {
       return
@@ -330,10 +330,10 @@ export class StorageService {
             key: finalKey,
             bucket,
             contentType: options.contentType,
-            ...(options.size !== undefined ? { size: options.size } : {}),
+            ...(options.size !== undefined ? { size: options.size } : {})
           },
-          callerFields({ key: options.key, bucket: options.bucket }),
-        ),
+          callerFields({ key: options.key, bucket: options.bucket })
+        )
       )
     } catch (scanErr) {
       // `delete()` takes the caller's key and prefixes it, so it is given the relative key.
@@ -341,7 +341,7 @@ export class StorageService {
       try {
         // Its own deadline, never the caller's signal: that one may be what ended the upload.
         await verdictOf(
-          this.delete(key, { bucket, abortSignal: AbortSignal.timeout(CLEANUP_DEADLINE_MS) }),
+          this.delete(key, { bucket, abortSignal: AbortSignal.timeout(CLEANUP_DEADLINE_MS) })
         )
       } catch (deleteErr) {
         // The key as the provider holds it is for the operator who removes the object: it goes to the log, in a
@@ -350,7 +350,7 @@ export class StorageService {
           event: STORAGE_LOG_EVENTS.scanCleanupFailed,
           message: 'The rejected object is still stored',
           storedKey: escapeForLog(finalKey),
-          cleanupFailure: describeCleanupFailure(deleteErr),
+          cleanupFailure: describeCleanupFailure(deleteErr)
         })
         throw withCleanupFailure(scanErr, { key }, deleteErr)
       }
@@ -381,8 +381,8 @@ export class StorageService {
           .getClient()
           .send(
             new HeadObjectCommand({ Bucket: bucket, Key: finalKey }),
-            sendOptions(options.abortSignal),
-          ),
+            sendOptions(options.abortSignal)
+          )
       )
       return toObjectMetadata(response, this.keyResolver.stripPrefix(finalKey), bucket)
     } catch (err) {
@@ -420,7 +420,7 @@ export class StorageService {
       emit(this.logger, 'warn', {
         event: STORAGE_LOG_EVENTS.existsFailed,
         message: 'exists() — treating a non-404 error as "false"',
-        err: failureError(err),
+        err: failureError(err)
       })
       return false
     }
@@ -453,7 +453,7 @@ export class StorageService {
    */
   @Observed('download', { answerStream: downloadedStream })
   async download(
-    request: DownloadOptions,
+    request: DownloadOptions
   ): Promise<{ stream: NodeJS.ReadableStream; metadata: ObjectMetadata }> {
     assertCleanRoot()
     const options = readDownload(request)
@@ -461,7 +461,7 @@ export class StorageService {
     assertHeaderValues({
       range: options.range,
       ifNoneMatch: options.ifNoneMatch,
-      ifMatch: options.ifMatch,
+      ifMatch: options.ifMatch
     })
     const finalKey = this.keyResolver.normalize(options.key)
     const bucket = this.resolveBucket(options.bucket)
@@ -483,11 +483,11 @@ export class StorageService {
         response.Body as unknown as NodeJS.ReadableStream,
         this.options.bodyIdleTimeoutMs,
         context,
-        options.abortSignal,
+        options.abortSignal
       )
       return {
         stream,
-        metadata: toObjectMetadata(response, this.keyResolver.stripPrefix(finalKey), bucket),
+        metadata: toObjectMetadata(response, this.keyResolver.stripPrefix(finalKey), bucket)
       }
     } catch (err) {
       releaseAnswer(sent, (response) => response.Body)
@@ -508,7 +508,7 @@ export class StorageService {
    *   bytes; `STORAGE_VALIDATION_FAILED` for a `maxBytes` that is not an integer of at least 1.
    */
   async downloadBuffer(
-    request: DownloadBufferOptions,
+    request: DownloadBufferOptions
   ): Promise<{ buffer: Buffer; metadata: ObjectMetadata }> {
     assertCleanRoot()
     const options = readDownloadBuffer(request)
@@ -520,7 +520,7 @@ export class StorageService {
       stream = answer.stream
       const caller = callerFields({ key: options.key, bucket: options.bucket })
       const buffer = await verdictOf(
-        readDownloadBody(stream, answer.metadata, options.maxBytes, options.abortSignal, caller),
+        readDownloadBody(stream, answer.metadata, options.maxBytes, options.abortSignal, caller)
       )
       return { buffer, metadata: answer.metadata }
     } catch (err) {
@@ -552,8 +552,8 @@ export class StorageService {
           .getClient()
           .send(
             new DeleteObjectCommand({ Bucket: bucket, Key: finalKey }),
-            sendOptions(options.abortSignal),
-          ),
+            sendOptions(options.abortSignal)
+          )
       )
     } catch (err) {
       const mapped = failureOrAbort(options.abortSignal, context, mapAwsError(err, context))
@@ -562,7 +562,7 @@ export class StorageService {
       }
       emit(this.logger, 'warn', {
         event: STORAGE_LOG_EVENTS.deleteNotFound,
-        message: 'delete() — key not found (idempotent no-op)',
+        message: 'delete() — key not found (idempotent no-op)'
       })
     }
     // The object is gone, so an upload cached as having created it no longer holds.
@@ -592,7 +592,7 @@ export class StorageService {
       await verdictOf(
         this.s3Provider
           .getClient()
-          .send(new HeadBucketCommand({ Bucket: bucket }), sendOptions(options.abortSignal)),
+          .send(new HeadBucketCommand({ Bucket: bucket }), sendOptions(options.abortSignal))
       )
     } catch (err) {
       throw failureOrAbort(options.abortSignal, context, mapBucketCheckError(err, context))
@@ -626,11 +626,11 @@ export class StorageService {
     options: UploadOptions,
     finalKey: string,
     bucket: string,
-    caller: Record<string, unknown>,
+    caller: Record<string, unknown>
   ): Promise<UploadResult> {
     const params: PutObjectCommandInput = {
       ...putObjectHeaders(options, this.options, finalKey, bucket),
-      Body: guardIdleBody(options.body, this.options.uploadIdleTimeoutMs),
+      Body: guardIdleBody(options.body, this.options.uploadIdleTimeoutMs)
     }
     const signal = options.abortSignal
     const client = this.s3Provider.getClient()
@@ -640,7 +640,7 @@ export class StorageService {
       params,
       queueSize: this.options.multipart.queueSize,
       partSize: this.options.multipart.partSizeBytes,
-      leavePartsOnError: true,
+      leavePartsOnError: true
     })
     const sent = trackLoaded(uploader)
     forwardProgress(uploader, options.onProgress)
@@ -659,9 +659,9 @@ export class StorageService {
           versionId: response.VersionId,
           size: options.size,
           contentType: options.contentType,
-          multipart: true,
+          multipart: true
         }),
-        sent(),
+        sent()
       )
     } catch (err) {
       const target = { finalKey, bucket, caller }
@@ -702,10 +702,10 @@ export class StorageService {
             Prefix: prefix,
             MaxKeys: maxKeys,
             ContinuationToken: options.continuationToken,
-            Delimiter: options.delimiter,
+            Delimiter: options.delimiter
           }),
-          sendOptions(options.abortSignal),
-        ),
+          sendOptions(options.abortSignal)
+        )
       )
       return toListResult(response, (key) => this.keyResolver.stripPrefix(key))
     } catch (err) {
@@ -745,15 +745,15 @@ export class StorageService {
             CacheControl: options.cacheControl ?? this.options.defaultCacheControl,
             // Modern S3 refuses ACLs (Object Ownership) and R2 was not measured; see header-utils.
             ACL: acl,
-            MetadataDirective: 'COPY',
-          }),
-        ),
+            MetadataDirective: 'COPY'
+          })
+        )
       )
       return { etag: response.CopyObjectResult?.ETag ?? '' }
     } catch (err) {
       throw mapAwsError(
         err,
-        callDetails('copy', { sourceKey: options.sourceKey, destKey: options.destinationKey }),
+        callDetails('copy', { sourceKey: options.sourceKey, destKey: options.destinationKey })
       )
     }
   }
@@ -784,8 +784,8 @@ export class StorageService {
       const chunk = normalized.slice(i, i + DELETE_BATCH_LIMIT)
       const outcome = await verdictOf(
         deleteObjectsChunk(this.s3Provider.getClient(), bucket, chunk, (key) =>
-          this.keyResolver.stripPrefix(key),
-        ),
+          this.keyResolver.stripPrefix(key)
+        )
       )
       deleted.push(...outcome.deleted)
       failed.push(...outcome.failed)

@@ -47,7 +47,7 @@ describe('the Stryker ignore list and the inventory exempt list', () => {
   it('names every spec the Stryker run ignores in the exempt list', () => {
     const unlisted = SPECS.filter(
       (file) =>
-        ADDED.some((pattern) => new RegExp(pattern).test(`/${file}`)) && !EXEMPT.includes(file),
+        ADDED.some((pattern) => new RegExp(pattern).test(`/${file}`)) && !EXEMPT.includes(file)
     )
 
     expect(unlisted).toStrictEqual([])

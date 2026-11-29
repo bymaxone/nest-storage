@@ -19,7 +19,9 @@ const DEFAULT_CACHE_CONTROL = 'public, max-age=31536000, immutable'
 
 function makePassthroughValidation(): ValidationService {
   return {
-    validate: jest.fn().mockImplementation((input: { body: unknown }) => Promise.resolve({ body: input.body })),
+    validate: jest
+      .fn()
+      .mockImplementation((input: { body: unknown }) => Promise.resolve({ body: input.body }))
   } as unknown as ValidationService
 }
 
@@ -27,7 +29,7 @@ function makeDisabledScanner(): FileScannerService {
   return {
     isEnabled: jest.fn().mockReturnValue(false),
     getMode: jest.fn().mockReturnValue(null),
-    scan: jest.fn(),
+    scan: jest.fn()
   } as unknown as FileScannerService
 }
 
@@ -38,20 +40,23 @@ interface Harness {
   send: jest.Mock
 }
 
-function makeService(overrides: Partial<BymaxStorageModuleOptions> = {}, configured = true): Harness {
+function makeService(
+  overrides: Partial<BymaxStorageModuleOptions> = {},
+  configured = true
+): Harness {
   const resolved = applyDefaults({
     endpoint: 'https://s3.example.com',
     region: 'us-east-1',
     bucket: 'test-bucket',
     credentials: { accessKeyId: 'k', secretAccessKey: 's' },
     publicBaseUrl: 'https://cdn.example.com',
-    ...overrides,
+    ...overrides
   })
   const send = jest.fn()
   const client = { send } as unknown as S3Client
   const s3Provider = {
     isConfigured: (): boolean => configured,
-    getClient: (): S3Client => client,
+    getClient: (): S3Client => client
   } as unknown as S3ClientProvider
   const service = new StorageService(
     resolved,
@@ -59,7 +64,7 @@ function makeService(overrides: Partial<BymaxStorageModuleOptions> = {}, configu
     new KeyResolverService(resolved),
     new IdempotencyCache(100, 60_000, () => 0),
     makePassthroughValidation(),
-    makeDisabledScanner(),
+    makeDisabledScanner()
   )
   return { service, send }
 }
@@ -74,7 +79,7 @@ describe('StorageService.copy', () => {
     // assertConfigured guards the copy path.
     const { service } = makeService({}, false)
     await expect(service.copy({ sourceKey: 'a', destinationKey: 'b' })).rejects.toMatchObject({
-      code: 'STORAGE_NOT_CONFIGURED',
+      code: 'STORAGE_NOT_CONFIGURED'
     })
   })
 
@@ -111,7 +116,7 @@ describe('StorageService.copy', () => {
       sourceKey: 'src.txt',
       destinationKey: 'dst.txt',
       sourceBucket: 'from-bucket',
-      destinationBucket: 'to-bucket',
+      destinationBucket: 'to-bucket'
     })
     const input = firstInput(send)
     expect(input.Bucket).toBe('to-bucket')
@@ -122,7 +127,12 @@ describe('StorageService.copy', () => {
     // publicRead → ACL; an explicit cacheControl overrides the default.
     const { service, send } = makeService()
     send.mockResolvedValue({ CopyObjectResult: { ETag: '"y"' } })
-    await service.copy({ sourceKey: 'a', destinationKey: 'b', publicRead: true, cacheControl: 'no-store' })
+    await service.copy({
+      sourceKey: 'a',
+      destinationKey: 'b',
+      publicRead: true,
+      cacheControl: 'no-store'
+    })
     const input = firstInput(send)
     expect(input.ACL).toBe('public-read')
     expect(input.CacheControl).toBe('no-store')
@@ -133,9 +143,9 @@ describe('StorageService.copy', () => {
     const { service, send } = makeService()
 
     await expect(
-      service.copy({ sourceKey: 'a', destinationKey: 'b', publicRead: 'false' as never }),
+      service.copy({ sourceKey: 'a', destinationKey: 'b', publicRead: 'false' as never })
     ).rejects.toMatchObject({
-      response: { error: { code: 'STORAGE_VALIDATION_FAILED', details: { field: 'publicRead' } } },
+      response: { error: { code: 'STORAGE_VALIDATION_FAILED', details: { field: 'publicRead' } } }
     })
     expect(send).not.toHaveBeenCalled()
   })
@@ -154,9 +164,11 @@ describe('StorageService.copy', () => {
     send.mockRejectedValue(SERVER_ERROR)
     const err = await service.copy({ sourceKey: 'a', destinationKey: 'b' }).catch((e: unknown) => e)
     expect((err as StorageException).code).toBe('STORAGE_PROVIDER_ERROR')
-    const details = ((err as StorageException).getResponse() as {
-      error: { details: Record<string, unknown> }
-    }).error.details
+    const details = (
+      (err as StorageException).getResponse() as {
+        error: { details: Record<string, unknown> }
+      }
+    ).error.details
     expect(details.op).toBe('copy')
     expect(details.sourceKey).toBe('a')
     expect(details.destKey).toBe('b')

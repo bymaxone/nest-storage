@@ -30,7 +30,7 @@ function sources(dir: string): string[] {
  */
 const LOAD_TIME_CAPTURES = [
   /^const \w+(?:: \(\) => number)? = (?:Object\.\w+|Date\.now)\.bind\((?:Object|Date)\)/gm,
-  /Reflect\.get\(candidate, 'prototype'\)/g,
+  /Reflect\.get\(candidate, 'prototype'\)/g
 ]
 
 function withoutLoadTimeCaptures(path: string, source: string): string {
@@ -65,7 +65,7 @@ const DETECTED = new Set([
   'encodeURIComponent',
   'String',
   'Number',
-  'Boolean',
+  'Boolean'
 ])
 
 /** Calls the guard does not detect, each with the reason it cannot move a limit or a request. */
@@ -77,7 +77,7 @@ const EXEMPT: Record<string, string> = {
   'AbortSignal.timeout': 'a deadline timer; the request is aborted, never widened',
   'AbortSignal.any': 'combines abort signals; the request is aborted, never widened',
   setTimeout: 'a timer',
-  clearTimeout: 'a timer',
+  clearTimeout: 'a timer'
 }
 
 function listed(key: string): boolean {
@@ -127,7 +127,7 @@ const OUTSIDE_METHODS: Record<string, string> = {
   entries: 'the static `Object.entries` (detected), never a URLSearchParams',
   keys: 'called on a Map iterator source (in the baseline), never a URLSearchParams',
   slice: 'called on strings and arrays (in the baseline), never an ArrayBuffer',
-  byteLength: 'the static `Buffer.byteLength` (detected); no DataView or ArrayBuffer receiver',
+  byteLength: 'the static `Buffer.byteLength` (detected); no DataView or ArrayBuffer receiver'
 }
 
 function outsideMethodsCalled(): string[] {
@@ -137,7 +137,7 @@ function outsideMethodsCalled(): string[] {
     Date.prototype,
     URLSearchParams.prototype,
     DataView.prototype,
-    ArrayBuffer.prototype,
+    ArrayBuffer.prototype
   ]
   const owned = new Set(outside.flatMap((prototype) => Object.getOwnPropertyNames(prototype)))
   const called = new Set([...text.matchAll(/\.(\w+)\(/g)].map((m) => m[1] ?? ''))
@@ -155,7 +155,7 @@ describe('library built-in calls', () => {
     expect(
       Object.keys(OUTSIDE_METHODS)
         .filter((name) => !called.has(name))
-        .sort(),
+        .sort()
     ).toEqual([])
   })
 
@@ -195,7 +195,7 @@ describe('library built-in calls', () => {
             .replace(/^\s*\/\/.*$/gm, '')
           const hits = [...source.matchAll(/\bnew Promise\b/g)].length
           return hits > 0 ? [path.slice(srcRoot.length + 1)] : []
-        }),
+        })
     )
 
     expect(found.filter((file) => !(file in EXEMPT_SITES))).toEqual([])
@@ -212,7 +212,7 @@ describe('library built-in calls', () => {
       'utils/abort-support.ts',
       'utils/idle-timeout.ts',
       'utils/multipart-abort.ts',
-      'utils/multipart-failure.ts',
+      'utils/multipart-failure.ts'
     ]
     const calls = verdictFiles.flatMap((file) => {
       const source = readFileSync(join(root, file), 'utf8')
@@ -229,7 +229,7 @@ describe('library built-in calls', () => {
     const files = [
       'services/file-scanner.service.ts',
       'services/validation.service.ts',
-      'utils/abort-support.ts',
+      'utils/abort-support.ts'
     ]
     const bare = files.flatMap((file) => {
       const source = readFileSync(join(root, file), 'utf8')
@@ -256,10 +256,10 @@ describe('library built-in calls', () => {
             .replace(/^\s*\/\/.*$/gm, '')
           return [
             ...source.matchAll(
-              /\bawait\s+(?!(?:verdictOf|stepOf|settleOrCut|abortable|allOf|pinnedWork)\b)[^\n]{0,40}/g,
-            ),
+              /\bawait\s+(?!(?:verdictOf|stepOf|settleOrCut|abortable|allOf|pinnedWork)\b)[^\n]{0,40}/g
+            )
           ].map((m) => `${path.slice(srcRoot.length + 1)}: ${m[0]}`)
-        }),
+        })
     )
     expect(bare).toEqual([])
   })

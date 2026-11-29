@@ -16,8 +16,8 @@ const config: Config = {
   testPathIgnorePatterns: [
     ...(base.testPathIgnorePatterns ?? ['/node_modules/']),
     '/check-api-surface\\.spec\\.ts$',
-    '/[\\w-]+\\.source\\.spec\\.ts$',
-  ],
+    '/[\\w-]+\\.source\\.spec\\.ts$'
+  ]
 }
 
 export default config

@@ -19,7 +19,7 @@ const BASE: BymaxStorageModuleOptions = {
   endpoint: 'https://s3.example.com',
   region: 'us-east-1',
   bucket: 'b',
-  credentials: CREDENTIALS,
+  credentials: CREDENTIALS
 }
 
 /** Everything an operator or a log could read from a thrown error: its message and its response body. */
@@ -41,28 +41,31 @@ describe('credentials in a URL option', () => {
         bucket: 'b',
         accessKeyId: 'k',
         secretAccessKey: 's',
-        customDomain: `https://${KEY}:${SECRET}@media.example.com`,
-      }),
-    ],
+        customDomain: `https://${KEY}:${SECRET}@media.example.com`
+      })
+    ]
   ]
 
-  it.each(carrying)('forRoot refuses a configuration whose %s carries credentials, naming it and repeating neither', (name, options) => {
-    let thrown: unknown
-    try {
-      BymaxStorageModule.forRoot(options)
-    } catch (error) {
-      thrown = error
-    }
+  it.each(carrying)(
+    'forRoot refuses a configuration whose %s carries credentials, naming it and repeating neither',
+    (name, options) => {
+      let thrown: unknown
+      try {
+        BymaxStorageModule.forRoot(options)
+      } catch (error) {
+        thrown = error
+      }
 
-    expect(thrown).toMatchObject({ code: 'STORAGE_INVALID_CONFIG' })
-    expect(readable(thrown)).toContain(name)
-    expect(readable(thrown)).not.toContain(KEY)
-    expect(readable(thrown)).not.toContain(SECRET)
-  })
+      expect(thrown).toMatchObject({ code: 'STORAGE_INVALID_CONFIG' })
+      expect(readable(thrown)).toContain(name)
+      expect(readable(thrown)).not.toContain(KEY)
+      expect(readable(thrown)).not.toContain(SECRET)
+    }
+  )
 
   it.each(carrying)('forRootAsync refuses it too: %s', async (name, options) => {
     const compiled = Test.createTestingModule({
-      imports: [BymaxStorageModule.forRootAsync({ useFactory: () => options })],
+      imports: [BymaxStorageModule.forRootAsync({ useFactory: () => options })]
     }).compile()
 
     const error: unknown = await compiled.catch((err: unknown) => err)
@@ -75,11 +78,23 @@ describe('credentials in a URL option', () => {
 
   it.each([
     ['the endpoint-derived default', BASE, 'https://s3.example.com/b/k.txt'],
-    ['publicBaseUrl', { ...BASE, publicBaseUrl: 'https://media.example.com/files' }, 'https://media.example.com/files/b/k.txt'],
-    ['cdnBaseUrl taking precedence', { ...BASE, publicBaseUrl: 'https://media.example.com', cdnBaseUrl: 'https://cdn.example.com' }, 'https://cdn.example.com/b/k.txt'],
+    [
+      'publicBaseUrl',
+      { ...BASE, publicBaseUrl: 'https://media.example.com/files' },
+      'https://media.example.com/files/b/k.txt'
+    ],
+    [
+      'cdnBaseUrl taking precedence',
+      {
+        ...BASE,
+        publicBaseUrl: 'https://media.example.com',
+        cdnBaseUrl: 'https://cdn.example.com'
+      },
+      'https://cdn.example.com/b/k.txt'
+    ]
   ])('a URL built from %s has no userinfo', async (_name, options, expected) => {
     const moduleRef = await Test.createTestingModule({
-      imports: [BymaxStorageModule.forRoot(options)],
+      imports: [BymaxStorageModule.forRoot(options)]
     }).compile()
     const url = moduleRef.get(StorageService).getPublicUrl('k.txt')
     await moduleRef.close()

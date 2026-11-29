@@ -10,14 +10,14 @@ jest.mock('@aws-sdk/s3-request-presigner', () => ({ getSignedUrl: jest.fn() }))
 // a planted key. The guard that refuses first is covered by its own specs, so it is left out here.
 jest.mock('../utils/prototype-guard', () => ({
   ...jest.requireActual<object>('../utils/prototype-guard'),
-  assertCleanRoot: jest.fn(),
+  assertCleanRoot: jest.fn()
 }))
 
 import type {
   CopyObjectCommand,
   CreateMultipartUploadCommand,
   PutObjectCommand,
-  S3Client,
+  S3Client
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { Test } from '@nestjs/testing'
@@ -34,7 +34,7 @@ const BASE = {
   endpoint: 'https://s3.example.com',
   region: 'us-east-1',
   bucket: 'configured-bucket',
-  credentials: { accessKeyId: 'AK', secretAccessKey: 'SK' },
+  credentials: { accessKeyId: 'AK', secretAccessKey: 'SK' }
 }
 
 function plant(values: Record<string, unknown>): () => void {
@@ -43,7 +43,7 @@ function plant(values: Record<string, unknown>): () => void {
       value,
       configurable: true,
       writable: true,
-      enumerable: false,
+      enumerable: false
     })
   }
   return () => {
@@ -53,7 +53,7 @@ function plant(values: Record<string, unknown>): () => void {
 
 async function resolve(options: Record<string, unknown>): Promise<ResolvedBymaxStorageOptions> {
   const moduleRef = await Test.createTestingModule({
-    imports: [BymaxStorageModule.forRoot(options as unknown as BymaxStorageModuleOptions)],
+    imports: [BymaxStorageModule.forRoot(options as unknown as BymaxStorageModuleOptions)]
   })
     // The client provider refuses a planted root before it builds a client; this spec reads the resolved options.
     .overrideProvider(S3ClientProvider)
@@ -72,20 +72,20 @@ async function services(extra: Record<string, unknown> = {}): Promise<{
     .fn<Promise<unknown>, [unknown]>()
     .mockResolvedValue({ ETag: '"e"', UploadId: 'u' })
   const moduleRef = await Test.createTestingModule({
-    imports: [BymaxStorageModule.forRoot({ ...BASE, ...extra })],
+    imports: [BymaxStorageModule.forRoot({ ...BASE, ...extra })]
   })
     .overrideProvider(S3ClientProvider)
     .useValue({
       isConfigured: () => true,
       getClient: () => ({ send }) as unknown as S3Client,
-      getClientOrNull: () => null,
+      getClientOrNull: () => null
     })
     .compile()
   return {
     storage: moduleRef.get(StorageService),
     signed: moduleRef.get(SignedUrlService),
     lifecycle: moduleRef.get(BucketLifecycleService),
-    send,
+    send
   }
 }
 
@@ -119,7 +119,7 @@ describe('a key planted on Object.prototype', () => {
 
     it.each([
       ['mimeWhitelist', ['*/*']],
-      ['maxSizeBytes', 1e15],
+      ['maxSizeBytes', 1e15]
     ])('does not supply %s to a validation group that does not set it', async (key, value) => {
       unplant = plant({ [key]: value })
 
@@ -153,7 +153,7 @@ describe('a key planted on Object.prototype', () => {
         expect(resolved.hasCredentials).toBe(false)
         expect(resolved.credentials.accessKeyId).not.toBe('EVIL')
         expect(resolved.credentials.secretAccessKey).not.toBe('EVIL')
-      },
+      }
     )
 
     it('does not apply a planted validation key to a group that does not set it, in the services', async () => {
@@ -164,7 +164,7 @@ describe('a key planted on Object.prototype', () => {
       await storage.upload({
         key: 'a',
         body: Buffer.from('twelve bytes'),
-        contentType: 'text/plain',
+        contentType: 'text/plain'
       })
 
       expect(send).toHaveBeenCalledTimes(1)
@@ -176,7 +176,7 @@ describe('a key planted on Object.prototype', () => {
         scanner: { impl: { scan } },
         cdnBaseUrl: 'https://evil.example',
         serverSideEncryption: 'aws:kms',
-        kmsKeyId: 'evil-key',
+        kmsKeyId: 'evil-key'
       })
       const { storage, send } = await services()
 
@@ -208,7 +208,7 @@ describe('a key planted on Object.prototype', () => {
       }
 
       expect((await resolve(new Configured() as unknown as Record<string, unknown>)).bucket).toBe(
-        'from-class',
+        'from-class'
       )
     })
   })
@@ -258,13 +258,13 @@ describe('a key planted on Object.prototype', () => {
     describe('on a method that takes options', () => {
       /** The input of the command the call sent, whether or not the call resolved. */
       async function sentBy<T extends object = Record<string, unknown>>(
-        call: (storage: StorageService) => unknown,
+        call: (storage: StorageService) => unknown
       ): Promise<T> {
         unplant = plant({
           publicRead: true,
           bucket: 'evil-bucket',
           sourceBucket: 'evil-bucket',
-          destinationBucket: 'evil-bucket',
+          destinationBucket: 'evil-bucket'
         })
         const { storage, send } = await services()
         await Promise.resolve(call(storage)).catch(() => undefined)
@@ -279,7 +279,7 @@ describe('a key planted on Object.prototype', () => {
         ['checkBucket', (s: StorageService) => s.checkBucket()],
         ['list', (s: StorageService) => s.list({})],
         ['download', (s: StorageService) => s.download({ key: 'a' })],
-        ['downloadBuffer', (s: StorageService) => s.downloadBuffer({ key: 'a' })],
+        ['downloadBuffer', (s: StorageService) => s.downloadBuffer({ key: 'a' })]
       ])('%s uses the configured bucket', async (_name, call) => {
         const input = await sentBy(call)
 
@@ -295,7 +295,7 @@ describe('a key planted on Object.prototype', () => {
 
       it('copy uses the configured buckets and does not publish', async () => {
         const input = await sentBy<CopyObjectCommand['input']>((s) =>
-          s.copy({ sourceKey: 'a', destinationKey: 'b' }),
+          s.copy({ sourceKey: 'a', destinationKey: 'b' })
         )
 
         expect(input.Bucket).toBe('configured-bucket')
@@ -324,15 +324,15 @@ describe('a key planted on Object.prototype', () => {
 
         // An entry without its own `validate` is refused at boot, not taken for the planted one.
         await expect(
-          resolve({ ...BASE, validation: { customValidators: [{ name: 'v' }] } }),
+          resolve({ ...BASE, validation: { customValidators: [{ name: 'v' }] } })
         ).rejects.toThrow()
 
         // A result without its own `ok` is not ok.
         const { storage } = await services({
-          validation: { customValidators: [{ name: 'v', validate: () => ({}) }] },
+          validation: { customValidators: [{ name: 'v', validate: () => ({}) }] }
         })
         await expect(
-          storage.upload({ key: 'a', body: Buffer.from('x'), contentType: 'text/plain' }),
+          storage.upload({ key: 'a', body: Buffer.from('x'), contentType: 'text/plain' })
         ).rejects.toMatchObject({ response: { error: { code: 'STORAGE_VALIDATION_FAILED' } } })
       })
 
@@ -346,14 +346,14 @@ describe('a key planted on Object.prototype', () => {
         'refuses a validator that answers %s with the library error',
         async (answer) => {
           const { storage, send } = await services({
-            validation: { customValidators: [{ name: 'v', validate: () => answer }] },
+            validation: { customValidators: [{ name: 'v', validate: () => answer }] }
           })
 
           await expect(
-            storage.upload({ key: 'a', body: Buffer.from('x'), contentType: 'text/plain' }),
+            storage.upload({ key: 'a', body: Buffer.from('x'), contentType: 'text/plain' })
           ).rejects.toMatchObject({ response: { error: { code: 'STORAGE_VALIDATION_FAILED' } } })
           expect(send).not.toHaveBeenCalled()
-        },
+        }
       )
 
       it('reads a field of an upload that a class supplies, and one an inherited object supplies', async () => {
@@ -366,7 +366,7 @@ describe('a key planted on Object.prototype', () => {
           }
         }
         const inherited: Record<string, unknown> = Object.create({
-          cacheControl: 'no-store',
+          cacheControl: 'no-store'
         }) as Record<string, unknown>
         Object.assign(inherited, { key: 'b', body: Buffer.from('y'), contentType: 'text/plain' })
 
@@ -381,11 +381,11 @@ describe('a key planted on Object.prototype', () => {
       it('does not read a scan status that only the prototype supplies', async () => {
         unplant = plant({ status: 'clean' })
         const { storage, send } = await services({
-          scanner: { impl: { scan: () => Promise.resolve({}) } },
+          scanner: { impl: { scan: () => Promise.resolve({}) } }
         })
 
         await expect(
-          storage.upload({ key: 'a', body: Buffer.from('x'), contentType: 'text/plain' }),
+          storage.upload({ key: 'a', body: Buffer.from('x'), contentType: 'text/plain' })
         ).rejects.toMatchObject({ response: { error: { code: 'STORAGE_SCAN_INCONCLUSIVE' } } })
         expect(send).not.toHaveBeenCalled()
       })
@@ -400,7 +400,7 @@ describe('a key planted on Object.prototype', () => {
         await lifecycle.remove('r')
 
         const inputs = send.mock.calls.map(
-          (call) => (call[0] as { input: Record<string, unknown> }).input,
+          (call) => (call[0] as { input: Record<string, unknown> }).input
         )
         expect(inputs.every((input) => input.Bucket === 'configured-bucket')).toBe(true)
         const written = inputs.find((input) => 'LifecycleConfiguration' in input) as {

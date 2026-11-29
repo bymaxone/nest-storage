@@ -114,7 +114,7 @@ describe('mimeMatches', () => {
       ['image/png,text/html', ['image/*']],
       ['text/html, image/png', ['image/png', 'text/html']],
       ['image/png,text/html', ['*/*']],
-      ['image/png; a="x,y"', ['image/png']],
+      ['image/png; a="x,y"', ['image/png']]
     ])('never matches %j', (mime, whitelist) => {
       expect(mimeMatches(mime, whitelist)).toBe(false)
     })
@@ -134,7 +134,7 @@ describe('mimeMatches', () => {
     // An array or object is coerced by a regex test, so `['image/png']` would read as 'image/png'.
     expect(mimeMatches(['image/png'] as unknown as string, ['image/png'])).toBe(false)
     expect(mimeMatches({ toString: () => 'image/png' } as unknown as string, ['image/*'])).toBe(
-      false,
+      false
     )
   })
 
@@ -152,7 +152,7 @@ describe('mimeMatches', () => {
       'image/png\t,\ttext/html',
       'image/\npng',
       'image/png\n',
-      'image\t/png',
+      'image\t/png'
     ])('never matches %j', (mime) => {
       expect(mimeMatches(mime, ['*/*'])).toBe(false)
     })
@@ -169,14 +169,14 @@ describe('mimeMatches', () => {
       ['a Latin-1 character', 'text/plain; charset=caf\u00E9'],
       ['a character beyond Latin-1', 'text/plain; name=\u65E5\u672C'],
       ['a no-break space', 'text/plain;\u00A0charset=utf-8'],
-      ['a line separator', 'text/plain; a=\u2028b'],
+      ['a line separator', 'text/plain; a=\u2028b']
     ])('never matches %s', (_label, mime) => {
       expect(mimeMatches(mime, ['text/plain'])).toBe(false)
     })
 
     it('still matches the whole printable ASCII range, a space and a tab, minus the comma', () => {
       expect(
-        mimeMatches('text/plain; a=!"#$%&\'()*+-./:;<=>?@[\\]^_`{|}~ \t', ['text/plain']),
+        mimeMatches('text/plain; a=!"#$%&\'()*+-./:;<=>?@[\\]^_`{|}~ \t', ['text/plain'])
       ).toBe(true)
     })
   })
@@ -191,7 +191,7 @@ describe('mimeMatches', () => {
       ['image/png ;', ['image/png']],
       ['text/plain; charset="utf-8"', ['text/plain']],
       ['text/plain;\tcharset=utf-8', ['text/plain']],
-      ['\timage/png\t', ['image/png']],
+      ['\timage/png\t', ['image/png']]
     ])('still matches %j', (mime, whitelist) => {
       expect(mimeMatches(mime, whitelist)).toBe(true)
     })

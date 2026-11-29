@@ -12,7 +12,7 @@ import {
   HeadObjectCommand,
   ListMultipartUploadsCommand,
   AbortMultipartUploadCommand,
-  S3Client,
+  S3Client
 } from '@aws-sdk/client-s3'
 import {
   BYMAX_STORAGE_S3_CLIENT,
@@ -20,7 +20,7 @@ import {
   providerRecipes,
   StorageException,
   StorageService,
-  type BymaxStorageModuleOptions,
+  type BymaxStorageModuleOptions
 } from '@bymax-one/nest-storage'
 import { startMinio, type MinioHandle } from './fixtures/minio-container'
 import { createRestrictedUser, type RestrictedUser } from './fixtures/minio-restricted-user'
@@ -57,7 +57,7 @@ describe('Storage E2E — failure reports', () => {
       forcePathStyle: true,
       credentials: { accessKeyId: minio.accessKeyId, secretAccessKey: minio.secretAccessKey },
       requestChecksumCalculation: 'WHEN_REQUIRED',
-      responseChecksumValidation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED'
     })
   }, 120_000)
 
@@ -75,7 +75,7 @@ describe('Storage E2E — failure reports', () => {
   /** A module for `user` (the root user when omitted) with the library's own client returned. */
   async function storageFor(
     user: { accessKeyId: string; secretAccessKey: string } | undefined,
-    extra: Partial<BymaxStorageModuleOptions> = {},
+    extra: Partial<BymaxStorageModuleOptions> = {}
   ): Promise<{ storage: StorageService; client: S3Client }> {
     const who = user ?? { accessKeyId: minio.accessKeyId, secretAccessKey: minio.secretAccessKey }
     moduleRef = await Test.createTestingModule({
@@ -83,44 +83,44 @@ describe('Storage E2E — failure reports', () => {
         BymaxStorageModule.forRoot({
           ...providerRecipes.minio({ endpoint: minio.endpoint, bucket: minio.bucket, ...who }),
           maxAttempts: 1,
-          ...extra,
-        }),
-      ],
+          ...extra
+        })
+      ]
     }).compile()
     await moduleRef.init()
     return {
       storage: moduleRef.get(StorageService),
-      client: moduleRef.get<S3Client>(BYMAX_STORAGE_S3_CLIENT),
+      client: moduleRef.get<S3Client>(BYMAX_STORAGE_S3_CLIENT)
     }
   }
 
   const stored = (key: string): Promise<boolean> =>
     root.send(new HeadObjectCommand({ Bucket: minio.bucket, Key: key })).then(
       () => true,
-      () => false,
+      () => false
     )
 
   const openUploads = async (key: string): Promise<string[]> => {
     const listed = await root.send(
-      new ListMultipartUploadsCommand({ Bucket: minio.bucket, Prefix: key }),
+      new ListMultipartUploadsCommand({ Bucket: minio.bucket, Prefix: key })
     )
     return (listed.Uploads ?? []).map((u) => u.UploadId ?? '')
   }
 
   const postUploadScan = {
     mode: 'post-upload' as const,
-    impl: { scan: () => Promise.resolve(infected) },
+    impl: { scan: () => Promise.resolve(infected) }
   }
 
   it('reports the cause to the caller and the stored key to the log when the rejected object could not be deleted', async () => {
     const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
     const { storage } = await storageFor(noDelete, {
       keyPrefix: 'tenant',
-      scanner: postUploadScan,
+      scanner: postUploadScan
     })
 
     const error = await rejection(
-      storage.upload({ key: 'bad.bin', body: Buffer.from('x'), contentType: 'x/y' }),
+      storage.upload({ key: 'bad.bin', body: Buffer.from('x'), contentType: 'x/y' })
     )
 
     expect(error).toMatchObject({ code: 'STORAGE_SCAN_INFECTED' })
@@ -134,8 +134,8 @@ describe('Storage E2E — failure reports', () => {
     expect(logged).toHaveBeenCalledWith(
       expect.objectContaining({
         event: 'STORAGE_SCAN_CLEANUP_FAILED',
-        storedKey: expect.stringContaining('tenant/bad.bin') as string,
-      }),
+        storedKey: expect.stringContaining('tenant/bad.bin') as string
+      })
     )
     // The provider's own state: the object the scanner rejected is still there.
     expect(await stored('tenant/bad.bin')).toBe(true)
@@ -144,11 +144,11 @@ describe('Storage E2E — failure reports', () => {
   it('removes the rejected object and reports no cleanup failure when the delete is allowed', async () => {
     const { storage } = await storageFor(undefined, {
       keyPrefix: 'tenant',
-      scanner: postUploadScan,
+      scanner: postUploadScan
     })
 
     const error = await rejection(
-      storage.upload({ key: 'ok-bad.bin', body: Buffer.from('x'), contentType: 'x/y' }),
+      storage.upload({ key: 'ok-bad.bin', body: Buffer.from('x'), contentType: 'x/y' })
     )
 
     expect(error).toMatchObject({ code: 'STORAGE_SCAN_INFECTED' })
@@ -163,12 +163,12 @@ describe('Storage E2E — failure reports', () => {
         if (context.commandName === 'CompleteMultipartUploadCommand') {
           throw Object.assign(new Error('InternalError'), {
             name: 'InternalError',
-            $metadata: { httpStatusCode: 500 },
+            $metadata: { httpStatusCode: 500 }
           })
         }
         return next(args)
       },
-      { step: 'initialize', name: 'failComplete' },
+      { step: 'initialize', name: 'failComplete' }
     )
   }
 
@@ -179,7 +179,7 @@ describe('Storage E2E — failure reports', () => {
     failComplete(client)
 
     const error = await rejection(
-      storage.upload({ key: 'denied-abort.bin', body: bigStream(), contentType: 'x/y' }),
+      storage.upload({ key: 'denied-abort.bin', body: bigStream(), contentType: 'x/y' })
     )
 
     expect(error).toMatchObject({ code: 'STORAGE_MULTIPART_ABORTED' })
@@ -195,8 +195,8 @@ describe('Storage E2E — failure reports', () => {
       new AbortMultipartUploadCommand({
         Bucket: minio.bucket,
         Key: 'denied-abort.bin',
-        UploadId: open[0],
-      }),
+        UploadId: open[0]
+      })
     )
   })
 
@@ -205,7 +205,7 @@ describe('Storage E2E — failure reports', () => {
     failComplete(client)
 
     const error = await rejection(
-      storage.upload({ key: 'allowed-abort.bin', body: bigStream(), contentType: 'x/y' }),
+      storage.upload({ key: 'allowed-abort.bin', body: bigStream(), contentType: 'x/y' })
     )
 
     expect(error).toMatchObject({ code: 'STORAGE_MULTIPART_ABORTED' })

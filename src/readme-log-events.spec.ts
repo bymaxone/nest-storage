@@ -7,7 +7,10 @@ import { join } from 'node:path'
 import { STORAGE_LOG_EVENTS } from './server/utils/log-events'
 
 const README = readFileSync(join(__dirname, '..', 'README.md'), 'utf8')
-const section = README.slice(README.indexOf('## 📋 Log events'), README.indexOf('## 🚫 What This Library Does NOT Do'))
+const section = README.slice(
+  README.indexOf('## 📋 Log events'),
+  README.indexOf('## 🚫 What This Library Does NOT Do')
+)
 const listed = [...section.matchAll(/^\| `(STORAGE_[A-Z_]+)` \|/gm)].map((match) => match[1])
 
 describe('the README log events table', () => {

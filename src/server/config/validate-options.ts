@@ -40,8 +40,8 @@ function invalid(reason: string): StorageException {
     STORAGE_ERROR_CODES.STORAGE_INVALID_CONFIG,
     HttpStatus.INTERNAL_SERVER_ERROR,
     {
-      reason,
-    },
+      reason
+    }
   )
   OWN_REFUSALS.add(refusal)
   return refusal
@@ -113,7 +113,7 @@ function assertTimerMs(options: Record<string, unknown>, name: string, min: 0 | 
   ) {
     throw invalid(
       `${name} must be an integer from ${String(min)} to ${String(MAX_TIMER_MS)}` +
-        (min === 0 ? ' (0 disables the guard)' : ''),
+        (min === 0 ? ' (0 disables the guard)' : '')
     )
   }
 }
@@ -133,7 +133,7 @@ function assertBoundedInteger(
   section: unknown,
   group: string,
   key: string,
-  range: { min: number; max: number; words?: string },
+  range: { min: number; max: number; words?: string }
 ): void {
   if (!isObject(section)) return
   const value = section[key]
@@ -145,7 +145,7 @@ function assertBoundedInteger(
     value > range.max
   ) {
     throw invalid(
-      `${group}.${key} must be an integer ${range.words ?? `from ${String(range.min)} to ${String(range.max)}`}`,
+      `${group}.${key} must be an integer ${range.words ?? `from ${String(range.min)} to ${String(range.max)}`}`
     )
   }
 }
@@ -203,7 +203,7 @@ function assertValidationKinds(validation: unknown): void {
   }
   if (customValidators === null) {
     throw invalid(
-      'validation.customValidators must not be null; omit it to run no custom validator',
+      'validation.customValidators must not be null; omit it to run no custom validator'
     )
   }
   assertBoundedArray('customValidators', customValidators)
@@ -233,7 +233,7 @@ function isStringArray(value: unknown): boolean {
 /** Whether every entry is an object with a `validate` function, which is what the upload path calls; reads each entry once. */
 function isValidatorList(entries: unknown[]): boolean {
   return Array.from(entries).every(
-    (entry) => isObject(entry) && typeof entry.validate === 'function',
+    (entry) => isObject(entry) && typeof entry.validate === 'function'
   )
 }
 
@@ -266,7 +266,7 @@ function assertNumericSections(options: Record<string, unknown>): void {
   assertBoundedInteger(options.multipart, 'multipart', 'partSizeBytes', {
     min: MIN_PART_SIZE_BYTES,
     max: MAX_PART_SIZE_BYTES,
-    words: '>= 5 MB (S3 hard limit) and <= 5 GB',
+    words: '>= 5 MB (S3 hard limit) and <= 5 GB'
   })
   assertBoundedInteger(options.multipart, 'multipart', 'queueSize', { min: 1, max: MAX_QUEUE_SIZE })
 }
@@ -339,7 +339,7 @@ export function validateOptions(options: unknown): void {
   // repeats it in its own error messages, which are logged.
   if (!REGION_SHAPE.test(options.region)) {
     throw invalid(
-      "options.region must be 1 to 63 letters, digits, '.', '_' or '-', starting with a letter or digit",
+      "options.region must be 1 to 63 letters, digits, '.', '_' or '-', starting with a letter or digit"
     )
   }
   if (!isNonEmptyString(options.bucket)) {

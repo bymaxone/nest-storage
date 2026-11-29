@@ -42,7 +42,7 @@ function secondsSince(startedAt: bigint): number {
 export class StorageObserver {
   constructor(
     @Inject(StorageMetricsTally) private readonly tally: StorageMetricsTally,
-    @Inject(StorageTracing) private readonly tracing: StorageTracing,
+    @Inject(StorageTracing) private readonly tracing: StorageTracing
   ) {}
 
   /**
@@ -55,7 +55,7 @@ export class StorageObserver {
   observe<T>(
     operation: StorageOperation,
     run: () => Promise<T>,
-    options: ObservedOptions<T> = {},
+    options: ObservedOptions<T> = {}
   ): Promise<T> {
     const counted = async (): Promise<T> => {
       const startedAt = process.hrtime.bigint()
@@ -87,7 +87,7 @@ export class StorageObserver {
    */
   scan<T extends { readonly status: string }>(
     mode: 'pre-upload' | 'post-upload',
-    run: () => Promise<T>,
+    run: () => Promise<T>
   ): Promise<T> {
     const counted = async (): Promise<T> => {
       try {
@@ -114,7 +114,7 @@ export class StorageObserver {
 async function releasingOnRefusal<T>(
   outward: Promise<T>,
   produced: () => Promise<T> | undefined,
-  streamOf: (result: T) => NodeJS.ReadableStream,
+  streamOf: (result: T) => NodeJS.ReadableStream
 ): Promise<T> {
   try {
     // The check stays the last statement before the answer is handed on.
@@ -139,7 +139,7 @@ interface Observing {
  */
 export function Observed<T = unknown>(
   operation: StorageOperation,
-  options: ObservedOptions<T> = {},
+  options: ObservedOptions<T> = {}
 ): (target: object, key: string | symbol, descriptor: PropertyDescriptor) => void {
   return (_target, _key, descriptor) => {
     const original = descriptor.value as (...args: unknown[]) => Promise<T>
@@ -163,7 +163,7 @@ export function Observed<T = unknown>(
         return tagged(
           answerStream === undefined
             ? outward
-            : releasingOnRefusal(outward, () => produced, answerStream),
+            : releasingOnRefusal(outward, () => produced, answerStream)
         )
       } catch (error) {
         // Tagged like the success path: the refusal is awaited by the same caller, through the same `constructor`.

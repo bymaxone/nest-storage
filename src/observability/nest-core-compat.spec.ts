@@ -13,7 +13,7 @@ import { StorageMetrics, METRICS_CONTRIBUTOR_METADATA } from './storage-metrics'
 function declarations(subpath: 'health' | 'metrics'): string {
   return readFileSync(
     join(__dirname, '../../node_modules/@bymax-one/nest-core/dist', subpath, 'index.d.ts'),
-    'utf8',
+    'utf8'
   )
 }
 
@@ -23,7 +23,7 @@ describe('observability against @bymax-one/nest-core', () => {
     const health = declarations('health')
 
     expect(metrics).toContain(
-      `BYMAX_METRICS_CONTRIBUTOR_METADATA = "${METRICS_CONTRIBUTOR_METADATA}"`,
+      `BYMAX_METRICS_CONTRIBUTOR_METADATA = "${METRICS_CONTRIBUTOR_METADATA}"`
     )
     expect(metrics).toContain('registerMetrics(registry: MetricsRegistry): void;')
     expect(health).toContain(`BYMAX_HEALTH_INDICATOR_METADATA = "${HEALTH_INDICATOR_METADATA}"`)

@@ -17,7 +17,7 @@ describe('header-utils', () => {
     it('prefers the per-call value over the default', () => {
       // Per-call override branch.
       expect(buildContentDisposition('attachment; filename="x"', 'inline')).toBe(
-        'attachment; filename="x"',
+        'attachment; filename="x"'
       )
     })
   })
@@ -48,7 +48,7 @@ describe('header-utils', () => {
     it('applies the module default when no per-call value is given', () => {
       // Falls back to module.serverSideEncryption.
       expect(buildSSE(undefined, undefined, { serverSideEncryption: 'AES256' })).toEqual({
-        ServerSideEncryption: 'AES256',
+        ServerSideEncryption: 'AES256'
       })
     })
 
@@ -61,7 +61,7 @@ describe('header-utils', () => {
       // KMS with an explicit per-call key.
       expect(buildSSE('aws:kms', 'key-id', {})).toEqual({
         ServerSideEncryption: 'aws:kms',
-        SSEKMSKeyId: 'key-id',
+        SSEKMSKeyId: 'key-id'
       })
     })
 
@@ -69,7 +69,7 @@ describe('header-utils', () => {
       // KMS with the key id coming from module options.
       expect(buildSSE('aws:kms', undefined, { kmsKeyId: 'module-key' })).toEqual({
         ServerSideEncryption: 'aws:kms',
-        SSEKMSKeyId: 'module-key',
+        SSEKMSKeyId: 'module-key'
       })
     })
 
@@ -84,7 +84,7 @@ describe('header-utils', () => {
       ['per-call true', true, false, 'public-read'],
       ['per-call false', false, true, undefined],
       ['default true', undefined, true, 'public-read'],
-      ['default false', undefined, false, undefined],
+      ['default false', undefined, false, undefined]
     ])('%s → %s', (_label, perCall, defaultValue, expected) => {
       // Both ACL branches via per-call and default fallbacks.
       expect(buildACL(perCall, defaultValue)).toBe(expected)
@@ -105,10 +105,10 @@ describe('header-utils', () => {
         expect((thrown as StorageException).getResponse()).toMatchObject({
           error: {
             code: 'STORAGE_VALIDATION_FAILED',
-            details: { field: 'publicRead', reason: 'must be a boolean' },
-          },
+            details: { field: 'publicRead', reason: 'must be a boolean' }
+          }
         })
-      },
+      }
     )
   })
 })

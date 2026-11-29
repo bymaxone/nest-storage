@@ -21,7 +21,7 @@ function refusal(fn: () => void): { code: string; details: Record<string, unknow
 describe('assertMimeAllowed', () => {
   it.each([
     ['no whitelist', undefined],
-    ['an empty whitelist', []],
+    ['an empty whitelist', []]
   ])('passes any type with %s', (_label, whitelist) => {
     expect(() => {
       assertMimeAllowed(whitelist, 'text/html')
@@ -64,7 +64,7 @@ describe('assertMimeAllowed', () => {
 
       expect(code).toBe('STORAGE_MIME_NOT_ALLOWED')
       expect(details).toStrictEqual({})
-    },
+    }
   )
 
   it('shows the media type without the blanks around it', () => {
@@ -84,6 +84,6 @@ describe('assertMimeAllowed', () => {
 
       expect(code).toBe('STORAGE_MIME_NOT_ALLOWED')
       expect(details).toStrictEqual({})
-    },
+    }
   )
 })

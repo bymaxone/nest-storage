@@ -40,7 +40,7 @@ export async function startMinio(bucket = 'test-bucket'): Promise<MinioHandle> {
     .withCommand(['server', '/data'])
     .withEnvironment({
       MINIO_ROOT_USER,
-      MINIO_ROOT_PASSWORD,
+      MINIO_ROOT_PASSWORD
     })
     .withExposedPorts(MINIO_PORT)
     .start()
@@ -53,7 +53,7 @@ export async function startMinio(bucket = 'test-bucket'): Promise<MinioHandle> {
     endpoint,
     accessKeyId: MINIO_ROOT_USER,
     secretAccessKey: MINIO_ROOT_PASSWORD,
-    bucket,
+    bucket
   }
 }
 
@@ -69,7 +69,7 @@ async function createBucket(endpoint: string, bucket: string): Promise<void> {
     forcePathStyle: true,
     credentials: { accessKeyId: MINIO_ROOT_USER, secretAccessKey: MINIO_ROOT_PASSWORD },
     requestChecksumCalculation: 'WHEN_REQUIRED',
-    responseChecksumValidation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED'
   })
   try {
     await client.send(new CreateBucketCommand({ Bucket: bucket }))

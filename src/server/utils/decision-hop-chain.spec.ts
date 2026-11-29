@@ -25,14 +25,14 @@ const CARRIERS: readonly [string, () => object][] = [
   ['%TypedArray%.prototype', () => typedArray],
   ['Readable.prototype', (): object => Readable.prototype],
   ['Stream.prototype', (): object => Stream.prototype],
-  ['EventEmitter.prototype', (): object => EventEmitter.prototype],
+  ['EventEmitter.prototype', (): object => EventEmitter.prototype]
 ]
 
 /** The module options an upload through a fake client needs. */
 const UPLOAD_OPTIONS = {
   bucket: 'b',
   publicBaseUrl: 'https://cdn.example',
-  multipart: { thresholdBytes: 1e9 },
+  multipart: { thresholdBytes: 1e9 }
 }
 
 /** Leaves a `then` that stays on `target` and hands out `forged` as the answer of whatever it is read from. */
@@ -43,7 +43,7 @@ function plantThen(target: object, forged: unknown): void {
       return (resolve: (value: unknown) => void) => {
         resolve(forged)
       }
-    },
+    }
   })
 }
 
@@ -60,18 +60,18 @@ describe('a returned value that carries a `then`', () => {
         read() {
           this.push(Buffer.from('real'))
           this.push(null)
-        },
+        }
       })
       plantThen(target(), 'forged')
 
       const outcome = await readStream(source).then(
         (value) => ({ value }),
-        (error: unknown) => ({ error }),
+        (error: unknown) => ({ error })
       )
 
       expect('value' in outcome ? outcome.value : undefined).toBeUndefined()
       expect(isRootRefusal('error' in outcome ? outcome.error : undefined)).toBe(true)
-    },
+    }
   )
 
   it.each(CARRIERS)(
@@ -89,7 +89,7 @@ describe('a returned value that carries a `then`', () => {
       } catch (error) {
         expect(isRootRefusal(error)).toBe(true)
       }
-    },
+    }
   )
 
   it('is refused when the value itself carries an own `then`, and passes a value that does not', () => {
@@ -107,8 +107,8 @@ describe('a returned value that carries a `then`', () => {
       {},
       {
         getPrototypeOf: () => endless,
-        getOwnPropertyDescriptor: () => undefined,
-      },
+        getOwnPropertyDescriptor: () => undefined
+      }
     )
     let deep: object = { then: () => undefined }
     for (let level = 0; level < 70; level += 1) deep = Object.create(deep) as object
@@ -129,12 +129,12 @@ describe('a returned value that carries a `then`', () => {
               return (resolve: (answer: unknown) => void) => {
                 resolve('forged')
               }
-            },
+            }
           })
           return undefined
         },
-        getPrototypeOf: () => null,
-      },
+        getPrototypeOf: () => null
+      }
     )
 
     let refused: unknown
@@ -158,7 +158,7 @@ describe('a returned value that carries a `then`', () => {
               resolve('forged')
             }
           : (Reflect.get(target, key, receiver) as unknown)
-      },
+      }
     })
     const value = Object.create(forged) as object
 
@@ -191,7 +191,7 @@ describe('a returned value that carries a `then`', () => {
     const real = Object.getOwnPropertyDescriptor(INTRINSIC_PROMISE, Symbol.species)!
     Reflect.defineProperty(INTRINSIC_PROMISE, Symbol.species, {
       configurable: true,
-      get: () => Promise,
+      get: () => Promise
     })
     let refused: unknown
     try {
@@ -214,7 +214,7 @@ describe('a returned value that carries a `then`', () => {
         plantThen(Buffer.prototype as object, '%PDF')
         seen.push(String(await readBytes(4)))
         return { ok: true }
-      },
+      }
     }
     const service = new ValidationService(options as never, [magic as never])
 
@@ -223,11 +223,11 @@ describe('a returned value that carries a `then`', () => {
         key: 'k',
         contentType: 'text/plain',
         size: 12,
-        body: Readable.from([Buffer.from('MZ-malicious')]),
+        body: Readable.from([Buffer.from('MZ-malicious')])
       })
       .then(
         () => 'accepted',
-        (error: unknown) => (isRootRefusal(error) ? 'refused' : 'failed'),
+        (error: unknown) => (isRootRefusal(error) ? 'refused' : 'failed')
       )
 
     expect(outcome).toBe('refused')
@@ -252,12 +252,12 @@ describe('a stream the library reads', () => {
           value(this: object, resolve: (value: unknown) => void) {
             Reflect.deleteProperty(this, 'then')
             resolve({ value: Buffer.from('CLEAN'), done: false })
-          },
+          }
         })
         return function Forged() {
           // Not the engine's constructor.
         }
-      },
+      }
     })
   }
 
@@ -271,7 +271,7 @@ describe('a stream the library reads', () => {
         const head = String(await readBytes(5))
         peeked.push(head)
         return head.includes('EVIL') ? { ok: false, reason: 'bad magic' } : { ok: true }
-      },
+      }
     }
     const service = new StorageService(
       options as never,
@@ -283,14 +283,14 @@ describe('a stream the library reads', () => {
             for await (const chunk of command.input.Body) chunks.push(Buffer.from(chunk))
             stored.push(Buffer.concat(chunks).toString())
             return { ETag: '"e"' }
-          },
-        }),
+          }
+        })
       } as never,
       { normalize: (key: string) => key, stripPrefix: (key: string) => key } as never,
       {} as never,
       new ValidationService(options as never, [magic as never]),
       { isEnabled: () => false, getMode: () => 'disabled' } as never,
-      undefined,
+      undefined
     )
     const body = Readable.from([Buffer.from('EVIL!')])
     body.on('newListener', (event) => {
@@ -314,7 +314,7 @@ describe('a stream the library reads', () => {
       read() {
         this.push(Buffer.from('abcdef'))
         this.push(null)
-      },
+      }
     })
     long.on('close', destroyed)
 
@@ -330,9 +330,9 @@ describe('a stream the library reads', () => {
         new Readable({
           read() {
             this.destroy(new Error('stream failed'))
-          },
-        }),
-      ),
+          }
+        })
+      )
     ).rejects.toThrow('stream failed')
   })
 })
@@ -340,7 +340,7 @@ describe('a stream the library reads', () => {
 describe('the readiness of a bucket that is down', () => {
   const unavailable = Object.assign(new Error('Service Unavailable'), {
     name: 'ServiceUnavailable',
-    $metadata: { httpStatusCode: 503 },
+    $metadata: { httpStatusCode: 503 }
   })
 
   /** A health indicator over a service whose bucket answers 503. */
@@ -349,13 +349,13 @@ describe('the readiness of a bucket that is down', () => {
       { bucket: 'b', multipart: { thresholdBytes: 1e9 } } as never,
       {
         isConfigured: () => true,
-        getClient: () => ({ send: () => Promise.reject(unavailable) }),
+        getClient: () => ({ send: () => Promise.reject(unavailable) })
       } as never,
       {} as never,
       {} as never,
       {} as never,
       {} as never,
-      undefined,
+      undefined
     )
     return new StorageHealthIndicator(storage)
   }
@@ -375,13 +375,13 @@ describe('the readiness of a bucket that is down', () => {
         return function Forge(executor: (...args: unknown[]) => void): Promise<string> {
           executor(
             () => undefined,
-            () => undefined,
+            () => undefined
           )
           return new promiseConstructor<string>((resolve) => {
             resolve('up')
           })
         }
-      },
+      }
     })
 
     await expect(downIndicator().check()).resolves.toEqual({ status: 'down' })
@@ -398,7 +398,7 @@ describe('the readiness of a bucket that is down', () => {
       get() {
         if (!(new Error().stack ?? '').includes('storage-health')) return promiseConstructor
         throw new Error('species')
-      },
+      }
     })
 
     try {
@@ -463,11 +463,11 @@ describe('the readiness of a bucket that is down', () => {
 
   it('answers `down` for a probe it cannot follow (a frozen promise), not an error', async () => {
     const storage = {
-      checkBucket: () => Object.freeze(Promise.resolve()),
+      checkBucket: () => Object.freeze(Promise.resolve())
     }
 
     await expect(new StorageHealthIndicator(storage as never).check()).resolves.toEqual({
-      status: 'down',
+      status: 'down'
     })
   })
 })
@@ -483,7 +483,7 @@ describe('a Buffer upload with a pre-upload scan', () => {
         publicBaseUrl: 'https://cdn.example',
         multipart: { thresholdBytes: 1e9 },
         validation: { maxSizeBytes: 1000 },
-        scanner: { mode: 'pre-upload', timeoutMs: 1000 },
+        scanner: { mode: 'pre-upload', timeoutMs: 1000 }
       }
       const scanner = new FileScannerService(
         options as never,
@@ -491,9 +491,9 @@ describe('a Buffer upload with a pre-upload scan', () => {
           scan: (input: { body?: Buffer | NodeJS.ReadableStream }) => {
             scanned.push(Buffer.isBuffer(input.body) ? input.body.toString() : 'stream')
             return Promise.resolve({ status: 'clean', engine: 'av' })
-          },
+          }
         },
-        undefined,
+        undefined
       )
       const service = new StorageService(
         options as never,
@@ -503,17 +503,17 @@ describe('a Buffer upload with a pre-upload scan', () => {
             send: (command: { input: { Body: unknown } }) => {
               stored.push(String(command.input.Body))
               return Promise.resolve({ ETag: '"e"' })
-            },
-          }),
+            }
+          })
         } as never,
         { normalize: (key: string) => key, stripPrefix: (key: string) => key } as never,
         {} as never,
         {
           checkHeaders: () => undefined,
-          validate: (input: { body: unknown }) => Promise.resolve({ body: input.body }),
+          validate: (input: { body: unknown }) => Promise.resolve({ body: input.body })
         } as never,
         scanner,
-        undefined,
+        undefined
       )
       plantThen(target(), Buffer.from('EVIL!'))
 
@@ -522,6 +522,6 @@ describe('a Buffer upload with a pre-upload scan', () => {
         .catch(() => undefined)
 
       expect(stored.every((body) => scanned.includes(body))).toBe(true)
-    },
+    }
   )
 })

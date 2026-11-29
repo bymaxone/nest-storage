@@ -12,7 +12,7 @@ const options = {
   endpoint: 'http://localhost',
   region: 'us-east-1',
   bucket: 'b',
-  credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+  credentials: { accessKeyId: 'k', secretAccessKey: 's' }
 }
 
 /** Plants `name` on the root prototype for the duration of `run`, and always takes it away again. */
@@ -33,7 +33,7 @@ describe('descriptors built by the library ignore the root prototype', () => {
       // the accessor a setter the planting code controls.
       const calls: unknown[] = []
       const resolved = planted(name, name === 'set' ? (v: unknown) => calls.push(v) : 1, () =>
-        applyDefaults(options),
+        applyDefaults(options)
       )
       const descriptor = Object.getOwnPropertyDescriptor(resolved, 'credentials')
       expect(descriptor?.get).toBeDefined()
@@ -42,7 +42,7 @@ describe('descriptors built by the library ignore the root prototype', () => {
       expect(descriptor?.configurable).toBe(false)
       expect(resolved.credentials.accessKeyId).toBe('k')
       expect(calls).toHaveLength(0)
-    },
+    }
   )
 
   it.each(['get', 'set'])('still builds the failure error when %s is planted', (name) => {
@@ -50,14 +50,14 @@ describe('descriptors built by the library ignore the root prototype', () => {
     const error = planted(
       name,
       () => 1,
-      () => failureError({ name: 'X', Code: 'NoSuchKey' }),
+      () => failureError({ name: 'X', Code: 'NoSuchKey' })
     )
     expect(error).toBeInstanceOf(Error)
     expect(Object.getOwnPropertyDescriptor(error, 'awsCode')).toEqual({
       value: 'NoSuchKey',
       writable: false,
       enumerable: true,
-      configurable: false,
+      configurable: false
     })
   })
 })

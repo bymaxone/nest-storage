@@ -24,14 +24,14 @@ function planted(
   depth: number,
   bodyIdleTimeoutMs: number,
   answer?: () => Promise<unknown>,
-  observer?: StorageObserver,
+  observer?: StorageObserver
 ): StorageService {
   const options = applyDefaults({
     endpoint: 'https://s3.example.com',
     region: 'us-east-1',
     bucket: 'test-bucket',
     credentials: { accessKeyId: 'k', secretAccessKey: 's' },
-    bodyIdleTimeoutMs,
+    bodyIdleTimeoutMs
   })
   const send = (): Promise<unknown> => {
     let left = depth
@@ -49,7 +49,7 @@ function planted(
   const client = { send: answer ?? send } as unknown as S3Client
   const provider = {
     isConfigured: (): boolean => true,
-    getClient: (): S3Client => client,
+    getClient: (): S3Client => client
   } as unknown as S3ClientProvider
   return new StorageService(
     options,
@@ -59,7 +59,7 @@ function planted(
     // Neither collaborator is reached on a download.
     undefined as unknown as ValidationService,
     undefined as unknown as FileScannerService,
-    observer,
+    observer
   )
 }
 
@@ -77,13 +77,13 @@ describe('a refused download', () => {
         body.write('abc')
         const call = planted(body, depth, idle).downloadBuffer({ key: 'a.txt' })
         await expect(call).rejects.toMatchObject({
-          response: { error: { code: 'STORAGE_VALIDATION_FAILED' } },
+          response: { error: { code: 'STORAGE_VALIDATION_FAILED' } }
         })
         Reflect.deleteProperty(root, 'plantedAfterAnswer')
         await new Promise((resolve) => setImmediate(resolve))
         expect({ depth, destroyed: body.destroyed }).toEqual({ depth, destroyed: true })
       }
-    },
+    }
   )
 
   // The module wires an observer, which adds its own checks after the method has returned.
@@ -104,7 +104,7 @@ describe('a refused download', () => {
             : service.downloadBuffer({ key: 'a.txt' })
         ).then(
           () => false,
-          () => true,
+          () => true
         )
         // Drain first: a plant deeper than the call still runs, and would refuse the next one at entry.
         await new Promise((resolve) => setImmediate(resolve))
@@ -115,13 +115,13 @@ describe('a refused download', () => {
         }
       }
       expect(refusals).toBeGreaterThan(2)
-    },
+    }
   )
 
   // A `then` that erases itself is a documented limit of the check; the release must not widen it.
   it.each([
     ['without an observer', 1],
-    ['through the observer', 2],
+    ['through the observer', 2]
   ])('adds no point where a planted then replaces the answer (%s)', async (mode, windows) => {
     let replaced = 0
     for (let depth = 0; depth < 30; depth += 1) {
@@ -140,7 +140,7 @@ describe('a refused download', () => {
             Reflect.deleteProperty(root, 'then')
             if (answered) replaced += 1
             resolve(answered ? { stream: undefined } : this)
-          },
+          }
         })
       }
       const observer =
@@ -155,7 +155,7 @@ describe('a refused download', () => {
         .download({ key: 'a.txt' })
         .then(
           () => undefined,
-          () => undefined,
+          () => undefined
         )
       await new Promise((resolve) => setImmediate(resolve))
       Reflect.deleteProperty(root, 'then')
@@ -172,7 +172,7 @@ describe('a refused download', () => {
     try {
       const service = planted(new PassThrough(), 0, 0, () => Promise.resolve(undefined))
       await expect(service.download({ key: 'a.txt' })).rejects.toMatchObject({
-        response: { error: { code: 'STORAGE_PROVIDER_ERROR' } },
+        response: { error: { code: 'STORAGE_PROVIDER_ERROR' } }
       })
       await new Promise((resolve) => setImmediate(resolve))
       await new Promise((resolve) => setImmediate(resolve))
@@ -204,7 +204,7 @@ describe('a refused download', () => {
         return Promise.resolve({ Body: body, ContentLength: 3 })
       }
       await expect(
-        planted(new PassThrough(), 0, 1000, answer).download({ key: 'a.txt' }),
+        planted(new PassThrough(), 0, 1000, answer).download({ key: 'a.txt' })
       ).rejects.toMatchObject({ response: { error: { code: 'STORAGE_VALIDATION_FAILED' } } })
       for (let turn = 0; turn < 3; turn += 1) {
         await new Promise((resolve) => setImmediate(resolve))
@@ -220,7 +220,7 @@ describe('a refused download', () => {
   it('handles the rejection of a destroy that returns a promise', async () => {
     // A host's own client can answer with any stream-like body.
     const body = Object.assign(new PassThrough(), {
-      destroy: (): Promise<never> => Promise.reject(new Error('from destroy')),
+      destroy: (): Promise<never> => Promise.reject(new Error('from destroy'))
     })
     expect(await refused(body)).toEqual([])
   })
@@ -228,13 +228,13 @@ describe('a refused download', () => {
   // The idle guard wraps the body and takes its lock; the two depths refuse on either side of that.
   it.each([
     ['before it is wrapped', 0],
-    ['after it is wrapped', 4],
+    ['after it is wrapped', 4]
   ] as const)('cancels a web stream body refused %s', async (_when, hops) => {
     let cancelled = false
     const body = new ReadableStream({
       cancel: () => {
         cancelled = true
-      },
+      }
     })
     expect(await refused(body, hops)).toEqual([])
     expect({ cancelled }).toEqual({ cancelled: true })
@@ -257,7 +257,7 @@ describe('a refused download', () => {
     }
     const service = planted(new PassThrough(), 0, 0, send)
     await expect(service.download({ key: 'a.txt' })).rejects.toMatchObject({
-      response: { error: { code: 'STORAGE_PROVIDER_ERROR' } },
+      response: { error: { code: 'STORAGE_PROVIDER_ERROR' } }
     })
   })
 

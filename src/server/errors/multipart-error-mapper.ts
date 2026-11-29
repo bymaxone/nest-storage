@@ -24,13 +24,13 @@ const ABORT_FAILED_MESSAGE = 'Multipart upload failed and could not be aborted'
  */
 export function mapMultipartError(
   err: unknown,
-  context: Record<string, unknown>,
+  context: Record<string, unknown>
 ): StorageException {
   if (err instanceof SourceIdleError) {
     return new StorageException(STORAGE_ERROR_CODES.STORAGE_TIMEOUT, undefined, {
       ...context,
       phase: 'source-idle',
-      idleMs: err.idleMs,
+      idleMs: err.idleMs
     })
   }
   const tooLong = mapSizeLimitError(err, context)
@@ -48,6 +48,6 @@ export function mapMultipartError(
     // A fixed word, never what the driver or the provider wrote.
     { ...context, reason: providerFailureReason(err) },
     // The code's message says the upload was aborted; it is not, when the abort itself failed.
-    context.abort === 'failed' ? ABORT_FAILED_MESSAGE : undefined,
+    context.abort === 'failed' ? ABORT_FAILED_MESSAGE : undefined
   )
 }

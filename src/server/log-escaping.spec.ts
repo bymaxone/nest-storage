@@ -52,12 +52,12 @@ function serviceWhoseScanCleanupFails(): StorageService {
     credentials: { accessKeyId: 'k', secretAccessKey: 's' },
     scanner: {
       impl: { scan: () => Promise.resolve({ status: 'infected', engine: 'e' }) },
-      mode: 'post-upload',
-    },
+      mode: 'post-upload'
+    }
   })
   const client = new S3Client({
     region: 'us-east-1',
-    credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+    credentials: { accessKeyId: 'k', secretAccessKey: 's' }
   })
   // The upload's PutObject succeeds, then the cleanup DeleteObject is refused.
   const send: jest.SpyInstance = jest.spyOn(client, 'send')
@@ -65,8 +65,8 @@ function serviceWhoseScanCleanupFails(): StorageService {
   send.mockRejectedValueOnce(
     Object.assign(new Error('denied\n2026 ERROR forged'), {
       name: 'AccessDenied',
-      $metadata: { httpStatusCode: 403 },
-    }),
+      $metadata: { httpStatusCode: 403 }
+    })
   )
   const provider = new S3ClientProvider(resolved)
   jest.spyOn(provider, 'getClient').mockReturnValue(client)
@@ -77,7 +77,7 @@ function serviceWhoseScanCleanupFails(): StorageService {
     new KeyResolverService(resolved),
     new IdempotencyCache(10, 1000, () => 0),
     new ValidationService(resolved, []),
-    new FileScannerService(resolved, resolved.scanner?.impl ?? null),
+    new FileScannerService(resolved, resolved.scanner?.impl ?? null)
   )
 }
 
@@ -93,7 +93,7 @@ describe('log lines carry caller text as one escaped token', () => {
       region: 'us-east-1',
       bucket: 'b',
       credentials: { accessKeyId: 'k', secretAccessKey: 's' },
-      scanner: { impl: scanner, mode: 'post-upload', rejectOnUnknown: false },
+      scanner: { impl: scanner, mode: 'post-upload', rejectOnUnknown: false }
     })
     return new FileScannerService(resolved, scanner)
   }
@@ -111,8 +111,8 @@ describe('log lines carry caller text as one escaped token', () => {
       expect.objectContaining({
         event: 'STORAGE_SCAN_INFECTED',
         threat: 'T\\u001b[0m',
-        engine: 'e\\nx',
-      }),
+        engine: 'e\\nx'
+      })
     )
     expect(textOf(entry)).not.toContain('a.txt')
     expect(entry).not.toHaveProperty('key')
@@ -127,12 +127,12 @@ describe('log lines carry caller text as one escaped token', () => {
       mode: 'post-upload',
       key: FORGED_KEY,
       bucket: 'b',
-      contentType: 'text/plain',
+      contentType: 'text/plain'
     })
 
     const entry = onlyEntry(warn)
     expect(entry).toEqual(
-      expect.objectContaining({ event: 'STORAGE_SCAN_INCONCLUSIVE_ACCEPTED', engine: 'clamav' }),
+      expect.objectContaining({ event: 'STORAGE_SCAN_INCONCLUSIVE_ACCEPTED', engine: 'clamav' })
     )
     expect(textOf(entry)).not.toContain('a.txt')
     expect(entry).not.toHaveProperty('key')
@@ -144,11 +144,11 @@ describe('log lines carry caller text as one escaped token', () => {
       endpoint: 'https://s3.example.com',
       region: 'us-east-1',
       bucket: 'b',
-      credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+      credentials: { accessKeyId: 'k', secretAccessKey: 's' }
     })
     const client = new S3Client({
       region: 'us-east-1',
-      credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+      credentials: { accessKeyId: 'k', secretAccessKey: 's' }
     })
     const send = jest.spyOn(client, 'send')
     const provider = new S3ClientProvider(resolved)
@@ -160,7 +160,7 @@ describe('log lines carry caller text as one escaped token', () => {
       new KeyResolverService(resolved),
       new IdempotencyCache(10, 1000, () => 0),
       new ValidationService(resolved, []),
-      new FileScannerService(resolved, null),
+      new FileScannerService(resolved, null)
     )
     return { service, send }
   }
@@ -169,7 +169,7 @@ describe('log lines carry caller text as one escaped token', () => {
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
     const { service, send } = storage()
     send.mockRejectedValue(
-      Object.assign(new Error('gone'), { name: 'NoSuchKey', $metadata: { httpStatusCode: 404 } }),
+      Object.assign(new Error('gone'), { name: 'NoSuchKey', $metadata: { httpStatusCode: 404 } })
     )
 
     await service.delete(FORGED_KEY)

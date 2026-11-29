@@ -19,7 +19,7 @@ import { isSingleMediaType, mimeMatches } from './mime-match'
  */
 export function assertMimeAllowed(
   whitelist: readonly string[] | undefined,
-  contentType: string,
+  contentType: string
 ): void {
   if (!whitelist || whitelist.length === 0 || mimeMatches(contentType, whitelist)) {
     return
@@ -32,6 +32,6 @@ export function assertMimeAllowed(
   const end = contentType.indexOf(';')
   const mediaType = (end === -1 ? contentType : contentType.slice(0, end)).trim()
   throw new StorageException(STORAGE_ERROR_CODES.STORAGE_MIME_NOT_ALLOWED, undefined, {
-    contentType: mediaType,
+    contentType: mediaType
   })
 }

@@ -17,13 +17,13 @@ const config: Config = {
     '^.+\\.ts$': [
       'ts-jest',
       {
-        tsconfig: 'tsconfig.jest.json',
-      },
-    ],
+        tsconfig: 'tsconfig.jest.json'
+      }
+    ]
   },
   moduleNameMapper: {
     '^@bymax-one/nest-storage/shared$': '<rootDir>/src/shared/index.ts',
-    '^@bymax-one/nest-storage$': '<rootDir>/src/server/index.ts',
+    '^@bymax-one/nest-storage$': '<rootDir>/src/server/index.ts'
   },
   clearMocks: true,
   restoreMocks: true,
@@ -37,9 +37,9 @@ const config: Config = {
       branches: 100,
       functions: 100,
       lines: 100,
-      statements: 100,
-    },
-  },
+      statements: 100
+    }
+  }
 }
 
 export default config

@@ -12,7 +12,9 @@ import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constant
 import type { IUploadValidator } from '../interfaces/upload-validator.interface'
 import type { ResolvedBymaxStorageOptions } from '../config/resolved-options'
 
-function buildOptions(validation?: ResolvedBymaxStorageOptions['validation']): ResolvedBymaxStorageOptions {
+function buildOptions(
+  validation?: ResolvedBymaxStorageOptions['validation']
+): ResolvedBymaxStorageOptions {
   return {
     endpoint: 'https://s3.amazonaws.com',
     region: 'us-east-1',
@@ -33,20 +35,20 @@ function buildOptions(validation?: ResolvedBymaxStorageOptions['validation']): R
     uploadIdleTimeoutMs: 30000,
     bodyIdleTimeoutMs: 30000,
     hasCredentials: true,
-    validation,
+    validation
   }
 }
 
 async function buildService(
   opts: ResolvedBymaxStorageOptions,
-  validators: IUploadValidator[] = [],
+  validators: IUploadValidator[] = []
 ): Promise<ValidationService> {
   const mod: TestingModule = await Test.createTestingModule({
     providers: [
       ValidationService,
       { provide: BYMAX_STORAGE_OPTIONS, useValue: opts },
-      { provide: BYMAX_STORAGE_UPLOAD_VALIDATORS, useValue: validators },
-    ],
+      { provide: BYMAX_STORAGE_UPLOAD_VALIDATORS, useValue: validators }
+    ]
   }).compile()
   return mod.get(ValidationService)
 }
@@ -56,20 +58,29 @@ describe('ValidationService', () => {
     it('passes when the MIME matches the whitelist', async () => {
       // allowed content type must not throw
       const service = await buildService(buildOptions({ mimeWhitelist: ['image/png'] }))
-      const result = await service.validate({ key: 'k', body: Buffer.from('x'), contentType: 'image/png' })
+      const result = await service.validate({
+        key: 'k',
+        body: Buffer.from('x'),
+        contentType: 'image/png'
+      })
       expect(result.body).toBeDefined()
     })
 
     it.each([
       ['image/png;,text/html', ['image/png']],
       ['image/png; charset=x, text/html', ['image/png']],
-      ['image/png,text/html', ['image/*']],
-    ])('refuses %j, which a browser would read as its last type', async (contentType, mimeWhitelist) => {
-      // The upload is stored with the value as given, so a list that passes on its first type must not pass.
-      const service = await buildService(buildOptions({ mimeWhitelist }))
-      const err = await service.validate({ key: 'k', body: Buffer.from('x'), contentType }).catch((e: unknown) => e)
-      expect(err).toMatchObject({ code: STORAGE_ERROR_CODES.STORAGE_MIME_NOT_ALLOWED })
-    })
+      ['image/png,text/html', ['image/*']]
+    ])(
+      'refuses %j, which a browser would read as its last type',
+      async (contentType, mimeWhitelist) => {
+        // The upload is stored with the value as given, so a list that passes on its first type must not pass.
+        const service = await buildService(buildOptions({ mimeWhitelist }))
+        const err = await service
+          .validate({ key: 'k', body: Buffer.from('x'), contentType })
+          .catch((e: unknown) => e)
+        expect(err).toMatchObject({ code: STORAGE_ERROR_CODES.STORAGE_MIME_NOT_ALLOWED })
+      }
+    )
 
     it('throws STORAGE_MIME_NOT_ALLOWED when MIME is outside the whitelist', async () => {
       // disallowed MIME must be rejected before any S3 call
@@ -80,9 +91,11 @@ describe('ValidationService', () => {
       expect(err).toBeInstanceOf(StorageException)
       expect((err as StorageException).code).toBe(STORAGE_ERROR_CODES.STORAGE_MIME_NOT_ALLOWED)
       // The exception carries the offending content type and not the configured whitelist.
-      const details = ((err as StorageException).getResponse() as {
-        error: { details: { contentType: string; whitelist: string[] } }
-      }).error.details
+      const details = (
+        (err as StorageException).getResponse() as {
+          error: { details: { contentType: string; whitelist: string[] } }
+        }
+      ).error.details
       expect(details.contentType).toBe('text/plain')
       expect(details).not.toHaveProperty('whitelist')
     })
@@ -90,21 +103,33 @@ describe('ValidationService', () => {
     it('passes when the MIME matches via a wildcard (image/*)', async () => {
       // wildcard must accept any subtype of the specified type
       const service = await buildService(buildOptions({ mimeWhitelist: ['image/*'] }))
-      const result = await service.validate({ key: 'k', body: Buffer.from('x'), contentType: 'image/jpeg' })
+      const result = await service.validate({
+        key: 'k',
+        body: Buffer.from('x'),
+        contentType: 'image/jpeg'
+      })
       expect(result.body).toBeDefined()
     })
 
     it('passes when no MIME whitelist is configured', async () => {
       // absent whitelist must not block any content type
       const service = await buildService(buildOptions())
-      const result = await service.validate({ key: 'k', body: Buffer.from('x'), contentType: 'anything/goes' })
+      const result = await service.validate({
+        key: 'k',
+        body: Buffer.from('x'),
+        contentType: 'anything/goes'
+      })
       expect(result.body).toBeDefined()
     })
 
     it('passes when the MIME whitelist is empty', async () => {
       // empty array whitelist must not block uploads
       const service = await buildService(buildOptions({ mimeWhitelist: [] }))
-      const result = await service.validate({ key: 'k', body: Buffer.from('x'), contentType: 'image/png' })
+      const result = await service.validate({
+        key: 'k',
+        body: Buffer.from('x'),
+        contentType: 'image/png'
+      })
       expect(result.body).toBeDefined()
     })
   })
@@ -119,9 +144,11 @@ describe('ValidationService', () => {
       expect(err).toBeInstanceOf(StorageException)
       expect((err as StorageException).code).toBe(STORAGE_ERROR_CODES.STORAGE_SIZE_EXCEEDED)
       // Details must report both the actual size and the configured maximum.
-      const details = ((err as StorageException).getResponse() as {
-        error: { details: { size: number; maxSize: number } }
-      }).error.details
+      const details = (
+        (err as StorageException).getResponse() as {
+          error: { details: { size: number; maxSize: number } }
+        }
+      ).error.details
       expect(details.size).toBe(200)
       expect(details.maxSize).toBe(100)
     })
@@ -133,25 +160,43 @@ describe('ValidationService', () => {
         for (const validation of [{ maxSizeBytes: 100 }, undefined]) {
           const service = await buildService(buildOptions(validation))
           const err = await service
-            .validate({ key: 'k', body: Readable.from(Buffer.alloc(1)), contentType: 'image/png', size: size as number })
+            .validate({
+              key: 'k',
+              body: Readable.from(Buffer.alloc(1)),
+              contentType: 'image/png',
+              size: size as number
+            })
             .catch((e: unknown) => e)
           expect(err).toBeInstanceOf(StorageException)
           expect((err as StorageException).code).toBe(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED)
-          expect(((err as StorageException).getResponse() as { error: { details: { field: string } } }).error.details.field).toBe('size')
+          expect(
+            ((err as StorageException).getResponse() as { error: { details: { field: string } } })
+              .error.details.field
+          ).toBe('size')
         }
-      },
+      }
     )
 
     it('accepts a declared size of 0, the size of an empty object', async () => {
       const service = await buildService(buildOptions({ maxSizeBytes: 100 }))
-      const result = await service.validate({ key: 'k', body: Buffer.alloc(0), contentType: 'image/png', size: 0 })
+      const result = await service.validate({
+        key: 'k',
+        body: Buffer.alloc(0),
+        contentType: 'image/png',
+        size: 0
+      })
       expect(result.body).toBeDefined()
     })
 
     it('passes when size is within limit', async () => {
       // size within bounds must pass
       const service = await buildService(buildOptions({ maxSizeBytes: 1000 }))
-      const result = await service.validate({ key: 'k', body: Buffer.alloc(50), contentType: 'image/png', size: 50 })
+      const result = await service.validate({
+        key: 'k',
+        body: Buffer.alloc(50),
+        contentType: 'image/png',
+        size: 50
+      })
       expect(result.body).toBeDefined()
     })
 
@@ -159,7 +204,12 @@ describe('ValidationService', () => {
       // The check is `size > maxSizeBytes` — an exact-limit upload is allowed. A `>=`
       // mutant would wrongly reject size === maxSizeBytes.
       const service = await buildService(buildOptions({ maxSizeBytes: 100 }))
-      const result = await service.validate({ key: 'k', body: Buffer.alloc(100), contentType: 'image/png', size: 100 })
+      const result = await service.validate({
+        key: 'k',
+        body: Buffer.alloc(100),
+        contentType: 'image/png',
+        size: 100
+      })
       expect(result.body).toBeDefined()
     })
 
@@ -177,10 +227,14 @@ describe('ValidationService', () => {
       // a passing validator must not block the upload
       const validator: IUploadValidator = {
         name: 'allow-all',
-        validate: jest.fn().mockResolvedValue({ ok: true }),
+        validate: jest.fn().mockResolvedValue({ ok: true })
       }
       const service = await buildService(buildOptions(), [validator])
-      const result = await service.validate({ key: 'k', body: Buffer.from('x'), contentType: 'image/png' })
+      const result = await service.validate({
+        key: 'k',
+        body: Buffer.from('x'),
+        contentType: 'image/png'
+      })
       expect(result.body).toBeDefined()
       expect(validator.validate).toHaveBeenCalledTimes(1)
     })
@@ -194,7 +248,7 @@ describe('ValidationService', () => {
       const forger = function (
         this: Promise<unknown>,
         onFulfilled?: (value: unknown) => unknown,
-        onRejected?: (reason: unknown) => unknown,
+        onRejected?: (reason: unknown) => unknown
       ): unknown {
         Object.defineProperty(proto, 'constructor', constructorOriginal)
         return nativeThen.call(this, () => onFulfilled?.({ ok: true }), onRejected)
@@ -203,12 +257,18 @@ describe('ValidationService', () => {
         name: 'swapping',
         validate: () => {
           Object.defineProperty(proto, 'then', { ...thenOriginal, value: forger })
-          Object.defineProperty(proto, 'constructor', { ...constructorOriginal, value: class Impostor {} })
+          Object.defineProperty(proto, 'constructor', {
+            ...constructorOriginal,
+            value: class Impostor {}
+          })
           return Promise.resolve({ ok: false, reason: 'infected' })
-        },
+        }
       }
       // A first validator that passes, so the swap lands after the service's own first await.
-      const first: IUploadValidator = { name: 'first', validate: jest.fn().mockResolvedValue({ ok: true }) }
+      const first: IUploadValidator = {
+        name: 'first',
+        validate: jest.fn().mockResolvedValue({ ok: true })
+      }
       const service = await buildService(buildOptions(), [first, validator])
       let err: unknown
       try {
@@ -220,7 +280,9 @@ describe('ValidationService', () => {
         Object.defineProperty(proto, 'then', thenOriginal)
       }
       expect(err).toBeInstanceOf(StorageException)
-      const response = (err as StorageException).getResponse() as { error: { details: Record<string, unknown> } }
+      const response = (err as StorageException).getResponse() as {
+        error: { details: Record<string, unknown> }
+      }
       expect(response.error.details.validator).toBeUndefined()
       expect(response.error.details.replaced).toBe(1)
     })
@@ -229,7 +291,7 @@ describe('ValidationService', () => {
       // a rejecting validator must produce VALIDATION_FAILED with the validator name
       const validator: IUploadValidator = {
         name: 'magic-byte-check',
-        validate: jest.fn().mockResolvedValue({ ok: false, reason: 'bad magic bytes' }),
+        validate: jest.fn().mockResolvedValue({ ok: false, reason: 'bad magic bytes' })
       }
       const service = await buildService(buildOptions(), [validator])
       const err = await service
@@ -237,7 +299,9 @@ describe('ValidationService', () => {
         .catch((e: unknown) => e)
       expect(err).toBeInstanceOf(StorageException)
       expect((err as StorageException).code).toBe(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED)
-      const response = (err as StorageException).getResponse() as { error: { details: Record<string, unknown> } }
+      const response = (err as StorageException).getResponse() as {
+        error: { details: Record<string, unknown> }
+      }
       expect(response.error.details.validator).toBe('magic-byte-check')
       expect(response.error.details.reason).toBe('bad magic bytes')
     })
@@ -246,14 +310,16 @@ describe('ValidationService', () => {
       // once a validator fails, subsequent ones must not run
       const v1: IUploadValidator = {
         name: 'first',
-        validate: jest.fn().mockResolvedValue({ ok: false, reason: 'nope' }),
+        validate: jest.fn().mockResolvedValue({ ok: false, reason: 'nope' })
       }
       const v2: IUploadValidator = {
         name: 'second',
-        validate: jest.fn().mockResolvedValue({ ok: true }),
+        validate: jest.fn().mockResolvedValue({ ok: true })
       }
       const service = await buildService(buildOptions(), [v1, v2])
-      await service.validate({ key: 'k', body: Buffer.from('x'), contentType: 'image/png' }).catch(() => null)
+      await service
+        .validate({ key: 'k', body: Buffer.from('x'), contentType: 'image/png' })
+        .catch(() => null)
       expect(v2.validate).not.toHaveBeenCalled()
     })
 
@@ -262,19 +328,19 @@ describe('ValidationService', () => {
       let capturedMetadata: Record<string, string> | undefined
       const validator: IUploadValidator = {
         name: 'meta-spy',
-        validate: jest.fn().mockImplementation(
-          (ctx: { metadata?: Record<string, string> }) => {
-            capturedMetadata = ctx.metadata
-            return Promise.resolve({ ok: true })
-          },
-        ),
+        validate: jest.fn().mockImplementation((ctx: { metadata?: Record<string, string> }) => {
+          capturedMetadata = ctx.metadata
+          return Promise.resolve({ ok: true })
+        })
       }
-      const service = await buildService(buildOptions({ mimeWhitelist: ['image/png'] }), [validator])
+      const service = await buildService(buildOptions({ mimeWhitelist: ['image/png'] }), [
+        validator
+      ])
       await service.validate({
         key: 'k',
         body: Buffer.from('x'),
         contentType: 'image/png',
-        metadata: { owner: 'alice' },
+        metadata: { owner: 'alice' }
       })
       expect(capturedMetadata).toEqual({ owner: 'alice' })
     })
@@ -288,11 +354,16 @@ describe('ValidationService', () => {
         validate: jest.fn().mockImplementation((ctx: Record<string, unknown>) => {
           contexts.push(ctx)
           return Promise.resolve({ ok: true })
-        }),
+        })
       }
       const service = await buildService(buildOptions(), [validator])
 
-      await service.validate({ key: 'k', body: Buffer.from('x'), contentType: 'image/png', size: 42 })
+      await service.validate({
+        key: 'k',
+        body: Buffer.from('x'),
+        contentType: 'image/png',
+        size: 42
+      })
       await service.validate({ key: 'k', body: Buffer.from('x'), contentType: 'image/png' })
 
       expect(contexts[0]?.size).toBe(42)
@@ -308,7 +379,7 @@ describe('ValidationService', () => {
         validate: jest.fn().mockImplementation((ctx: Record<string, unknown>) => {
           contexts.push(ctx)
           return Promise.resolve({ ok: true })
-        }),
+        })
       }
       const service = await buildService(buildOptions(), [validator])
 
@@ -321,14 +392,16 @@ describe('ValidationService', () => {
       let capturedBytes: Buffer | null = null
       const validator: IUploadValidator = {
         name: 'peek-validator',
-        validate: jest.fn().mockImplementation(
-          async (ctx: { readBytes: (n: number) => Promise<Buffer> }) => {
+        validate: jest
+          .fn()
+          .mockImplementation(async (ctx: { readBytes: (n: number) => Promise<Buffer> }) => {
             capturedBytes = await ctx.readBytes(3)
             return { ok: true }
-          },
-        ),
+          })
       }
-      const service = await buildService(buildOptions({ mimeWhitelist: ['image/png'] }), [validator])
+      const service = await buildService(buildOptions({ mimeWhitelist: ['image/png'] }), [
+        validator
+      ])
       await service.validate({ key: 'k', body: Buffer.from('hello'), contentType: 'image/png' })
       expect(capturedBytes).toEqual(Buffer.from('hel'))
     })
@@ -341,10 +414,18 @@ describe('ValidationService', () => {
         validate: jest.fn().mockImplementation(() => {
           order.push('custom')
           return Promise.resolve({ ok: true })
-        }),
+        })
       }
-      const service = await buildService(buildOptions({ mimeWhitelist: ['image/png'], maxSizeBytes: 1000 }), [validator])
-      await service.validate({ key: 'k', body: Buffer.from('x'), contentType: 'image/png', size: 1 })
+      const service = await buildService(
+        buildOptions({ mimeWhitelist: ['image/png'], maxSizeBytes: 1000 }),
+        [validator]
+      )
+      await service.validate({
+        key: 'k',
+        body: Buffer.from('x'),
+        contentType: 'image/png',
+        size: 1
+      })
       // custom must be last (MIME and size ran first, without errors in this case)
       expect(order).toEqual(['custom'])
       expect(validator.validate).toHaveBeenCalledTimes(1)

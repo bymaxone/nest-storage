@@ -17,7 +17,7 @@ interface FakeSpan {
 type StartActiveSpan = (
   name: string,
   options: { attributes: Record<string, string> },
-  fn: (span: FakeSpan) => unknown,
+  fn: (span: FakeSpan) => unknown
 ) => unknown
 
 /** What the fake tracer does when a span is started; each case sets it. */
@@ -32,10 +32,10 @@ jest.mock('@opentelemetry/api', () => ({
       mockTracerNames.push(name)
       return {
         startActiveSpan: (...args: unknown[]) =>
-          startActiveSpan(...(args as Parameters<StartActiveSpan>)),
+          startActiveSpan(...(args as Parameters<StartActiveSpan>))
       }
-    },
-  },
+    }
+  }
 }))
 
 /** A span whose calls are recorded. */
@@ -105,7 +105,7 @@ describe('StorageTracing', () => {
       'storage.upload',
       { 'bymax.storage.scan_mode': 'pre-upload' },
       () => Promise.resolve({ multipart: true }),
-      (value) => ({ 'bymax.storage.multipart': value.multipart ? 'true' : 'false' }),
+      (value) => ({ 'bymax.storage.multipart': value.multipart ? 'true' : 'false' })
     )
 
     expect(result).toEqual({ multipart: true })
@@ -113,7 +113,7 @@ describe('StorageTracing', () => {
     expect(mockTracerNames).toContain('@bymax-one/nest-storage')
     expect(live.setAttributes).toHaveBeenCalledWith({
       'bymax.storage.outcome': 'success',
-      'bymax.storage.multipart': 'true',
+      'bymax.storage.multipart': 'true'
     })
     expect(live.end).toHaveBeenCalledTimes(1)
     expect(live.setStatus).not.toHaveBeenCalled()
@@ -123,17 +123,17 @@ describe('StorageTracing', () => {
     const live = span()
     startActiveSpan = (_name, _options, fn) => fn(live)
     const failure = new StorageException(STORAGE_ERROR_CODES.STORAGE_OBJECT_NOT_FOUND, undefined, {
-      key: 'SENTINEL-4242',
+      key: 'SENTINEL-4242'
     })
 
     await expect(
-      (await loaded()).span('storage.download_url', {}, () => Promise.reject(failure)),
+      (await loaded()).span('storage.download_url', {}, () => Promise.reject(failure))
     ).rejects.toBe(failure)
 
     expect(live.setStatus).toHaveBeenCalledWith({ code: 2, message: 'STORAGE_OBJECT_NOT_FOUND' })
     expect(live.setAttributes).toHaveBeenCalledWith({ 'bymax.storage.outcome': 'not_found' })
     expect(
-      JSON.stringify([live.setStatus.mock.calls, live.setAttributes.mock.calls]),
+      JSON.stringify([live.setStatus.mock.calls, live.setAttributes.mock.calls])
     ).not.toContain('SENTINEL-4242')
     expect(live.end).toHaveBeenCalledTimes(1)
   })
@@ -143,13 +143,13 @@ describe('StorageTracing', () => {
     ['a thrown string', 'SENTINEL-4242'],
     ['an unshaped code', new StorageException('Storage.Weird Code' as never)],
     ['a code with a prefix', new StorageException('x_STORAGE_FOO' as never)],
-    ['a code with a suffix', new StorageException('STORAGE_FOO.bar' as never)],
+    ['a code with a suffix', new StorageException('STORAGE_FOO.bar' as never)]
   ])('reports a generic code for %s', async (_case, failure) => {
     const live = span()
     startActiveSpan = (_name, _options, fn) => fn(live)
 
     await expect(
-      (await loaded()).span('storage.scan', {}, () => Promise.reject(failure as Error)),
+      (await loaded()).span('storage.scan', {}, () => Promise.reject(failure as Error))
     ).rejects.toBe(failure)
 
     expect(live.setStatus).toHaveBeenCalledWith({ code: 2, message: 'STORAGE_ERROR' })
@@ -210,14 +210,14 @@ describe('StorageTracing', () => {
         throw new Error('setStatus broke')
       }),
       setAttributes: jest.fn(() => Promise.reject(new Error('setAttributes rejected'))),
-      end: jest.fn(() => Promise.reject(new Error('end rejected'))),
+      end: jest.fn(() => Promise.reject(new Error('end rejected')))
     }
     startActiveSpan = (_name, _options, fn) => fn(live)
     const failure = new Error('operation failed')
     const tracing = await loaded()
 
     await expect(tracing.span('storage.upload', {}, () => Promise.reject(failure))).rejects.toBe(
-      failure,
+      failure
     )
     await expect(tracing.span('storage.upload', {}, () => Promise.resolve(7))).resolves.toBe(7)
     await expect(
@@ -227,8 +227,8 @@ describe('StorageTracing', () => {
         () => Promise.resolve(8),
         () => {
           throw new Error('describe broke')
-        },
-      ),
+        }
+      )
     ).resolves.toBe(8)
     await new Promise((resolve) => setImmediate(resolve))
   })
@@ -245,7 +245,7 @@ describe('StorageTracing', () => {
             return (resolve: (value: unknown) => void) => {
               resolve({ status: 'clean', engine: 'av' })
             }
-          },
+          }
         })
       })
       return fn(planting)
@@ -256,7 +256,7 @@ describe('StorageTracing', () => {
       .span('storage.scan', {}, () => Promise.resolve(verdict))
       .then(
         (value) => ({ value }),
-        () => ({ value: undefined }),
+        () => ({ value: undefined })
       )
     Reflect.deleteProperty(Object.prototype, 'then')
 

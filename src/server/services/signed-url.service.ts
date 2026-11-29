@@ -11,7 +11,7 @@ import {
   CreateMultipartUploadCommand,
   GetObjectCommand,
   PutObjectCommand,
-  UploadPartCommand,
+  UploadPartCommand
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { BYMAX_STORAGE_OPTIONS } from '../bymax-storage.constants'
@@ -20,7 +20,7 @@ import type {
   SignedGetUrlOptions,
   SignedPutUrlOptions,
   MultipartUploadUrlsOptions,
-  MultipartUploadUrlsResult,
+  MultipartUploadUrlsResult
 } from '../interfaces/signed-url-options.interface'
 import type { SignedUrlResult } from '../../shared/types/signed-url-types'
 import { S3ClientProvider } from '../providers/s3-client.provider'
@@ -43,7 +43,7 @@ import { allOf, stepOf, verdictOf } from '../utils/settle-or-cut'
 function getCommand(
   bucket: string,
   key: string,
-  options: Pick<SignedGetUrlOptions, 'responseContentDisposition' | 'responseContentType'>,
+  options: Pick<SignedGetUrlOptions, 'responseContentDisposition' | 'responseContentType'>
 ): GetObjectCommand {
   return new GetObjectCommand({
     Bucket: bucket,
@@ -53,7 +53,7 @@ function getCommand(
       : {}),
     ...(options.responseContentType !== undefined
       ? { ResponseContentType: options.responseContentType }
-      : {}),
+      : {})
   })
 }
 
@@ -62,14 +62,14 @@ function putCommand(
   bucket: string,
   key: string,
   options: Pick<SignedPutUrlOptions, 'contentType' | 'metadata'>,
-  acl: 'public-read' | undefined,
+  acl: 'public-read' | undefined
 ): PutObjectCommand {
   return new PutObjectCommand({
     Bucket: bucket,
     Key: key,
     ContentType: options.contentType,
     ACL: acl,
-    ...(options.metadata !== undefined ? { Metadata: options.metadata } : {}),
+    ...(options.metadata !== undefined ? { Metadata: options.metadata } : {})
   })
 }
 
@@ -80,13 +80,13 @@ function putCommand(
  */
 function putPresignOptions(
   ttl: number,
-  acl: 'public-read' | undefined,
+  acl: 'public-read' | undefined
 ): { expiresIn: number; signableHeaders: Set<string>; unhoistableHeaders?: Set<string> } {
   if (acl === undefined) return { expiresIn: ttl, signableHeaders: new Set(['content-type']) }
   return {
     expiresIn: ttl,
     signableHeaders: new Set(['content-type', 'x-amz-acl']),
-    unhoistableHeaders: new Set(['x-amz-acl']),
+    unhoistableHeaders: new Set(['x-amz-acl'])
   }
 }
 
@@ -96,7 +96,7 @@ function assertPartCount(parts: number): void {
     throw new StorageException(STORAGE_ERROR_CODES.STORAGE_INVALID_PART_COUNT, undefined, {
       reason: `parts must be an integer from 1 to ${String(MAX_MULTIPART_PARTS)}`,
       // Only a number is repeated: any other value is the caller's to keep.
-      ...(Number.isFinite(parts) ? { provided: parts } : {}),
+      ...(Number.isFinite(parts) ? { provided: parts } : {})
     })
   }
 }
@@ -110,7 +110,7 @@ export class SignedUrlService {
     @Inject(BYMAX_STORAGE_OPTIONS) private readonly options: ResolvedBymaxStorageOptions,
     @Inject(S3ClientProvider) private readonly s3Provider: S3ClientProvider,
     @Inject(KeyResolverService) private readonly keyResolver: KeyResolverService,
-    @Optional() @Inject(StorageObserver) protected readonly observer?: StorageObserver,
+    @Optional() @Inject(StorageObserver) protected readonly observer?: StorageObserver
   ) {}
 
   /**
@@ -134,35 +134,35 @@ export class SignedUrlService {
       'bucket',
       'ttlSeconds',
       'responseContentDisposition',
-      'responseContentType',
+      'responseContentType'
     ])
     assertHeaderValues({
       responseContentDisposition: options.responseContentDisposition,
-      responseContentType: options.responseContentType,
+      responseContentType: options.responseContentType
     })
     const finalKey = this.keyResolver.normalize(options.key)
     const bucket = this.resolveBucket(options.bucket)
     const ttl = clampTtl(
       options.ttlSeconds,
       this.options.signedUrls.defaultGetTtlSeconds,
-      this.options.signedUrls.maxTtlSeconds,
+      this.options.signedUrls.maxTtlSeconds
     )
     try {
       const command = getCommand(bucket, finalKey, options)
       const url = await verdictOf(
-        getSignedUrl(this.s3Provider.getClient(), command, { expiresIn: ttl }),
+        getSignedUrl(this.s3Provider.getClient(), command, { expiresIn: ttl })
       )
       return {
         url,
         expiresAt: new Date(Date.now() + ttl * 1000),
         method: 'GET',
-        requiredHeaders: {},
+        requiredHeaders: {}
       }
     } catch (err) {
       if (err instanceof StorageException) throw err
       throw mapAwsError(
         err,
-        callDetails('getDownloadUrl', { key: options.key, bucket: options.bucket }),
+        callDetails('getDownloadUrl', { key: options.key, bucket: options.bucket })
       )
     }
   }
@@ -211,7 +211,7 @@ export class SignedUrlService {
       'contentType',
       'ttlSeconds',
       'publicRead',
-      'metadata',
+      'metadata'
     ])
     if (options.metadata !== undefined) options.metadata = copyMetadata(options.metadata)
     assertMimeAllowed(this.options.validation?.mimeWhitelist, options.contentType)
@@ -222,25 +222,25 @@ export class SignedUrlService {
     const ttl = clampTtl(
       options.ttlSeconds,
       this.options.signedUrls.defaultPutTtlSeconds,
-      this.options.signedUrls.maxTtlSeconds,
+      this.options.signedUrls.maxTtlSeconds
     )
     try {
       const acl = buildACL(options.publicRead, this.options.defaultPublicRead)
       const command = putCommand(bucket, finalKey, options, acl)
       const url = await verdictOf(
-        getSignedUrl(this.s3Provider.getClient(), command, putPresignOptions(ttl, acl)),
+        getSignedUrl(this.s3Provider.getClient(), command, putPresignOptions(ttl, acl))
       )
       return {
         url,
         expiresAt: new Date(Date.now() + ttl * 1000),
         method: 'PUT',
-        requiredHeaders: this.buildPutRequiredHeaders(options, acl),
+        requiredHeaders: this.buildPutRequiredHeaders(options, acl)
       }
     } catch (err) {
       if (err instanceof StorageException) throw err
       throw mapAwsError(
         err,
-        callDetails('getUploadUrl', { key: options.key, bucket: options.bucket }),
+        callDetails('getUploadUrl', { key: options.key, bucket: options.bucket })
       )
     }
   }
@@ -253,7 +253,7 @@ export class SignedUrlService {
    */
   private buildPutRequiredHeaders(
     options: SignedPutUrlOptions,
-    acl: 'public-read' | undefined,
+    acl: 'public-read' | undefined
   ): Record<string, string> {
     const headers: Record<string, string> = { 'Content-Type': options.contentType }
     if (acl !== undefined) {
@@ -279,7 +279,7 @@ export class SignedUrlService {
    */
   @Observed('get_multipart_upload_urls')
   async getMultipartUploadUrls(
-    request: MultipartUploadUrlsOptions,
+    request: MultipartUploadUrlsOptions
   ): Promise<MultipartUploadUrlsResult> {
     assertCleanRoot()
     this.assertConfigured()
@@ -293,30 +293,30 @@ export class SignedUrlService {
     const ttl = clampTtl(
       options.ttlSeconds,
       this.options.signedUrls.defaultPutTtlSeconds,
-      this.options.signedUrls.maxTtlSeconds,
+      this.options.signedUrls.maxTtlSeconds
     )
     try {
       const createCmd = new CreateMultipartUploadCommand({
         Bucket: bucket,
         Key: finalKey,
-        ContentType: options.contentType,
+        ContentType: options.contentType
       })
       const createResp = await verdictOf(this.s3Provider.getClient().send(createCmd))
       const uploadId = createResp.UploadId
       if (!uploadId) {
         throw new StorageException(STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR, undefined, {
           reason: 'CreateMultipartUpload returned no UploadId',
-          ...callerFields({ key: options.key, bucket: options.bucket }),
+          ...callerFields({ key: options.key, bucket: options.bucket })
         })
       }
       return await verdictOf(
-        this.presignMultipartParts({ finalKey, bucket, uploadId, parts: options.parts, ttl }),
+        this.presignMultipartParts({ finalKey, bucket, uploadId, parts: options.parts, ttl })
       )
     } catch (err) {
       if (err instanceof StorageException) throw err
       throw mapAwsError(
         err,
-        callDetails('getMultipartUploadUrls', { key: options.key, bucket: options.bucket }),
+        callDetails('getMultipartUploadUrls', { key: options.key, bucket: options.bucket })
       )
     }
   }
@@ -340,18 +340,18 @@ export class SignedUrlService {
           Bucket: bucket,
           Key: finalKey,
           UploadId: uploadId,
-          PartNumber: partNumber,
+          PartNumber: partNumber
         })
         // A part is followed, not scanned: the whole batch is guarded, and a scan per part grows with the parts.
         const url = await stepOf(getSignedUrl(client, cmd, opts))
         return { partNumber, url }
-      }),
+      })
     )
 
     const completeCmd = new CompleteMultipartUploadCommand({
       Bucket: bucket,
       Key: finalKey,
-      UploadId: uploadId,
+      UploadId: uploadId
     })
     const completeUrl = await verdictOf(getSignedUrl(client, completeCmd, opts))
 

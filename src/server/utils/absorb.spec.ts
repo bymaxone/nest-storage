@@ -35,8 +35,16 @@ describe('absorb', () => {
   })
 
   it('absorbs a thenable whose then throws and one that rejects', async () => {
-    const throwing = { then: (): never => { throw new Error('then') } }
-    const rejecting = { then: (_ok: unknown, fail: (e: unknown) => void): void => { fail(new Error('no')) } }
+    const throwing = {
+      then: (): never => {
+        throw new Error('then')
+      }
+    }
+    const rejecting = {
+      then: (_ok: unknown, fail: (e: unknown) => void): void => {
+        fail(new Error('no'))
+      }
+    }
 
     expect(() => {
       absorb(() => throwing)

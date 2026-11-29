@@ -26,7 +26,7 @@ export function guardDownloadBody(
   body: NodeJS.ReadableStream,
   idleMs: number,
   context: Record<string, unknown>,
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): NodeJS.ReadableStream {
   if (idleMs === 0) {
     return body
@@ -36,7 +36,7 @@ export function guardDownloadBody(
       return new StorageException(STORAGE_ERROR_CODES.STORAGE_TIMEOUT, undefined, {
         ...context,
         phase: 'body-idle',
-        idleMs: error.idleMs,
+        idleMs: error.idleMs
       })
     }
     // The SDK ends a body it is reading with an AbortError when the caller's signal aborts; any
@@ -58,7 +58,7 @@ export function guardDownloadBody(
 export function mapBodyReadFailure(
   err: unknown,
   signal: AbortSignal | undefined,
-  context: Record<string, unknown>,
+  context: Record<string, unknown>
 ): unknown {
   if (err instanceof StorageException) {
     return err

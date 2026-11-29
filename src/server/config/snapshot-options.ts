@@ -11,7 +11,7 @@ import {
   OPTION_KEYS,
   SCANNER_KEYS,
   SIGNED_URL_KEYS,
-  VALIDATION_KEYS,
+  VALIDATION_KEYS
 } from './option-keys'
 import { bindTo } from '../utils/prototype-guard'
 import { readField } from '../utils/read-once'
@@ -76,7 +76,7 @@ function copyValidator(entry: unknown): unknown {
     validate:
       typeof validate === 'function'
         ? bindTo(validate as (...args: unknown[]) => unknown, entry)
-        : validate,
+        : validate
   }
 }
 
@@ -90,7 +90,7 @@ function copyScanner(impl: unknown): unknown {
   if (!isObject(impl)) return impl
   const scan = readField(impl, 'scan')
   return {
-    scan: typeof scan === 'function' ? bindTo(scan as (...args: unknown[]) => unknown, impl) : scan,
+    scan: typeof scan === 'function' ? bindTo(scan as (...args: unknown[]) => unknown, impl) : scan
   }
 }
 
@@ -100,7 +100,7 @@ const GROUPS = {
   signedUrls: SIGNED_URL_KEYS,
   multipart: MULTIPART_KEYS,
   validation: VALIDATION_KEYS,
-  scanner: SCANNER_KEYS,
+  scanner: SCANNER_KEYS
 } as const
 
 /**

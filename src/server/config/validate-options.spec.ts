@@ -11,12 +11,12 @@ const valid: BymaxStorageModuleOptions = {
   endpoint: 'http://localhost',
   region: 'us-east-1',
   bucket: 'b',
-  credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+  credentials: { accessKeyId: 'k', secretAccessKey: 's' }
 }
 
 const scannerImpl = {
   scan: (): Promise<{ status: 'clean'; engine: string }> =>
-    Promise.resolve({ status: 'clean', engine: 't' }),
+    Promise.resolve({ status: 'clean', engine: 't' })
 }
 
 function reasonOf(fn: () => void): string {
@@ -52,7 +52,7 @@ describe('validateOptions', () => {
     expect(
       reasonOf(() => {
         validateOptions(undefined)
-      }),
+      })
     ).toBe('options object is required')
   })
 
@@ -61,7 +61,7 @@ describe('validateOptions', () => {
     expect(
       reasonOf(() => {
         validateOptions(null)
-      }),
+      })
     ).toBe('options object is required')
   })
 
@@ -69,16 +69,16 @@ describe('validateOptions', () => {
     [
       'endpoint missing',
       { ...valid, endpoint: undefined as unknown as string },
-      'options.endpoint must be a non-empty string',
+      'options.endpoint must be a non-empty string'
     ],
     ['endpoint empty', { ...valid, endpoint: '' }, 'options.endpoint must be a non-empty string'],
     [
       'endpoint non-string',
       { ...valid, endpoint: 123 as unknown as string },
-      'options.endpoint must be a non-empty string',
+      'options.endpoint must be a non-empty string'
     ],
     ['region empty', { ...valid, region: '' }, 'options.region must be a non-empty string'],
-    ['bucket empty', { ...valid, bucket: '' }, 'options.bucket must be a non-empty string'],
+    ['bucket empty', { ...valid, bucket: '' }, 'options.bucket must be a non-empty string']
   ])(
     'should throw STORAGE_INVALID_CONFIG with the field reason when %s',
     (_label, opts, reason) => {
@@ -86,9 +86,9 @@ describe('validateOptions', () => {
       expect(
         reasonOf(() => {
           validateOptions(opts)
-        }),
+        })
       ).toBe(reason)
-    },
+    }
   )
 
   it('should throw when credentials is missing', () => {
@@ -97,9 +97,9 @@ describe('validateOptions', () => {
       reasonOf(() => {
         validateOptions({
           ...valid,
-          credentials: undefined as unknown as BymaxStorageModuleOptions['credentials'],
+          credentials: undefined as unknown as BymaxStorageModuleOptions['credentials']
         })
-      }),
+      })
     ).toBe('options.credentials is required')
   })
 
@@ -115,7 +115,7 @@ describe('validateOptions', () => {
     expect(
       reasonOf(() => {
         validateOptions({ ...valid, signedUrls: { maxTtlSeconds: 0 } })
-      }),
+      })
     ).toMatch(/maxTtlSeconds/)
   })
 
@@ -131,7 +131,7 @@ describe('validateOptions', () => {
     expect(
       reasonOf(() => {
         validateOptions({ ...valid, multipart: { partSizeBytes: 1024 } })
-      }),
+      })
     ).toMatch(/5 MB/)
   })
 
@@ -149,9 +149,9 @@ describe('validateOptions', () => {
       expect(
         reasonOf(() => {
           validateOptions({ ...valid, uploadIdleTimeoutMs: value })
-        }),
+        })
       ).toMatch(/uploadIdleTimeoutMs/)
-    },
+    }
   )
 
   it.each(['requestTimeoutMs', 'maxAttempts'] as const)(
@@ -164,7 +164,7 @@ describe('validateOptions', () => {
       expect(() => {
         validateOptions({ ...valid, [name]: 120_000 })
       }).not.toThrow()
-    },
+    }
   )
 
   it.each([
@@ -181,14 +181,14 @@ describe('validateOptions', () => {
     ['maxAttempts', Number.NaN],
     ['maxAttempts', Number.POSITIVE_INFINITY],
     ['maxAttempts', '3'],
-    ['maxAttempts', null],
+    ['maxAttempts', null]
   ])('should reject %s of %p', (name, value) => {
     // A zero, negative, fractional, non-finite or non-number value would switch the bound off
     // or make the SDK behave undefined; it is a configuration error, named in the reason.
     expect(
       reasonOf(() => {
         validateOptions({ ...valid, [name]: value })
-      }),
+      })
     ).toMatch(new RegExp(name))
   })
 
@@ -206,9 +206,9 @@ describe('validateOptions', () => {
       expect(
         reasonOf(() => {
           validateOptions({ ...valid, bodyIdleTimeoutMs: value })
-        }),
+        })
       ).toMatch(/bodyIdleTimeoutMs/)
-    },
+    }
   )
 
   it.each([
@@ -216,7 +216,7 @@ describe('validateOptions', () => {
     'https://AKIAEXAMPLE@s3.example.com',
     'http://:SECRETEXAMPLE@localhost:9000',
     'AKIAEXAMPLE:SECRETEXAMPLE@s3.example.com:9000',
-    'AKIAEXAMPLE@s3.example.com:9000',
+    'AKIAEXAMPLE@s3.example.com:9000'
   ])('should refuse an endpoint that carries credentials, without echoing them', (endpoint) => {
     // Credentials belong in options.credentials: in the endpoint they reach logs and every returned public URL.
     const reason = reasonOf(() => {
@@ -234,7 +234,7 @@ describe('validateOptions', () => {
     'http://localhost:9000',
     'https://s3.example.com/base/path',
     'minio:9000',
-    'localhost',
+    'localhost'
   ])('should accept the endpoint %s', (endpoint) => {
     // Host, port and path are not credentials; a value that is not a URL is left to the client.
     expect(() => {
@@ -266,7 +266,7 @@ describe('validateOptions', () => {
         '  abc:/AKIAEXAMPLE@cdn.example.com',
         '\u0001 abc:/AKIAEXAMPLE@cdn.example.com',
         'ab\nc:/AKIAEXAMPLE@cdn.example.com',
-        'AKIAEXAMPLE@',
+        'AKIAEXAMPLE@'
       ]) {
         const reason = reasonOf(() => {
           validateOptions({ ...valid, [name]: value })
@@ -277,7 +277,7 @@ describe('validateOptions', () => {
         expect(reason).not.toContain('AKIAEXAMPLE')
         expect(reason).not.toContain('SECRETEXAMPLE')
       }
-    },
+    }
   )
 
   it.each(['publicBaseUrl', 'cdnBaseUrl'])('should accept a %s without credentials', (name) => {
@@ -290,7 +290,7 @@ describe('validateOptions', () => {
       'https://cdn.example.com?mail=a@b',
       'https://cdn.example.com#@x',
       // Only leading spaces and control characters are dropped, so a space inside is no scheme.
-      'ab c:/x@y',
+      'ab c:/x@y'
     ]) {
       expect(() => {
         validateOptions({ ...valid, [name]: value })
@@ -301,7 +301,7 @@ describe('validateOptions', () => {
   it.each([
     ['requestTimeoutMs', 1, false],
     ['uploadIdleTimeoutMs', 0, true],
-    ['bodyIdleTimeoutMs', 0, true],
+    ['bodyIdleTimeoutMs', 0, true]
   ] as const)(
     'should state the range of %s, and that 0 disables the guard only where it does',
     (name, min, zeroAllowed) => {
@@ -312,9 +312,9 @@ describe('validateOptions', () => {
 
       expect(reason).toBe(
         `${name} must be an integer from ${String(min)} to 2147483647` +
-          (zeroAllowed ? ' (0 disables the guard)' : ''),
+          (zeroAllowed ? ' (0 disables the guard)' : '')
       )
-    },
+    }
   )
 
   it.each(['requestTimeoutMs', 'uploadIdleTimeoutMs', 'bodyIdleTimeoutMs'])(
@@ -326,17 +326,17 @@ describe('validateOptions', () => {
       expect(
         reasonOf(() => {
           validateOptions({ ...valid, [name]: longest + 1 })
-        }),
+        })
       ).toContain(name)
       expect(
         reasonOf(() => {
           validateOptions({ ...valid, [name]: Number.MAX_SAFE_INTEGER })
-        }),
+        })
       ).toContain(name)
       expect(() => {
         validateOptions({ ...valid, [name]: longest })
       }).not.toThrow()
-    },
+    }
   )
 
   it('should accept aws:kms with a kmsKeyId', () => {
@@ -351,7 +351,7 @@ describe('validateOptions', () => {
     expect(
       reasonOf(() => {
         validateOptions({ ...valid, serverSideEncryption: 'aws:kms' })
-      }),
+      })
     ).toMatch(/kmsKeyId/)
   })
 
@@ -363,13 +363,13 @@ describe('validateOptions', () => {
         expect(
           reasonOf(() => {
             validateOptions({ ...valid, [name]: bad })
-          }),
+          })
         ).toBe(`options.${name} must be a string of tab, space and printable ASCII characters`)
       }
       expect(() => {
         validateOptions({ ...valid, [name]: 'public, max-age=60' })
       }).not.toThrow()
-    },
+    }
   )
 })
 
@@ -383,17 +383,17 @@ describe('validateOptions: the numeric options in a group', () => {
     ['validation.maxSizeBytes', (value) => ({ validation: { maxSizeBytes: value } })],
     [
       'signedUrls.defaultGetTtlSeconds',
-      (value) => ({ signedUrls: { defaultGetTtlSeconds: value } }),
+      (value) => ({ signedUrls: { defaultGetTtlSeconds: value } })
     ],
     [
       'signedUrls.defaultPutTtlSeconds',
-      (value) => ({ signedUrls: { defaultPutTtlSeconds: value } }),
+      (value) => ({ signedUrls: { defaultPutTtlSeconds: value } })
     ],
     ['signedUrls.maxTtlSeconds', (value) => ({ signedUrls: { maxTtlSeconds: value } })],
     ['multipart.thresholdBytes', (value) => ({ multipart: { thresholdBytes: value } })],
     ['multipart.partSizeBytes', (value) => ({ multipart: { partSizeBytes: value } })],
     ['multipart.queueSize', (value) => ({ multipart: { queueSize: value } })],
-    ['scanner.timeoutMs', (value) => ({ scanner: { impl: scannerImpl, timeoutMs: value } })],
+    ['scanner.timeoutMs', (value) => ({ scanner: { impl: scannerImpl, timeoutMs: value } })]
   ]
 
   describe.each(options)('%s', (name, build) => {
@@ -401,7 +401,7 @@ describe('validateOptions: the numeric options in a group', () => {
       expect(
         reasonOf(() => {
           validateOptions({ ...valid, ...build(value) })
-        }),
+        })
       ).toContain(name)
     })
 
@@ -417,17 +417,17 @@ describe('validateOptions: the numeric options in a group', () => {
     [{ multipart: { queueSize: 0 } }, 'multipart.queueSize must be an integer from 1 to 1000'],
     [
       { signedUrls: { maxTtlSeconds: 0 } },
-      'signedUrls.maxTtlSeconds must be an integer from 1 to 9007199254740991',
+      'signedUrls.maxTtlSeconds must be an integer from 1 to 9007199254740991'
     ],
     [
       { validation: { maxSizeBytes: Number.NaN } },
-      'validation.maxSizeBytes must be an integer from 1 to 9007199254740991',
-    ],
+      'validation.maxSizeBytes must be an integer from 1 to 9007199254740991'
+    ]
   ])('states the range in the reason: %j', (extra, reason) => {
     expect(
       reasonOf(() => {
         validateOptions({ ...valid, ...extra })
-      }),
+      })
     ).toBe(reason)
   })
 
@@ -435,7 +435,7 @@ describe('validateOptions: the numeric options in a group', () => {
     expect(
       reasonOf(() => {
         validateOptions({ ...valid, multipart: { partSizeBytes: 1024 } })
-      }),
+      })
     ).toBe('multipart.partSizeBytes must be an integer >= 5 MB (S3 hard limit) and <= 5 GB')
   })
 
@@ -444,33 +444,33 @@ describe('validateOptions: the numeric options in a group', () => {
     [
       'multipart.partSizeBytes',
       { multipart: { partSizeBytes: 5 * 1024 ** 3 } },
-      { multipart: { partSizeBytes: 5 * 1024 ** 3 + 1 } },
+      { multipart: { partSizeBytes: 5 * 1024 ** 3 + 1 } }
     ],
     [
       'multipart.partSizeBytes',
       { multipart: { partSizeBytes: 5 * 1024 ** 2 } },
-      { multipart: { partSizeBytes: 5 * 1024 ** 2 - 1 } },
+      { multipart: { partSizeBytes: 5 * 1024 ** 2 - 1 } }
     ],
     [
       'validation.maxSizeBytes',
       { validation: { maxSizeBytes: Number.MAX_SAFE_INTEGER } },
-      { validation: { maxSizeBytes: Number.MAX_SAFE_INTEGER + 1 } },
+      { validation: { maxSizeBytes: Number.MAX_SAFE_INTEGER + 1 } }
     ],
     [
       'signedUrls.maxTtlSeconds',
       { signedUrls: { maxTtlSeconds: 1 } },
-      { signedUrls: { maxTtlSeconds: 0 } },
+      { signedUrls: { maxTtlSeconds: 0 } }
     ],
     [
       'scanner.timeoutMs',
       { scanner: { impl: scannerImpl, timeoutMs: 2_147_483_647 } },
-      { scanner: { impl: scannerImpl, timeoutMs: 2_147_483_648 } },
+      { scanner: { impl: scannerImpl, timeoutMs: 2_147_483_648 } }
     ],
     [
       'scanner.timeoutMs',
       { scanner: { impl: scannerImpl, timeoutMs: 1 } },
-      { scanner: { impl: scannerImpl, timeoutMs: 0 } },
-    ],
+      { scanner: { impl: scannerImpl, timeoutMs: 0 } }
+    ]
   ])('%s: accepts its bound and refuses the next value', (_name, atBound, past) => {
     expect(() => {
       validateOptions({ ...valid, ...atBound })
@@ -499,13 +499,13 @@ describe('validateOptions: nullish keys and the retry ceiling', () => {
           signedUrls: {
             defaultGetTtlSeconds: value,
             defaultPutTtlSeconds: value,
-            maxTtlSeconds: value,
+            maxTtlSeconds: value
           },
           multipart: { thresholdBytes: value, partSizeBytes: value, queueSize: value },
-          scanner: { impl: scannerImpl, timeoutMs: value },
+          scanner: { impl: scannerImpl, timeoutMs: value }
         })
       }).not.toThrow()
-    },
+    }
   )
 
   it.each([1e300, Number.MAX_SAFE_INTEGER + 2])(
@@ -514,9 +514,9 @@ describe('validateOptions: nullish keys and the retry ceiling', () => {
       expect(
         reasonOf(() => {
           validateOptions({ ...valid, maxAttempts: value })
-        }),
+        })
       ).toBe('maxAttempts must be an integer from 1 to 9007199254740991')
-    },
+    }
   )
 
   it('accepts a maxAttempts at the ceiling', () => {
@@ -535,12 +535,12 @@ describe('validateOptions: a scanner that would leave scanning silently off', ()
     ['a null impl', { impl: null }],
     ['a string impl', { impl: 'scanner' }],
     ['an impl with no scan function', { impl: {} }],
-    ['an impl whose scan is not a function', { impl: { scan: 'yes' } }],
+    ['an impl whose scan is not a function', { impl: { scan: 'yes' } }]
   ])('refuses a scanner with %s', (_label, scanner) => {
     expect(
       reasonOf(() => {
         validateOptions({ ...valid, scanner })
-      }),
+      })
     ).toBe('scanner.impl must be an object with a scan function')
   })
 
@@ -550,9 +550,9 @@ describe('validateOptions: a scanner that would leave scanning silently off', ()
       expect(
         reasonOf(() => {
           validateOptions({ ...valid, scanner: { impl: scannerImpl, mode } })
-        }),
+        })
       ).toBe("scanner.mode must be 'pre-upload' or 'post-upload'")
-    },
+    }
   )
 
   it.each(['pre-upload', 'post-upload', undefined, null])(
@@ -561,7 +561,7 @@ describe('validateOptions: a scanner that would leave scanning silently off', ()
       expect(() => {
         validateOptions({ ...valid, scanner: { impl: scannerImpl, mode } })
       }).not.toThrow()
-    },
+    }
   )
 
   it.each(['false', 'true', 0, 1, {}])(
@@ -570,9 +570,9 @@ describe('validateOptions: a scanner that would leave scanning silently off', ()
       expect(
         reasonOf(() => {
           validateOptions({ ...valid, scanner: { impl: scannerImpl, rejectOnUnknown: value } })
-        }),
+        })
       ).toBe('scanner.rejectOnUnknown must be a boolean')
-    },
+    }
   )
 
   it.each([true, false, undefined, null])('accepts a rejectOnUnknown of %p', (value) => {
@@ -593,7 +593,7 @@ describe('validateOptions: a scanner that would leave scanning silently off', ()
     expect(
       reasonOf(() => {
         validateOptions({ ...valid, scanner })
-      }),
+      })
     ).toBe('scanner must be an object')
   })
 })
@@ -604,7 +604,7 @@ describe('parsedCarriesCredentials', () => {
     ['https://:password@host', true],
     ['https://user:password@host', true],
     ['https://host', false],
-    ['not a url', false],
+    ['not a url', false]
   ])('reads %s as carrying credentials: %s', (value, expected) => {
     // the URL parser's own reading, asked directly: either part alone is enough
     expect(parsedCarriesCredentials(value)).toBe(expected)
@@ -619,7 +619,7 @@ describe('validateOptions: what precedes the authority', () => {
     ['\\\\host/a@b', false],
     ['user@host', true],
     ['host/a@b', false],
-    ['//a://user@host', false],
+    ['//a://user@host', false]
   ])('reads an endpoint of %s as carrying credentials: %s', (endpoint, refused) => {
     // a scheme with slashes, slashes only, and neither: only an `@` in the authority counts, and a
     // scheme is read at the start only

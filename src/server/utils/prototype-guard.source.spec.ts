@@ -23,7 +23,7 @@ const LOAD_TIME_CALLS: Record<string, string> = {
   'Object.hasOwn.bind': 'own-field reads of a descriptor',
   'Object.is.bind': 'a snapshot compare that treats NaN as equal to itself',
   'Object.defineProperty.bind': 'an own constructor on a promise that is marked as handled',
-  'Object.create.bind': 'the null-prototype details of a refusal',
+  'Object.create.bind': 'the null-prototype details of a refusal'
 }
 
 describe('prototype guard source', () => {
@@ -31,9 +31,9 @@ describe('prototype guard source', () => {
     const calls = new Set(
       [
         ...source.matchAll(
-          /\b((?:Object|Reflect|Set|Array|Symbol|Function|String|RegExp|Map|Number)(?:\.\w+)+)\(/g,
-        ),
-      ].map((m) => m[1]),
+          /\b((?:Object|Reflect|Set|Array|Symbol|Function|String|RegExp|Map|Number)(?:\.\w+)+)\(/g
+        )
+      ].map((m) => m[1])
     )
     expect([...calls].sort()).toEqual(Object.keys(LOAD_TIME_CALLS).sort())
   })

@@ -86,7 +86,7 @@ describe('withExactSize', () => {
   it('passes a body of exactly the declared size through, last byte included', async () => {
     const guarded = withExactSize(
       Readable.from([Buffer.from('ab'), Buffer.from('cd'), Buffer.from('e')]),
-      5,
+      5
     )
 
     expect(await drain(guarded)).toEqual({ bytes: 'abcde', error: undefined })
@@ -95,14 +95,14 @@ describe('withExactSize', () => {
   it('passes an empty body declared as 0 bytes', async () => {
     expect(await drain(withExactSize(Readable.from([]), 0))).toEqual({
       bytes: '',
-      error: undefined,
+      error: undefined
     })
   })
 
   it('accepts a source that sends strings', async () => {
     expect(await drain(withExactSize(Readable.from(['ab', 'c']), 3))).toEqual({
       bytes: 'abc',
-      error: undefined,
+      error: undefined
     })
   })
 
@@ -111,7 +111,7 @@ describe('withExactSize', () => {
     // held back until the source has ended: here it never is released, and the request stays incomplete.
     const guarded = withExactSize(
       Readable.from([Buffer.from('abcd'), Buffer.from('e'), Buffer.from('f')]),
-      5,
+      5
     )
 
     const { bytes, error } = await drain(guarded)
@@ -161,7 +161,7 @@ describe('withExactSize', () => {
       guarded.once('close', () => {
         events.push('close')
         resolve()
-      }),
+      })
     )
 
     source.destroy()
@@ -175,7 +175,7 @@ describe('withExactSize', () => {
     ['the source goes by itself', (s: PassThrough) => s.destroy(), 1],
     ['the consumer destroys the guard', (_s: PassThrough, g: Readable) => g.destroy(), 0],
     ['the source fails', (s: PassThrough) => s.destroy(new Error('source failed')), 0],
-    ['the source ends', (s: PassThrough, g: Readable) => (g.resume(), s.end('0123456789')), 0],
+    ['the source ends', (s: PassThrough, g: Readable) => (g.resume(), s.end('0123456789')), 0]
   ])('says the source was lost only when %s', async (_how, break_, times) => {
     const source = new PassThrough()
     const guarded = withExactSize(source, 10)
@@ -239,7 +239,7 @@ describe('withExactSize on a source that had already failed', () => {
     ['destroyed', (s: PassThrough) => s.destroy(), lost],
     ['destroyed with an error', (s: PassThrough) => s.destroy(new Error('source failed')), own],
     ['ended and destroyed unread', (s: PassThrough) => s.end('abc').destroy(), lost],
-    ['written and destroyed unread', (s: PassThrough) => (s.write('abc'), s.destroy()), lost],
+    ['written and destroyed unread', (s: PassThrough) => (s.write('abc'), s.destroy()), lost]
   ])('fails a source %s, closed or not yet', async (_how, break_, expected) => {
     for (const closed of [false, true]) {
       const source = new PassThrough()
@@ -289,7 +289,7 @@ describe('withExactSize on a source that had already failed', () => {
       autoDestroy: false,
       transform(_chunk, _encoding, callback) {
         callback(new Error('source failed'))
-      },
+      }
     })
     source.once('error', () => undefined)
     source.write('x')
@@ -307,7 +307,7 @@ describe('withExactSize on a source that had already failed', () => {
 
   it.each([
     ['errored', new Error('source failed'), { message: 'source failed' }],
-    ['destroyed', undefined, { code: 'ERR_STREAM_PREMATURE_CLOSE' }],
+    ['destroyed', undefined, { code: 'ERR_STREAM_PREMATURE_CLOSE' }]
   ])(
     'fails the read of an already %s source with what ended it',
     async (_state, cause, expected) => {
@@ -323,7 +323,7 @@ describe('withExactSize on a source that had already failed', () => {
       })()
 
       await expect(read).rejects.toMatchObject(expected)
-    },
+    }
   )
 })
 
@@ -337,7 +337,7 @@ describe('withSizeLimit on a source that had already failed', () => {
     ['destroyed', (s: PassThrough) => s.destroy(), lost],
     ['destroyed with an error', (s: PassThrough) => s.destroy(new Error('source failed')), own],
     ['ended and destroyed unread', (s: PassThrough) => s.end('abc').destroy(), lost],
-    ['written and destroyed unread', (s: PassThrough) => (s.write('abc'), s.destroy()), lost],
+    ['written and destroyed unread', (s: PassThrough) => (s.write('abc'), s.destroy()), lost]
   ])('fails a source %s, closed or not yet', async (_how, break_, expected) => {
     for (const kind of ['declared', 'max'] as const) {
       for (const closed of [false, true]) {
@@ -393,7 +393,7 @@ describe('withSizeLimit on a source that reports its error after it was destroye
       read: () => undefined,
       destroy: (_error, callback) => {
         process.nextTick(callback, new Error('late'))
-      },
+      }
     })
     source.destroy()
     const errors: unknown[] = []

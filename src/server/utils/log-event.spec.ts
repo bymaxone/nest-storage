@@ -9,22 +9,25 @@ function sink(): { [K in keyof LogSink]: jest.Mock<unknown, [unknown]> } {
     debug: jest.fn<unknown, [unknown]>(),
     log: jest.fn<unknown, [unknown]>(),
     warn: jest.fn<unknown, [unknown]>(),
-    error: jest.fn<unknown, [unknown]>(),
+    error: jest.fn<unknown, [unknown]>()
   }
 }
 
 describe('emit', () => {
-  it.each(['debug', 'log', 'warn', 'error'] as const)('hands the entry to the %s method and to no other', (level) => {
-    const logger = sink()
-    const entry = { event: 'STORAGE_TEST', message: 'text', field: 1 }
+  it.each(['debug', 'log', 'warn', 'error'] as const)(
+    'hands the entry to the %s method and to no other',
+    (level) => {
+      const logger = sink()
+      const entry = { event: 'STORAGE_TEST', message: 'text', field: 1 }
 
-    emit(logger, level, entry)
+      emit(logger, level, entry)
 
-    for (const name of ['debug', 'log', 'warn', 'error'] as const) {
-      expect(logger[name]).toHaveBeenCalledTimes(name === level ? 1 : 0)
+      for (const name of ['debug', 'log', 'warn', 'error'] as const) {
+        expect(logger[name]).toHaveBeenCalledTimes(name === level ? 1 : 0)
+      }
+      expect(logger[level]).toHaveBeenCalledWith(entry)
     }
-    expect(logger[level]).toHaveBeenCalledWith(entry)
-  })
+  )
 
   it('does not fail when the logger throws', () => {
     const logger = sink()

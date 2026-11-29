@@ -20,7 +20,7 @@ const server: Options = {
   clean: false,
   splitting: false,
   treeshake: true,
-  sourcemap: false,
+  sourcemap: false
 }
 
 /**
@@ -40,7 +40,7 @@ const observability: Options = {
   clean: false,
   splitting: false,
   treeshake: true,
-  sourcemap: false,
+  sourcemap: false
 }
 
 const shared: Options = {
@@ -54,7 +54,7 @@ const shared: Options = {
   clean: false,
   splitting: false,
   treeshake: true,
-  sourcemap: false,
+  sourcemap: false
 }
 
 export default defineConfig([server, observability, shared])

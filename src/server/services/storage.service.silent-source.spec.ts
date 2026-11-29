@@ -17,9 +17,9 @@ const IDLE_MS = 150
 const scanned: Partial<BymaxStorageModuleOptions> = {
   scanner: {
     impl: { scan: () => Promise.resolve({ status: 'clean' as const, engine: 'test' }) },
-    mode: 'pre-upload',
+    mode: 'pre-upload'
   },
-  validation: { maxSizeBytes: 4096 },
+  validation: { maxSizeBytes: 4096 }
 }
 
 const peeked: Partial<BymaxStorageModuleOptions> = {
@@ -30,10 +30,10 @@ const peeked: Partial<BymaxStorageModuleOptions> = {
         validate: async (input) => {
           await input.readBytes?.(1024)
           return { ok: true }
-        },
-      },
-    ],
-  },
+        }
+      }
+    ]
+  }
 }
 
 /** A source that gives one chunk and then nothing, neither ending nor failing. */
@@ -103,9 +103,9 @@ describe('a source read ahead of the request', () => {
           responseChecksumValidation: 'WHEN_REQUIRED',
           maxAttempts: 1,
           uploadIdleTimeoutMs: IDLE_MS,
-          ...extra,
-        }),
-      ],
+          ...extra
+        })
+      ]
     }).compile()
     await moduleRef.init()
     return moduleRef.get(StorageService)
@@ -115,21 +115,21 @@ describe('a source read ahead of the request', () => {
     storage: StorageService,
     body: Readable,
     size?: number,
-    abortSignal?: AbortSignal,
+    abortSignal?: AbortSignal
   ): Promise<unknown> =>
     storage.upload({
       key: 'k',
       body,
       contentType: 'text/plain',
       ...(size === undefined ? {} : { size }),
-      ...(abortSignal === undefined ? {} : { abortSignal }),
+      ...(abortSignal === undefined ? {} : { abortSignal })
     })
 
   it.each([
     ['a pre-upload scan, size declared', scanned, 64],
     ['a pre-upload scan, no size', scanned, undefined],
     ['a validator that reads ahead, size declared', peeked, 64],
-    ['a validator that reads ahead, no size', peeked, undefined],
+    ['a validator that reads ahead, no size', peeked, undefined]
   ])('is given up when it goes silent under %s', async (_n, options, size) => {
     const storage = await storageWith(options)
     const body = silent()
@@ -138,9 +138,9 @@ describe('a source read ahead of the request', () => {
       response: {
         error: {
           code: STORAGE_ERROR_CODES.STORAGE_TIMEOUT,
-          details: { phase: 'source-idle', idleMs: IDLE_MS },
-        },
-      },
+          details: { phase: 'source-idle', idleMs: IDLE_MS }
+        }
+      }
     })
     expect(body.destroyed).toBe(true)
     expect(requests).toBe(0)
@@ -148,12 +148,12 @@ describe('a source read ahead of the request', () => {
 
   it.each([
     ['a single request', 64, 'upload-single'],
-    ['parts', undefined, 'upload-multipart'],
+    ['parts', undefined, 'upload-multipart']
   ])('names the upload the scan would have fed: %s', async (_n, size, op) => {
     const storage = await storageWith(scanned)
 
     await expect(upload(storage, silent(), size)).rejects.toMatchObject({
-      response: { error: { details: { op } } },
+      response: { error: { details: { op } } }
     })
   })
 
@@ -161,7 +161,7 @@ describe('a source read ahead of the request', () => {
     const storage = await storageWith(peeked)
 
     await expect(upload(storage, silent(), 64)).rejects.toMatchObject({
-      response: { error: { details: { op: 'upload' } } },
+      response: { error: { details: { op: 'upload' } } }
     })
   })
 
@@ -174,17 +174,17 @@ describe('a source read ahead of the request', () => {
             validate: async (input) => {
               await input.readBytes?.(1024).catch(() => undefined)
               return { ok: true }
-            },
-          },
-        ],
-      },
+            }
+          }
+        ]
+      }
     })
     const body = silent()
 
     const outcome = await upload(storage, body, 64).catch((error: unknown) => error)
 
     expect(outcome).toMatchObject({
-      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR } },
+      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR } }
     })
     expect(body.destroyed).toBe(true)
     expect(requests).toBe(0)
@@ -192,7 +192,7 @@ describe('a source read ahead of the request', () => {
 
   it.each([
     ['a pre-upload scan', scanned],
-    ['a validator that reads ahead', peeked],
+    ['a validator that reads ahead', peeked]
   ])('is waited for while it keeps delivering under %s', async (_n, options) => {
     const storage = await storageWith(options)
 
@@ -202,7 +202,7 @@ describe('a source read ahead of the request', () => {
 
   it.each([
     ['a pre-upload scan', scanned],
-    ['a validator that reads ahead', peeked],
+    ['a validator that reads ahead', peeked]
   ])('is not timed when the idle time is 0, under %s', async (_n, options) => {
     const storage = await storageWith({ ...options, uploadIdleTimeoutMs: 0 })
     const controller = new AbortController()
@@ -215,10 +215,10 @@ describe('a source read ahead of the request', () => {
         key: 'k',
         body: silent(),
         contentType: 'text/plain',
-        abortSignal: controller.signal,
-      }),
+        abortSignal: controller.signal
+      })
     ).rejects.toMatchObject({
-      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_REQUEST_ABORTED } },
+      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_REQUEST_ABORTED } }
     })
   })
 
@@ -226,7 +226,7 @@ describe('a source read ahead of the request', () => {
   // An error raised with nothing listening would fail the running test.
   it.each([
     ['a pre-upload scan', scanned],
-    ['a validator that reads ahead', peeked],
+    ['a validator that reads ahead', peeked]
   ])('leaves the stream as an abort leaves it, under %s', async (_n, options) => {
     const left = async (extra: Partial<BymaxStorageModuleOptions>): Promise<string[]> => {
       const storage = await storageWith({ ...options, ...extra })

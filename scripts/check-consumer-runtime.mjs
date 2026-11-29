@@ -20,7 +20,15 @@
  * Usage: `node scripts/check-consumer-runtime.mjs` (run after `pnpm build`).
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -34,39 +42,39 @@ const consumerDir = join(rootDir, '.consumer-runtime-check')
 
 /** Subpath → the values a consumer must find on it. */
 const SUBPATHS = {
-  ".": [
-    "BymaxStorageModule",
-    "StorageService",
-    "SignedUrlService",
-    "StorageException",
-    "NoOpFileScanner",
-    "NoOpUploadValidator",
-    "providerRecipes",
-    "STORAGE_ERROR_CODES",
-    "BYMAX_STORAGE_OPTIONS",
-    "BYMAX_STORAGE_S3_CLIENT",
-    "StorageMetricsTally",
-    "STORAGE_OPERATIONS",
-    "STORAGE_OUTCOMES",
-    "SCAN_VERDICTS"
+  '.': [
+    'BymaxStorageModule',
+    'StorageService',
+    'SignedUrlService',
+    'StorageException',
+    'NoOpFileScanner',
+    'NoOpUploadValidator',
+    'providerRecipes',
+    'STORAGE_ERROR_CODES',
+    'BYMAX_STORAGE_OPTIONS',
+    'BYMAX_STORAGE_S3_CLIENT',
+    'StorageMetricsTally',
+    'STORAGE_OPERATIONS',
+    'STORAGE_OUTCOMES',
+    'SCAN_VERDICTS'
   ],
-  "./observability": [
-    "StorageMetrics",
-    "StorageHealthIndicator",
-    "METRICS_CONTRIBUTOR_METADATA",
-    "HEALTH_INDICATOR_METADATA",
-    "STORAGE_HEALTH_INDICATOR_NAME"
+  './observability': [
+    'StorageMetrics',
+    'StorageHealthIndicator',
+    'METRICS_CONTRIBUTOR_METADATA',
+    'HEALTH_INDICATOR_METADATA',
+    'STORAGE_HEALTH_INDICATOR_NAME'
   ],
-  "./shared": [
-    "STORAGE_ERROR_CODES",
-    "DEFAULT_SIGNED_URL_TTL_SECONDS",
-    "MAX_SIGNED_URL_TTL_SECONDS",
-    "DEFAULT_IMAGE_MIME_WHITELIST",
-    "DEFAULT_VIDEO_MIME_WHITELIST",
-    "DEFAULT_DOC_MIME_WHITELIST",
-    "DEFAULT_MULTIPART_THRESHOLD_BYTES",
-    "DEFAULT_MULTIPART_PART_SIZE_BYTES",
-    "DEFAULT_MULTIPART_QUEUE_SIZE"
+  './shared': [
+    'STORAGE_ERROR_CODES',
+    'DEFAULT_SIGNED_URL_TTL_SECONDS',
+    'MAX_SIGNED_URL_TTL_SECONDS',
+    'DEFAULT_IMAGE_MIME_WHITELIST',
+    'DEFAULT_VIDEO_MIME_WHITELIST',
+    'DEFAULT_DOC_MIME_WHITELIST',
+    'DEFAULT_MULTIPART_THRESHOLD_BYTES',
+    'DEFAULT_MULTIPART_PART_SIZE_BYTES',
+    'DEFAULT_MULTIPART_QUEUE_SIZE'
   ]
 }
 
@@ -95,7 +103,9 @@ const esmProbe = `${Object.keys(SUBPATHS)
   .map((s, i) => `import * as m${i} from '${specifier(s)}'`)
   .join('\n')}
 const SUBPATHS = ${JSON.stringify(SUBPATHS)}
-const loaded = { ${Object.keys(SUBPATHS).map((s, i) => `'${s}': m${i}`).join(', ')} }
+const loaded = { ${Object.keys(SUBPATHS)
+  .map((s, i) => `'${s}': m${i}`)
+  .join(', ')} }
 const FORMAT = 'ESM'
 ${probeBody}`
 
@@ -103,7 +113,9 @@ const cjsProbe = `${Object.keys(SUBPATHS)
   .map((s, i) => `const m${i} = require('${specifier(s)}')`)
   .join('\n')}
 const SUBPATHS = ${JSON.stringify(SUBPATHS)}
-const loaded = { ${Object.keys(SUBPATHS).map((s, i) => `'${s}': m${i}`).join(', ')} }
+const loaded = { ${Object.keys(SUBPATHS)
+  .map((s, i) => `'${s}': m${i}`)
+  .join(', ')} }
 const FORMAT = 'CJS'
 ${probeBody}`
 
@@ -151,7 +163,7 @@ try {
     // package npm resolved from the caller's cwd.
     run('npm', ['pack', '--ignore-scripts', '--silent', '--pack-destination', packDir], {
       cwd: rootDir,
-      env: packEnv,
+      env: packEnv
     })
     const packed = readdirSync(packDir).filter((name) => name.endsWith('.tgz'))
     if (packed.length !== 1) {
@@ -166,7 +178,7 @@ try {
 
   writeFileSync(
     join(consumerDir, 'package.json'),
-    `${JSON.stringify({ name: 'consumer-runtime-check', private: true, version: '0.0.0', type: 'module' }, null, 2)}\n`,
+    `${JSON.stringify({ name: 'consumer-runtime-check', private: true, version: '0.0.0', type: 'module' }, null, 2)}\n`
   )
   writeFileSync(join(consumerDir, 'probe.mjs'), esmProbe)
   writeFileSync(join(consumerDir, 'probe.cjs'), cjsProbe)

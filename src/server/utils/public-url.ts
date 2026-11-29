@@ -9,12 +9,10 @@ import { trimTrailingSlashes } from './trim-trailing-slashes'
 export function buildPublicUrl(
   options: Pick<ResolvedBymaxStorageOptions, 'cdnBaseUrl' | 'publicBaseUrl'>,
   finalKey: string,
-  bucket: string,
+  bucket: string
 ): string {
   const base = trimTrailingSlashes(options.cdnBaseUrl ?? options.publicBaseUrl)
-  return baseCarriesBucket(base, bucket)
-    ? `${base}/${finalKey}`
-    : `${base}/${bucket}/${finalKey}`
+  return baseCarriesBucket(base, bucket) ? `${base}/${finalKey}` : `${base}/${bucket}/${finalKey}`
 }
 
 /**

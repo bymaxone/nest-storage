@@ -15,8 +15,16 @@ export { BucketLifecycleService } from './services/bucket-lifecycle.service'
 
 // Observability: the counts the optional `observability` subpath publishes, and the closed sets they are keyed by
 export { StorageMetricsTally } from './observability/storage-metrics-tally'
-export { STORAGE_OPERATIONS, STORAGE_OUTCOMES, SCAN_VERDICTS } from './observability/storage-operations'
-export type { StorageOperation, StorageOutcome, ScanVerdict } from './observability/storage-operations'
+export {
+  STORAGE_OPERATIONS,
+  STORAGE_OUTCOMES,
+  SCAN_VERDICTS
+} from './observability/storage-operations'
+export type {
+  StorageOperation,
+  StorageOutcome,
+  ScanVerdict
+} from './observability/storage-operations'
 
 // No-op helpers (default implementations for validation and scanning)
 export { NoOpUploadValidator } from './providers/no-op-validator'
@@ -30,7 +38,7 @@ export {
   BYMAX_STORAGE_OPTIONS,
   BYMAX_STORAGE_S3_CLIENT,
   BYMAX_STORAGE_UPLOAD_VALIDATORS,
-  BYMAX_STORAGE_FILE_SCANNER,
+  BYMAX_STORAGE_FILE_SCANNER
 } from './bymax-storage.constants'
 
 // Interfaces
@@ -60,7 +68,7 @@ export type {
   LifecycleBucketOptions,
   ExpirationRuleInput,
   AbortMultipartRuleInput,
-  LifecycleRuleInput,
+  LifecycleRuleInput
 } from './interfaces'
 
 // Errors

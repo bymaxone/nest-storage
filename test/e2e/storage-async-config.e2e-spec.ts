@@ -26,7 +26,7 @@ class StubConfigModule {
     return {
       module: StubConfigModule,
       providers: [{ provide: StubConfigService, useValue: config }],
-      exports: [StubConfigService],
+      exports: [StubConfigService]
     }
   }
 }
@@ -42,7 +42,7 @@ describe('Storage E2E — forRootAsync config', () => {
       endpoint: minio.endpoint,
       bucket: minio.bucket,
       accessKeyId: minio.accessKeyId,
-      secretAccessKey: minio.secretAccessKey,
+      secretAccessKey: minio.secretAccessKey
     })
     moduleRef = await Test.createTestingModule({
       imports: [
@@ -57,15 +57,15 @@ describe('Storage E2E — forRootAsync config', () => {
               bucket: cfg.get('bucket'),
               credentials: {
                 accessKeyId: cfg.get('accessKeyId'),
-                secretAccessKey: cfg.get('secretAccessKey'),
+                secretAccessKey: cfg.get('secretAccessKey')
               },
               forcePathStyle: true,
               requestChecksumCalculation: 'WHEN_REQUIRED',
-              responseChecksumValidation: 'WHEN_REQUIRED',
+              responseChecksumValidation: 'WHEN_REQUIRED'
             }
-          },
-        }),
-      ],
+          }
+        })
+      ]
     }).compile()
     await moduleRef.init()
     storage = moduleRef.get(StorageService)

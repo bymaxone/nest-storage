@@ -22,7 +22,7 @@ import {
   isBufferLike,
   readStreamUpTo,
   toUploadBody,
-  type UploadBody,
+  type UploadBody
 } from './stream-utils'
 import { verdictOf } from './settle-or-cut'
 
@@ -61,7 +61,7 @@ export function withBytesBody(options: UploadOptions): UploadOptions {
 export function boundStreamSize(
   body: UploadBody,
   declaredSize: number | undefined,
-  options: ResolvedBymaxStorageOptions,
+  options: ResolvedBymaxStorageOptions
 ): UploadBody {
   // A declared size above the maximum is refused before this point, so it is the lower bound.
   const limit = declaredSize ?? options.validation?.maxSizeBytes
@@ -80,7 +80,7 @@ export function boundStreamSize(
 function scanReadFailure(
   err: unknown,
   strategy: ReturnType<typeof pickUploadStrategy>,
-  context: Record<string, unknown>,
+  context: Record<string, unknown>
 ): StorageException {
   const op = strategy === 'multipart' ? 'upload-multipart' : 'upload-single'
   // The single request reports the abort of its send, not what the stream raised.
@@ -106,7 +106,7 @@ export async function bufferStreamForScan(
   body: NodeJS.ReadableStream,
   context: Record<string, unknown>,
   declaredSize: number | undefined,
-  options: ResolvedBymaxStorageOptions,
+  options: ResolvedBymaxStorageOptions
 ): Promise<Buffer> {
   const maxSizeBytes = options.validation?.maxSizeBytes
   if (maxSizeBytes === undefined) {
@@ -114,7 +114,7 @@ export async function bufferStreamForScan(
     throw new StorageException(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED, undefined, {
       ...context,
       reason:
-        'Pre-upload scanning of a stream needs validation.maxSizeBytes to bound the buffer; set it or use scanner mode post-upload',
+        'Pre-upload scanning of a stream needs validation.maxSizeBytes to bound the buffer; set it or use scanner mode post-upload'
     })
   }
   // Read before the first byte: the strategy is the one the caller's stream would have been sent with.
@@ -142,7 +142,7 @@ export async function bufferStreamForScan(
       ...context,
       maxSizeBytes,
       reason:
-        'The stream is longer than validation.maxSizeBytes, so it cannot be scanned before upload',
+        'The stream is longer than validation.maxSizeBytes, so it cannot be scanned before upload'
     })
   }
   return buffered
@@ -161,7 +161,7 @@ export async function bufferStreamForScan(
 export function assertScannedSize(
   body: UploadBody,
   declaredSize: number | undefined,
-  context: Record<string, unknown>,
+  context: Record<string, unknown>
 ): void {
   if (!isBufferLike(body) || declaredSize === undefined || body.byteLength === declaredSize) {
     return

@@ -12,7 +12,7 @@ import { KeyResolverService } from './key-resolver.service'
 import { SignedUrlService } from './signed-url.service'
 
 jest.mock('@aws-sdk/s3-request-presigner', () => ({
-  getSignedUrl: jest.fn().mockResolvedValue('https://signed.example/o?X-Amz-Signature=sig'),
+  getSignedUrl: jest.fn().mockResolvedValue('https://signed.example/o?X-Amz-Signature=sig')
 }))
 
 type Outcome = 'signed' | 'STORAGE_MIME_NOT_ALLOWED' | 'STORAGE_VALIDATION_FAILED'
@@ -29,53 +29,53 @@ const ROWS: readonly (readonly [string, string, Outcome, Outcome])[] = [
     'CR in the parameter',
     'text/plain; charset=utf-8\r',
     'STORAGE_MIME_NOT_ALLOWED',
-    'STORAGE_VALIDATION_FAILED',
+    'STORAGE_VALIDATION_FAILED'
   ],
   [
     'LF in the parameter',
     'text/plain; charset=utf-8\nx',
     'STORAGE_MIME_NOT_ALLOWED',
-    'STORAGE_VALIDATION_FAILED',
+    'STORAGE_VALIDATION_FAILED'
   ],
   [
     'CRLF header injection',
     'text/plain; charset=utf-8\r\nX-Injected: 1',
     'STORAGE_MIME_NOT_ALLOWED',
-    'STORAGE_VALIDATION_FAILED',
+    'STORAGE_VALIDATION_FAILED'
   ],
   [
     'NUL in the parameter',
     'text/plain; charset=utf\u00008',
     'STORAGE_MIME_NOT_ALLOWED',
-    'STORAGE_VALIDATION_FAILED',
+    'STORAGE_VALIDATION_FAILED'
   ],
   [
     'DEL in the parameter',
     'text/plain; charset=utf\u007f8',
     'STORAGE_MIME_NOT_ALLOWED',
-    'STORAGE_VALIDATION_FAILED',
+    'STORAGE_VALIDATION_FAILED'
   ],
   [
     'vertical tab in the parameter',
     'text/plain; charset=utf\u000b8',
     'STORAGE_MIME_NOT_ALLOWED',
-    'STORAGE_VALIDATION_FAILED',
+    'STORAGE_VALIDATION_FAILED'
   ],
   [
     'non-ASCII letter',
     'text/plain; charset=café',
     'STORAGE_MIME_NOT_ALLOWED',
-    'STORAGE_VALIDATION_FAILED',
+    'STORAGE_VALIDATION_FAILED'
   ],
   [
     'no-break space',
     'text/plain; charset=utf-8',
     'STORAGE_MIME_NOT_ALLOWED',
-    'STORAGE_VALIDATION_FAILED',
+    'STORAGE_VALIDATION_FAILED'
   ],
   ['emoji', 'text/plain; name=\u{1F600}', 'STORAGE_MIME_NOT_ALLOWED', 'STORAGE_VALIDATION_FAILED'],
   ['comma list', 'text/plain; charset=utf-8, text/html', 'STORAGE_MIME_NOT_ALLOWED', 'signed'],
-  ['type outside the whitelist', 'text/html', 'STORAGE_MIME_NOT_ALLOWED', 'signed'],
+  ['type outside the whitelist', 'text/html', 'STORAGE_MIME_NOT_ALLOWED', 'signed']
 ]
 
 async function signerWith(mimeWhitelist?: string[]): Promise<SignedUrlService> {
@@ -84,15 +84,15 @@ async function signerWith(mimeWhitelist?: string[]): Promise<SignedUrlService> {
     region: 'us-east-1',
     bucket: 'b',
     credentials: { accessKeyId: 'key', secretAccessKey: 'secret' },
-    ...(mimeWhitelist === undefined ? {} : { validation: { mimeWhitelist } }),
+    ...(mimeWhitelist === undefined ? {} : { validation: { mimeWhitelist } })
   })
   const moduleRef = await Test.createTestingModule({
     providers: [
       SignedUrlService,
       { provide: BYMAX_STORAGE_OPTIONS, useValue: options },
       { provide: S3ClientProvider, useValue: { isConfigured: () => true, getClient: () => ({}) } },
-      { provide: KeyResolverService, useValue: { normalize: (key: string) => key } },
-    ],
+      { provide: KeyResolverService, useValue: { normalize: (key: string) => key } }
+    ]
   }).compile()
   return moduleRef.get(SignedUrlService)
 }
@@ -109,7 +109,7 @@ async function outcomeOf(service: SignedUrlService, contentType: string): Promis
 /** The details of the error `getUploadUrl` throws for `contentType`, or `undefined` when it signs. */
 async function detailsOf(
   service: SignedUrlService,
-  contentType: string,
+  contentType: string
 ): Promise<Record<string, unknown> | undefined> {
   try {
     await service.getUploadUrl({ key: 'g70/object.txt', contentType })
@@ -138,7 +138,7 @@ describe('getUploadUrl content-type table', () => {
       }
       expect(details).not.toHaveProperty('whitelist')
       expect(JSON.stringify(details)).not.toContain('image/*')
-    },
+    }
   )
 
   it.each(ROWS)('with a whitelist: %s', async (_label, contentType, withWhitelist) => {
@@ -153,6 +153,6 @@ describe('getUploadUrl content-type table', () => {
       const service = await signerWith()
 
       expect(await outcomeOf(service, contentType)).toBe(withoutWhitelist)
-    },
+    }
   )
 })

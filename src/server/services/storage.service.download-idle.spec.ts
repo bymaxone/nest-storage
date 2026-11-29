@@ -52,11 +52,17 @@ describe('download body idle timeout', () => {
     server = createServer((_req, res) => {
       responses.add(res)
       if (mode === 'stall') {
-        res.writeHead(200, { 'content-length': String(4 * MIB), 'content-type': 'application/octet-stream' })
+        res.writeHead(200, {
+          'content-length': String(4 * MIB),
+          'content-type': 'application/octet-stream'
+        })
         res.write(Buffer.alloc(1024, 1))
         return
       }
-      res.writeHead(200, { 'content-length': String(4 * MIB), 'content-type': 'application/octet-stream' })
+      res.writeHead(200, {
+        'content-length': String(4 * MIB),
+        'content-type': 'application/octet-stream'
+      })
       res.end(Buffer.alloc(4 * MIB, 2))
     })
     server.on('connection', (socket) => {
@@ -102,9 +108,9 @@ describe('download body idle timeout', () => {
           responseChecksumValidation: 'WHEN_REQUIRED',
           maxAttempts: 1,
           requestTimeoutMs: 5000,
-          ...extra,
-        }),
-      ],
+          ...extra
+        })
+      ]
     }).compile()
     await moduleRef.init()
     return moduleRef.get(StorageService)
@@ -162,7 +168,10 @@ describe('download body idle timeout', () => {
     const storage = await storageWith({ bodyIdleTimeoutMs: 0 })
     const { stream } = await storage.download({ key: 'k' })
 
-    const outcome = await Promise.race([drain(stream), sleep(IDLE_MS * 4).then(() => 'STILL_WAITING')])
+    const outcome = await Promise.race([
+      drain(stream),
+      sleep(IDLE_MS * 4).then(() => 'STILL_WAITING')
+    ])
 
     expect(outcome).toBe('STILL_WAITING')
     destroyStream(stream)

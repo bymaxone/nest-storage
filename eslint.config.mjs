@@ -19,8 +19,8 @@ export default tseslint.config(
       '**/*.mjs',
       '**/*.cjs',
       '*.config.ts',
-      'jest.*.config.ts',
-    ],
+      'jest.*.config.ts'
+    ]
   },
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
@@ -29,8 +29,8 @@ export default tseslint.config(
     languageOptions: {
       parserOptions: {
         project: ['./tsconfig.eslint.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
+        tsconfigRootDir: import.meta.dirname
+      }
     },
     rules: {
       // NestJS module/provider classes are decorated and may legitimately carry
@@ -39,13 +39,13 @@ export default tseslint.config(
       '@typescript-eslint/explicit-function-return-type': ['error', { allowExpressions: true }],
       '@typescript-eslint/consistent-type-imports': [
         'error',
-        { prefer: 'type-imports', fixStyle: 'separate-type-imports' },
+        { prefer: 'type-imports', fixStyle: 'separate-type-imports' }
       ],
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
-      ],
-    },
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }
+      ]
+    }
   },
   {
     // AGENTS.md: a function over 50 lines is a finding for what a change introduces. Lines are
@@ -60,9 +60,9 @@ export default tseslint.config(
     rules: {
       'max-lines-per-function': [
         'error',
-        { max: 50, skipBlankLines: false, skipComments: false, IIFEs: true },
-      ],
-    },
+        { max: 50, skipBlankLines: false, skipComments: false, IIFEs: true }
+      ]
+    }
   },
   {
     // Every await on a library path goes through a hop that follows the work with the `then` captured at load
@@ -80,20 +80,20 @@ export default tseslint.config(
           selector:
             'AwaitExpression > :not(CallExpression[callee.name=/^(verdictOf|stepOf|settleOrCut|abortable|allOf|pinnedWork)$/])',
           message:
-            'Await a decision-path promise through verdictOf, stepOf, allOf, settleOrCut or abortable, which follow it with the then captured at load.',
+            'Await a decision-path promise through verdictOf, stepOf, allOf, settleOrCut or abortable, which follow it with the then captured at load.'
         },
         {
           selector: 'ForOfStatement[await=true]',
           message:
-            'Read an async iterator step by step, awaiting each next() through verdictOf: for await awaits every step bare.',
-        },
-      ],
-    },
+            'Read an async iterator step by step, awaiting each next() through verdictOf: for await awaits every step bare.'
+        }
+      ]
+    }
   },
   {
     // The hop primitives await promises they built themselves, pinned and handled one line before.
     files: ['src/server/utils/settle-or-cut.ts'],
-    rules: { 'no-restricted-syntax': 'off' },
+    rules: { 'no-restricted-syntax': 'off' }
   },
   {
     files: ['**/*.spec.ts'],
@@ -101,8 +101,8 @@ export default tseslint.config(
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/unbound-method': 'off',
       '@typescript-eslint/no-extraneous-class': 'off',
-      '@typescript-eslint/no-empty-function': 'off',
-    },
+      '@typescript-eslint/no-empty-function': 'off'
+    }
   },
-  prettier,
+  prettier
 )

@@ -10,7 +10,7 @@ import {
   DeleteBucketLifecycleCommand,
   GetBucketLifecycleConfigurationCommand,
   PutBucketLifecycleConfigurationCommand,
-  type TransitionDefaultMinimumObjectSize,
+  type TransitionDefaultMinimumObjectSize
 } from '@aws-sdk/client-s3'
 import { BYMAX_STORAGE_OPTIONS } from '../bymax-storage.constants'
 import type { ResolvedBymaxStorageOptions } from '../config/resolved-options'
@@ -18,7 +18,7 @@ import type {
   BucketLifecycleRule,
   BucketLifecycleRuleView,
   LifecycleBucketOptions,
-  LifecycleRuleInput,
+  LifecycleRuleInput
 } from '../interfaces/lifecycle-options.interface'
 import { S3ClientProvider } from '../providers/s3-client.provider'
 import { KeyResolverService } from './key-resolver.service'
@@ -29,7 +29,7 @@ import { resolveBucket as resolveBucketInput } from '../utils/call-input'
 import {
   readLifecycleBucket,
   readLifecycleRule,
-  type LooseLifecycleRule,
+  type LooseLifecycleRule
 } from '../utils/request-fields'
 import { isNoLifecycleConfiguration, mapLifecycleError } from '../errors/lifecycle-error-mapper'
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
@@ -58,7 +58,7 @@ interface LifecycleSnapshot {
 
 function ruleInvalid(reason: string): StorageException {
   return new StorageException(STORAGE_ERROR_CODES.STORAGE_LIFECYCLE_RULE_INVALID, undefined, {
-    reason,
+    reason
   })
 }
 
@@ -87,7 +87,7 @@ export class BucketLifecycleService {
     // Explicit token injection: the published bundle carries no decorator metadata.
     @Inject(S3ClientProvider) private readonly s3Provider: S3ClientProvider,
     @Inject(KeyResolverService) private readonly keyResolver: KeyResolverService,
-    @Optional() @Inject(StorageObserver) protected readonly observer?: StorageObserver,
+    @Optional() @Inject(StorageObserver) protected readonly observer?: StorageObserver
   ) {}
 
   /**
@@ -109,7 +109,7 @@ export class BucketLifecycleService {
     this.assertConfigured()
     const bucket = this.resolveBucket(options.bucket)
     return (await verdictOf(this.read(bucket, options.bucket))).rules.map((rule) =>
-      this.toView(rule),
+      this.toView(rule)
     )
   }
 
@@ -201,7 +201,7 @@ export class BucketLifecycleService {
     }
     if (!this.isWithinKeyPrefix(existing)) {
       throw ruleInvalid(
-        'A rule with this id exists outside the module keyPrefix and is not changed',
+        'A rule with this id exists outside the module keyPrefix and is not changed'
       )
     }
   }
@@ -225,10 +225,10 @@ export class BucketLifecycleService {
               ...(filter.Prefix !== undefined ? { Prefix: strip(filter.Prefix) } : {}),
               ...(filter.And?.Prefix !== undefined
                 ? { And: { ...filter.And, Prefix: strip(filter.And.Prefix) } }
-                : {}),
-            },
+                : {})
+            }
           }
-        : {}),
+        : {})
     }
   }
 
@@ -238,11 +238,11 @@ export class BucketLifecycleService {
       const response = await verdictOf(
         this.s3Provider
           .getClient()
-          .send(new GetBucketLifecycleConfigurationCommand({ Bucket: bucket })),
+          .send(new GetBucketLifecycleConfigurationCommand({ Bucket: bucket }))
       )
       return {
         rules: response.Rules ?? [],
-        transitionDefaultMinimumObjectSize: response.TransitionDefaultMinimumObjectSize,
+        transitionDefaultMinimumObjectSize: response.TransitionDefaultMinimumObjectSize
       }
     } catch (err) {
       if (isNoLifecycleConfiguration(err)) {
@@ -262,7 +262,7 @@ export class BucketLifecycleService {
     perCall: string | undefined,
     rules: BucketLifecycleRule[],
     snapshot: LifecycleSnapshot,
-    op: 'upsert' | 'remove',
+    op: 'upsert' | 'remove'
   ): Promise<void> {
     const client = this.s3Provider.getClient()
     try {
@@ -277,9 +277,9 @@ export class BucketLifecycleService {
             LifecycleConfiguration: { Rules: rules },
             ...(snapshot.transitionDefaultMinimumObjectSize !== undefined
               ? { TransitionDefaultMinimumObjectSize: snapshot.transitionDefaultMinimumObjectSize }
-              : {}),
-          }),
-        ),
+              : {})
+          })
+        )
       )
     } catch (err) {
       throw mapLifecycleError(err, callDetails(`lifecycle.${op}`, { bucket: perCall }))
@@ -307,7 +307,7 @@ export class BucketLifecycleService {
         ID: id,
         Status: 'Enabled',
         Filter: { Prefix: prefix },
-        AbortIncompleteMultipartUpload: { DaysAfterInitiation: rule.abortIncompleteMultipartDays },
+        AbortIncompleteMultipartUpload: { DaysAfterInitiation: rule.abortIncompleteMultipartDays }
       }
     }
     if (typeof rule.prefix !== 'string' || rule.prefix.length === 0) {
@@ -318,7 +318,7 @@ export class BucketLifecycleService {
       ID: id,
       Status: 'Enabled',
       Filter: { Prefix: this.keyResolver.normalize(rule.prefix) },
-      Expiration: { Days: rule.expirationDays },
+      Expiration: { Days: rule.expirationDays }
     }
   }
 

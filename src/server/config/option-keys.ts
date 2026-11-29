@@ -8,12 +8,8 @@
 import type { BymaxStorageModuleOptions } from '../interfaces/storage-module-options.interface'
 
 /** `unknown` when `Keys` names every key of `Group`, `never` when one is missing. */
-export type NamesEveryKey<Group, Keys extends readonly PropertyKey[]> = Exclude<
-  keyof Group,
-  Keys[number]
-> extends never
-  ? unknown
-  : never
+export type NamesEveryKey<Group, Keys extends readonly PropertyKey[]> =
+  Exclude<keyof Group, Keys[number]> extends never ? unknown : never
 
 /** Types a list of the keys of `T`, refused by the compiler when one key of `T` is missing from it. */
 function keysOf<T extends object>() {
@@ -46,16 +42,37 @@ export const OPTION_KEYS = keysOf<Options>()([
   'maxAttempts',
   'requestTimeoutMs',
   'uploadIdleTimeoutMs',
-  'bodyIdleTimeoutMs',
+  'bodyIdleTimeoutMs'
 ])
 
 /** Every key of `credentials`; the compiler refuses a list that leaves one out. */
-export const CREDENTIAL_KEYS = keysOf<Options['credentials']>()(['accessKeyId', 'secretAccessKey', 'sessionToken'])
+export const CREDENTIAL_KEYS = keysOf<Options['credentials']>()([
+  'accessKeyId',
+  'secretAccessKey',
+  'sessionToken'
+])
 /** Every key of the `signedUrls` group; the compiler refuses a list that leaves one out. */
-export const SIGNED_URL_KEYS = keysOf<NonNullable<Options['signedUrls']>>()(['defaultGetTtlSeconds', 'defaultPutTtlSeconds', 'maxTtlSeconds'])
+export const SIGNED_URL_KEYS = keysOf<NonNullable<Options['signedUrls']>>()([
+  'defaultGetTtlSeconds',
+  'defaultPutTtlSeconds',
+  'maxTtlSeconds'
+])
 /** Every key of the `multipart` group; the compiler refuses a list that leaves one out. */
-export const MULTIPART_KEYS = keysOf<NonNullable<Options['multipart']>>()(['thresholdBytes', 'partSizeBytes', 'queueSize'])
+export const MULTIPART_KEYS = keysOf<NonNullable<Options['multipart']>>()([
+  'thresholdBytes',
+  'partSizeBytes',
+  'queueSize'
+])
 /** Every key of the `validation` group; the compiler refuses a list that leaves one out. */
-export const VALIDATION_KEYS = keysOf<NonNullable<Options['validation']>>()(['mimeWhitelist', 'maxSizeBytes', 'customValidators'])
+export const VALIDATION_KEYS = keysOf<NonNullable<Options['validation']>>()([
+  'mimeWhitelist',
+  'maxSizeBytes',
+  'customValidators'
+])
 /** Every key of the `scanner` group; the compiler refuses a list that leaves one out. */
-export const SCANNER_KEYS = keysOf<NonNullable<Options['scanner']>>()(['impl', 'mode', 'rejectOnUnknown', 'timeoutMs'])
+export const SCANNER_KEYS = keysOf<NonNullable<Options['scanner']>>()([
+  'impl',
+  'mode',
+  'rejectOnUnknown',
+  'timeoutMs'
+])

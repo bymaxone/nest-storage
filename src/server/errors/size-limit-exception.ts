@@ -18,12 +18,12 @@ import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constant
 export function sizeLimitException(
   limitBytes: number,
   kind: SizeLimitKind,
-  context: Record<string, unknown>,
+  context: Record<string, unknown>
 ): StorageException {
   const bound = kind === 'declared' ? { declaredSize: limitBytes } : { maxSize: limitBytes }
   return new StorageException(STORAGE_ERROR_CODES.STORAGE_SIZE_EXCEEDED, undefined, {
     ...context,
-    ...bound,
+    ...bound
   })
 }
 
@@ -34,7 +34,7 @@ export function sizeLimitException(
  */
 export function mapSizeLimitError(
   err: unknown,
-  context: Record<string, unknown>,
+  context: Record<string, unknown>
 ): StorageException | undefined {
   if (err instanceof SizeShortfallError) {
     return declaredSizeMismatch(err.declaredBytes, err.receivedBytes, context)
@@ -51,7 +51,7 @@ function shortfallDetails(declaredBytes: number, receivedBytes: number): Record<
     field: 'size',
     reason: 'The body is shorter than the declared size',
     declaredSize: declaredBytes,
-    receivedSize: receivedBytes,
+    receivedSize: receivedBytes
   }
 }
 
@@ -67,7 +67,7 @@ function shortfallDetails(declaredBytes: number, receivedBytes: number): Record<
 export function declaredSizeMismatch(
   declaredBytes: number,
   receivedBytes: number,
-  context: Record<string, unknown>,
+  context: Record<string, unknown>
 ): StorageException {
   // The two differ here, so the smaller one being the declared size means the body is longer.
   if (Math.min(receivedBytes, declaredBytes) === declaredBytes) {
@@ -75,6 +75,6 @@ export function declaredSizeMismatch(
   }
   return new StorageException(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED, undefined, {
     ...context,
-    ...shortfallDetails(declaredBytes, receivedBytes),
+    ...shortfallDetails(declaredBytes, receivedBytes)
   })
 }

@@ -23,23 +23,23 @@ function makeService(opts: { configured?: boolean; bucket?: string } = {}): {
     endpoint: 'https://s3.example.com',
     region: 'us-east-1',
     bucket: 'test-bucket',
-    credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+    credentials: { accessKeyId: 'k', secretAccessKey: 's' }
   })
   const effective = opts.bucket !== undefined ? { ...resolved, bucket: opts.bucket } : resolved
   const send = jest.fn()
   const s3Provider = {
     isConfigured: (): boolean => opts.configured ?? true,
-    getClient: (): S3Client => ({ send }) as unknown as S3Client,
+    getClient: (): S3Client => ({ send }) as unknown as S3Client
   } as unknown as S3ClientProvider
   const validation = {
     validate: jest
       .fn()
-      .mockImplementation((input: { body: unknown }) => Promise.resolve({ body: input.body })),
+      .mockImplementation((input: { body: unknown }) => Promise.resolve({ body: input.body }))
   } as unknown as ValidationService
   const scanner = {
     isEnabled: jest.fn().mockReturnValue(false),
     getMode: jest.fn().mockReturnValue(null),
-    scan: jest.fn(),
+    scan: jest.fn()
   } as unknown as FileScannerService
   const service = new StorageService(
     effective,
@@ -47,7 +47,7 @@ function makeService(opts: { configured?: boolean; bucket?: string } = {}): {
     new KeyResolverService(effective),
     new IdempotencyCache(100, 60_000, () => 0),
     validation,
-    scanner,
+    scanner
   )
   return { service, send }
 }
@@ -62,7 +62,7 @@ async function rejection(promise: Promise<unknown>): Promise<StorageException> {
     () => {
       throw new Error('expected a rejection')
     },
-    (err: unknown) => err,
+    (err: unknown) => err
   )) as StorageException
 }
 
@@ -71,12 +71,12 @@ describe('StorageService — missing bucket', () => {
     [
       'upload',
       (s: StorageService) =>
-        s.upload({ key: 'a', body: Buffer.from('x'), contentType: 'text/plain' }),
+        s.upload({ key: 'a', body: Buffer.from('x'), contentType: 'text/plain' })
     ],
     ['download', (s: StorageService) => s.download({ key: 'a' })],
     ['list', (s: StorageService) => s.list({})],
     ['copy', (s: StorageService) => s.copy({ sourceKey: 'a', destinationKey: 'b' })],
-    ['delete', (s: StorageService) => s.delete('a')],
+    ['delete', (s: StorageService) => s.delete('a')]
   ])('%s rejects STORAGE_BUCKET_NOT_FOUND', async (_name, call) => {
     // NoSuchBucket is not an absent object: the caller must be able to tell the two apart.
     const { service, send } = makeService()
@@ -93,7 +93,7 @@ describe('StorageService — missing bucket', () => {
     send.mockRejectedValue({
       name: 'NoSuchKey',
       Code: 'NoSuchKey',
-      $metadata: { httpStatusCode: 404 },
+      $metadata: { httpStatusCode: 404 }
     })
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
 
@@ -103,8 +103,8 @@ describe('StorageService — missing bucket', () => {
     expect(warn).toHaveBeenCalledWith(
       expect.objectContaining({
         event: 'STORAGE_DELETE_NOT_FOUND',
-        message: expect.stringContaining('idempotent no-op') as string,
-      }),
+        message: expect.stringContaining('idempotent no-op') as string
+      })
     )
     warn.mockRestore()
   })
@@ -147,20 +147,20 @@ describe('StorageService.checkBucket', () => {
       'a 404',
       { name: 'NotFound', $metadata: { httpStatusCode: 404 } },
       'STORAGE_BUCKET_NOT_FOUND',
-      404,
+      404
     ],
     ['NoSuchBucket', noSuchBucket(), 'STORAGE_BUCKET_NOT_FOUND', 404],
     [
       'a 403',
       { name: 'Forbidden', $metadata: { httpStatusCode: 403 } },
       'STORAGE_BUCKET_ACCESS_DENIED',
-      403,
+      403
     ],
     [
       'a 301',
       { name: 'UnknownError', $metadata: { httpStatusCode: 301 } },
       'STORAGE_BUCKET_REGION_MISMATCH',
-      500,
+      500
     ],
     ['PermanentRedirect', { name: 'PermanentRedirect' }, 'STORAGE_BUCKET_REGION_MISMATCH', 500],
     ['a timeout', { name: 'TimeoutError' }, 'STORAGE_TIMEOUT', 503],
@@ -168,8 +168,8 @@ describe('StorageService.checkBucket', () => {
       'any other failure',
       { name: 'AccessControlListNotSupported', $metadata: { httpStatusCode: 400 } },
       'STORAGE_PROVIDER_ERROR',
-      502,
-    ],
+      502
+    ]
   ])('rejects %s with a typed code', async (_label, failure, code, status) => {
     const { service, send } = makeService()
     send.mockRejectedValue(failure)

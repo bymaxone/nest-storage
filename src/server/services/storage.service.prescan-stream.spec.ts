@@ -35,7 +35,7 @@ function drainingScanner(seen: number[]): IFileScanner {
       }
       seen.push(bytes)
       return { status: 'clean', engine: 'test' }
-    },
+    }
   }
 }
 
@@ -53,7 +53,7 @@ describe('pre-upload scan of a stream body', () => {
         requests.push({
           method: req.method ?? '',
           path: (req.url ?? '').split('?')[0] ?? '',
-          body: Buffer.concat(chunks),
+          body: Buffer.concat(chunks)
         })
         res.setHeader('ETag', '"abc"')
         res.end()
@@ -80,7 +80,7 @@ describe('pre-upload scan of a stream body', () => {
 
   async function storageWith(
     seen: number[],
-    extra: Partial<BymaxStorageModuleOptions>,
+    extra: Partial<BymaxStorageModuleOptions>
   ): Promise<StorageService> {
     moduleRef = await Test.createTestingModule({
       imports: [
@@ -95,9 +95,9 @@ describe('pre-upload scan of a stream body', () => {
           maxAttempts: 1,
           requestTimeoutMs: 3000,
           scanner: { impl: drainingScanner(seen), mode: 'pre-upload' },
-          ...extra,
-        }),
-      ],
+          ...extra
+        })
+      ]
     }).compile()
     await moduleRef.init()
     return moduleRef.get(StorageService)
@@ -111,7 +111,7 @@ describe('pre-upload scan of a stream body', () => {
     const result = await storage.upload({
       key: 'big.bin',
       body: Readable.from([payload.subarray(0, 600), payload.subarray(600)]),
-      contentType: 'application/octet-stream',
+      contentType: 'application/octet-stream'
     })
 
     expect(seen).toEqual([1024])
@@ -128,7 +128,7 @@ describe('pre-upload scan of a stream body', () => {
     await storage.upload({
       key: 'edge.bin',
       body: Readable.from([Buffer.alloc(1024, 1)]),
-      contentType: 'application/octet-stream',
+      contentType: 'application/octet-stream'
     })
 
     expect(requests.find((r) => r.method === 'PUT')?.body.length).toBe(1024)
@@ -145,7 +145,7 @@ describe('pre-upload scan of a stream body', () => {
 
     expect(error).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED' })
     expect(JSON.stringify((error as { getResponse(): unknown }).getResponse())).toContain(
-      'validation.maxSizeBytes',
+      'validation.maxSizeBytes'
     )
     expect(seen).toEqual([])
     expect(requests).toEqual([])
@@ -159,7 +159,7 @@ describe('pre-upload scan of a stream body', () => {
       read() {
         produced += 512
         this.push(Buffer.alloc(512, 1))
-      },
+      }
     })
 
     const error: unknown = await storage
@@ -177,7 +177,11 @@ describe('pre-upload scan of a stream body', () => {
     const storage = await storageWith(seen, {})
 
     const error: unknown = await storage
-      .upload({ key: 'x.bin', body: Readable.from([Buffer.from('abc')]), contentType: 'text/plain' })
+      .upload({
+        key: 'x.bin',
+        body: Readable.from([Buffer.from('abc')]),
+        contentType: 'text/plain'
+      })
       .catch((err: unknown) => err)
 
     expect(error).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED', status: 400 })
@@ -209,10 +213,10 @@ describe('pre-upload scan of a stream body', () => {
             async validate(ctx) {
               await ctx.readBytes?.(4)
               return { ok: true }
-            },
-          },
-        ],
-      },
+            }
+          }
+        ]
+      }
     })
     const teedSource = new Readable({ read() {} })
     teedSource.push(Buffer.from('%PDF-1.7 body'))
@@ -239,14 +243,14 @@ describe('pre-upload scan of a stream body', () => {
   it('does not buffer a stream in post-upload mode, which has no body to hand the scanner', async () => {
     const seen: number[] = []
     const storage = await storageWith(seen, {
-      scanner: { impl: drainingScanner(seen), mode: 'post-upload' },
+      scanner: { impl: drainingScanner(seen), mode: 'post-upload' }
     })
 
     await storage.upload({
       key: 'post.bin',
       body: Readable.from([Buffer.from('abc')]),
       contentType: 'text/plain',
-      size: 3,
+      size: 3
     })
 
     // The scanner is called after the upload and receives no body.
@@ -266,10 +270,10 @@ describe('pre-upload scan of a stream body', () => {
             async validate(ctx) {
               await ctx.readBytes?.(4)
               return { ok: true }
-            },
-          },
-        ],
-      },
+            }
+          }
+        ]
+      }
     })
     const source = new Readable({ read() {} })
     source.push(Buffer.alloc(80, 1))
@@ -298,10 +302,10 @@ describe('pre-upload scan of a stream body', () => {
             async validate(ctx) {
               heads.push((await ctx.readBytes?.(4))?.toString('ascii') ?? '')
               return { ok: true }
-            },
-          },
-        ],
-      },
+            }
+          }
+        ]
+      }
     })
     const payload = Buffer.from('%PDF-1.7 rest of the document')
 
@@ -309,7 +313,7 @@ describe('pre-upload scan of a stream body', () => {
       key: 'doc.pdf',
       body: Readable.from([payload]),
       contentType: 'application/pdf',
-      size: payload.length,
+      size: payload.length
     })
 
     expect(heads).toEqual(['%PDF'])

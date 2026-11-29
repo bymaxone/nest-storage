@@ -16,7 +16,7 @@ const VALID: BymaxStorageModuleOptions = {
   endpoint: 'http://localhost',
   region: 'us-east-1',
   bucket: 'b',
-  credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+  credentials: { accessKeyId: 'k', secretAccessKey: 's' }
 }
 
 /** What `forRoot` refuses with, as the response body and the cause. */
@@ -40,7 +40,7 @@ describe('README on the checked options', () => {
 
     expect(README).toContain(`hold at most \`${String(MAX_OPTION_ARRAY_LENGTH)}\` entries`)
     expect(refusal({ ...VALID, validation: { mimeWhitelist: tooLong } }).code).toBe(
-      'STORAGE_INVALID_CONFIG',
+      'STORAGE_INVALID_CONFIG'
     )
   })
 
@@ -52,7 +52,7 @@ describe('README on the checked options', () => {
       enumerable: true,
       get: () => {
         throw failure
-      },
+      }
     })
 
     const result = refusal(hostile)
@@ -67,6 +67,6 @@ describe('README on the checked options', () => {
       // `'false'` is the value an environment variable gives, and it is truthy.
       expect(README).toContain(`\`${name}\``)
       expect(refusal({ ...VALID, [name]: 'false' }).code).toBe('STORAGE_INVALID_CONFIG')
-    },
+    }
   )
 })

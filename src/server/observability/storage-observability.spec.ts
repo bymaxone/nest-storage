@@ -23,9 +23,9 @@ async function unconfigured(): Promise<TestingModule> {
         endpoint: 'https://s3.example.com',
         region: 'us-east-1',
         bucket: 'b',
-        credentials: { accessKeyId: '', secretAccessKey: '' },
-      }),
-    ],
+        credentials: { accessKeyId: '', secretAccessKey: '' }
+      })
+    ]
   }).compile()
 }
 
@@ -49,7 +49,7 @@ function callsOf(moduleRef: TestingModule): Record<StorageOperation, () => Promi
     check_bucket: () => storage.checkBucket(),
     lifecycle_get: () => lifecycle.get(),
     lifecycle_upsert: () => lifecycle.upsert({ id: 'r', prefix: 'a/', expirationDays: 1 }),
-    lifecycle_remove: () => lifecycle.remove('r'),
+    lifecycle_remove: () => lifecycle.remove('r')
   }
 }
 
@@ -81,11 +81,11 @@ describe('the services report to the module tally', () => {
         const total = Object.values(operations[other]).reduce((sum, count) => sum + count, 0)
         expect({ operation: other, total }).toEqual({
           operation: other,
-          total: other === operation ? 1 : 0,
+          total: other === operation ? 1 : 0
         })
       }
       expect(operations[operation].error).toBe(1)
-    },
+    }
   )
 
   it('counts the scan verdict of a scanner that answers clean', async () => {
@@ -99,10 +99,10 @@ describe('the services report to the module tally', () => {
           credentials: { accessKeyId: 'k', secretAccessKey: 's' },
           scanner: {
             impl: { scan: () => Promise.resolve({ status: 'clean' as const, engine: 'test' }) },
-            mode: 'pre-upload',
-          },
-        }),
-      ],
+            mode: 'pre-upload'
+          }
+        })
+      ]
     }).compile()
 
     await moduleRef.get(FileScannerService).scan({
@@ -110,7 +110,7 @@ describe('the services report to the module tally', () => {
       key: 'a',
       bucket: 'b',
       contentType: 'text/plain',
-      body: Buffer.from('x'),
+      body: Buffer.from('x')
     })
 
     expect(moduleRef.get(StorageMetricsTally).snapshot().scans.clean).toBe(1)
@@ -125,15 +125,15 @@ describe('the services report to the module tally', () => {
           endpoint: 'https://s3.example.com',
           region: 'us-east-1',
           bucket: 'b',
-          credentials: { accessKeyId: 'k', secretAccessKey: 's' },
-        }),
-      ],
+          credentials: { accessKeyId: 'k', secretAccessKey: 's' }
+        })
+      ]
     })
       .overrideProvider(S3ClientProvider)
       .useValue({
         isConfigured: () => true,
         getClient: () => ({ send }),
-        getClientOrNull: () => null,
+        getClientOrNull: () => null
       })
       .compile()
     const upload = (): Promise<unknown> =>
@@ -141,7 +141,7 @@ describe('the services report to the module tally', () => {
         key: 'a',
         body: Buffer.from('hello'),
         contentType: 'text/plain',
-        idempotencyKey: 'once',
+        idempotencyKey: 'once'
       })
 
     await upload()

@@ -18,23 +18,23 @@ interface Harness {
 
 function makeService(
   overrides: Partial<BymaxStorageModuleOptions> = {},
-  configured = true,
+  configured = true
 ): Harness {
   const resolved = applyDefaults({
     endpoint: 'https://s3.example.com',
     region: 'us-east-1',
     bucket: 'test-bucket',
     credentials: { accessKeyId: 'k', secretAccessKey: 's' },
-    ...overrides,
+    ...overrides
   })
   const send = jest.fn()
   const s3Provider = {
     isConfigured: (): boolean => configured,
-    getClient: (): S3Client => ({ send }) as unknown as S3Client,
+    getClient: (): S3Client => ({ send }) as unknown as S3Client
   } as unknown as S3ClientProvider
   return {
     service: new BucketLifecycleService(resolved, s3Provider, new KeyResolverService(resolved)),
-    send,
+    send
   }
 }
 
@@ -46,13 +46,13 @@ function foreignRules(): LifecycleRule[] {
       Status: 'Enabled',
       Filter: { Prefix: 'reports/' },
       Transitions: [{ Days: 30, StorageClass: 'GLACIER' }],
-      Expiration: { Days: 365 },
+      Expiration: { Days: 365 }
     },
     {
       ID: 'abort-stale-uploads',
       Status: 'Enabled',
       Filter: { Prefix: '' },
-      AbortIncompleteMultipartUpload: { DaysAfterInitiation: 3 },
+      AbortIncompleteMultipartUpload: { DaysAfterInitiation: 3 }
     },
     {
       ID: 'tagged-scratch',
@@ -61,11 +61,11 @@ function foreignRules(): LifecycleRule[] {
         And: {
           Prefix: 'scratch/',
           Tags: [{ Key: 'tier', Value: 'tmp' }],
-          ObjectSizeGreaterThan: 10,
-        },
+          ObjectSizeGreaterThan: 10
+        }
       },
-      NoncurrentVersionExpiration: { NoncurrentDays: 5, NewerNoncurrentVersions: 2 },
-    },
+      NoncurrentVersionExpiration: { NoncurrentDays: 5, NewerNoncurrentVersions: 2 }
+    }
   ]
 }
 
@@ -73,13 +73,13 @@ function foreignRules(): LifecycleRule[] {
 function noSuchLifecycle(): Error {
   return Object.assign(new Error('The lifecycle configuration does not exist'), {
     name: 'NoSuchLifecycleConfiguration',
-    $metadata: { httpStatusCode: 404 },
+    $metadata: { httpStatusCode: 404 }
   })
 }
 
 function inputs(send: jest.Mock): Record<string, unknown>[] {
   return (send.mock.calls as [{ input: Record<string, unknown> }][]).map(
-    ([command]) => command.input,
+    ([command]) => command.input
   )
 }
 
@@ -117,8 +117,8 @@ describe('BucketLifecycleService.upsert, multipart-abort rules', () => {
         ID: 'abort-stale',
         Status: 'Enabled',
         Filter: { Prefix: 'uploads/' },
-        AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 },
-      },
+        AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 }
+      }
     ])
   })
 
@@ -126,7 +126,7 @@ describe('BucketLifecycleService.upsert, multipart-abort rules', () => {
     const { service, send } = makeService()
     const existing = [
       ...foreignRules(),
-      { ID: 'abort-stale', Status: 'Enabled', Filter: { Prefix: 'old/' }, Expiration: { Days: 3 } },
+      { ID: 'abort-stale', Status: 'Enabled', Filter: { Prefix: 'old/' }, Expiration: { Days: 3 } }
     ]
     send.mockResolvedValueOnce({ Rules: existing }).mockResolvedValueOnce({})
 
@@ -138,7 +138,7 @@ describe('BucketLifecycleService.upsert, multipart-abort rules', () => {
       ID: 'abort-stale',
       Status: 'Enabled',
       Filter: { Prefix: 'uploads/' },
-      AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 },
+      AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 }
     })
     expect(written[3]).not.toHaveProperty('Expiration')
   })
@@ -149,7 +149,7 @@ describe('BucketLifecycleService.upsert, multipart-abort rules', () => {
       ID: 'theirs',
       Status: 'Enabled',
       Filter: { Prefix: '' },
-      AbortIncompleteMultipartUpload: { DaysAfterInitiation: 2 },
+      AbortIncompleteMultipartUpload: { DaysAfterInitiation: 2 }
     }
     send.mockResolvedValueOnce({ Rules: [stored] }).mockResolvedValueOnce({})
 
@@ -184,29 +184,29 @@ describe('BucketLifecycleService.upsert, multipart-abort rules', () => {
     [
       'zero days',
       { ...abort, abortIncompleteMultipartDays: 0 },
-      'abortIncompleteMultipartDays must be an integer of at least 1',
+      'abortIncompleteMultipartDays must be an integer of at least 1'
     ],
     [
       'fractional days',
       { ...abort, abortIncompleteMultipartDays: 1.5 },
-      'abortIncompleteMultipartDays must be an integer of at least 1',
+      'abortIncompleteMultipartDays must be an integer of at least 1'
     ],
     [
       'string days',
       { ...abort, abortIncompleteMultipartDays: '7' as unknown as number },
-      'abortIncompleteMultipartDays must be an integer of at least 1',
+      'abortIncompleteMultipartDays must be an integer of at least 1'
     ],
     [
       'a non-string prefix',
       { ...abort, prefix: 5 as unknown as string },
-      'Prefix must be a string',
+      'Prefix must be a string'
     ],
     [
       'both day counts',
       { ...abort, expirationDays: 3 } as unknown as LifecycleRuleInput,
-      'Give exactly one of expirationDays and abortIncompleteMultipartDays',
+      'Give exactly one of expirationDays and abortIncompleteMultipartDays'
     ],
-    ['an empty id', { ...abort, id: '' }, 'Rule id must be a non-empty string'],
+    ['an empty id', { ...abort, id: '' }, 'Rule id must be a non-empty string']
   ])('rejects %s before touching S3', async (_label, input, reason) => {
     const { service, send } = makeService()
 
@@ -222,7 +222,7 @@ describe('BucketLifecycleService.upsert, multipart-abort rules', () => {
 
     const empty = await rejection(service.upsert({ id: 'x', prefix: '', expirationDays: 7 }))
     const none = await rejection(
-      service.upsert({ id: 'x', prefix: 'p/' } as unknown as LifecycleRuleInput),
+      service.upsert({ id: 'x', prefix: 'p/' } as unknown as LifecycleRuleInput)
     )
 
     expect(detailsOf(empty)).toEqual({ reason: 'Prefix must be a non-empty string' })
@@ -238,9 +238,9 @@ describe('BucketLifecycleService.upsert, multipart-abort rules', () => {
           ID: 'abort-stale',
           Status: 'Enabled',
           Filter: { Prefix: 'tenant-b/' },
-          AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 },
-        },
-      ],
+          AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 }
+        }
+      ]
     })
 
     const error = await rejection(service.upsert(abort))
@@ -259,9 +259,9 @@ describe('BucketLifecycleService.upsert, multipart-abort rules', () => {
             ID: 'abort-stale',
             Status: 'Enabled',
             Filter: { Prefix: 'uploads/' },
-            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 },
-          },
-        ],
+            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 }
+          }
+        ]
       })
       .mockResolvedValueOnce({})
 

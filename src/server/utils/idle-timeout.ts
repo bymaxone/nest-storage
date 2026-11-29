@@ -48,7 +48,7 @@ function readWithinIdleTime<T>(
   next: PromiseLike<T>,
   idleMs: number,
   onValue: (value: T) => void,
-  onError: (error: unknown) => void,
+  onError: (error: unknown) => void
 ): void {
   let over = false
   const timer = setTimeout(() => {
@@ -68,7 +68,7 @@ function readWithinIdleTime<T>(
       over = true
       clearTimeout(timer)
       onError(isError(error) ? error : new Error(describeError(error)))
-    },
+    }
   )
 }
 
@@ -98,7 +98,7 @@ function releaseSource(source: NodeJS.ReadableStream, iterator: AsyncIterator<un
 export function withIdleTimeout(
   source: NodeJS.ReadableStream,
   idleMs: number,
-  toError?: (error: Error) => Error,
+  toError?: (error: Error) => Error
 ): Readable {
   const iterator = source[Symbol.asyncIterator]() as AsyncIterator<Buffer | string>
   // The runtime is scanned before the first bytes are handed on and again when the source ends, not for every
@@ -130,7 +130,7 @@ export function withIdleTimeout(
             fail(error)
           }
         },
-        fail,
+        fail
       )
     },
     destroy(error, callback) {
@@ -139,7 +139,7 @@ export function withIdleTimeout(
       // neither the idle error nor a consumer's early destroy could release the source.
       releaseSource(source, iterator)
       callback(error)
-    },
+    }
   })
   wrapper.once('error', () => undefined)
   return wrapper
@@ -171,7 +171,7 @@ export function guardIdleBody(body: UploadBody, idleMs: number): Buffer | Uint8A
       undefined,
       { reason: 'the stream body could not be read' },
       undefined,
-      error,
+      error
     )
   }
 }

@@ -5,7 +5,7 @@
 
 // Mock the presigner BEFORE importing the service so that ts-jest picks up the mock.
 jest.mock('@aws-sdk/s3-request-presigner', () => ({
-  getSignedUrl: jest.fn(),
+  getSignedUrl: jest.fn()
 }))
 
 import { Test, type TestingModule } from '@nestjs/testing'
@@ -24,7 +24,7 @@ const BUCKET = 'test-bucket'
 const KEY = 'test/file.png'
 
 function buildOptions(
-  overrides?: Partial<ResolvedBymaxStorageOptions['signedUrls']>,
+  overrides?: Partial<ResolvedBymaxStorageOptions['signedUrls']>
 ): ResolvedBymaxStorageOptions {
   return {
     endpoint: 'https://s3.amazonaws.com',
@@ -41,7 +41,7 @@ function buildOptions(
       defaultGetTtlSeconds: 300,
       defaultPutTtlSeconds: 300,
       maxTtlSeconds: 604800,
-      ...overrides,
+      ...overrides
     },
     multipart: { thresholdBytes: 5242880, partSizeBytes: 5242880, queueSize: 4 },
     requestChecksumCalculation: 'WHEN_SUPPORTED',
@@ -50,40 +50,40 @@ function buildOptions(
     requestTimeoutMs: 30000,
     uploadIdleTimeoutMs: 30000,
     bodyIdleTimeoutMs: 30000,
-    hasCredentials: true,
+    hasCredentials: true
   }
 }
 
 function buildMockS3Provider(
   configured = true,
-  sendResult: Record<string, unknown> = {},
+  sendResult: Record<string, unknown> = {}
 ): S3ClientProvider {
   const mockSend = jest.fn().mockResolvedValue(sendResult)
   const mockClient = { send: mockSend } as unknown as ReturnType<S3ClientProvider['getClient']>
   return {
     isConfigured: jest.fn().mockReturnValue(configured),
-    getClient: jest.fn().mockReturnValue(mockClient),
+    getClient: jest.fn().mockReturnValue(mockClient)
   } as unknown as S3ClientProvider
 }
 
 function buildMockKeyResolver(): KeyResolverService {
   return {
-    normalize: jest.fn((k: string) => k),
+    normalize: jest.fn((k: string) => k)
   } as unknown as KeyResolverService
 }
 
 async function buildService(
   opts: ResolvedBymaxStorageOptions,
   s3Provider: S3ClientProvider,
-  keyResolver: KeyResolverService,
+  keyResolver: KeyResolverService
 ): Promise<SignedUrlService> {
   const mod: TestingModule = await Test.createTestingModule({
     providers: [
       SignedUrlService,
       { provide: BYMAX_STORAGE_OPTIONS, useValue: opts },
       { provide: S3ClientProvider, useValue: s3Provider },
-      { provide: KeyResolverService, useValue: keyResolver },
-    ],
+      { provide: KeyResolverService, useValue: keyResolver }
+    ]
   }).compile()
   return mod.get(SignedUrlService)
 }
@@ -110,7 +110,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const before = Date.now()
@@ -125,7 +125,7 @@ describe('SignedUrlService', () => {
       // The presigner receives the effective TTL, and Metadata is omitted when absent.
       expect(mockedGetSignedUrl.mock.calls[0]?.[2]).toEqual({
         expiresIn: 300,
-        signableHeaders: new Set(['content-type']),
+        signableHeaders: new Set(['content-type'])
       })
       const input = (mockedGetSignedUrl.mock.calls[0]?.[1] as PutObjectCommand).input
       expect('Metadata' in input).toBe(false)
@@ -137,7 +137,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       await service.getUploadUrl({ key: KEY, contentType: 'image/png' })
@@ -151,7 +151,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       await service.getUploadUrl({ key: KEY, contentType: 'image/png', publicRead: true })
@@ -167,15 +167,15 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       await expect(
-        service.getUploadUrl({ key: KEY, contentType: 'image/png', publicRead: 'false' as never }),
+        service.getUploadUrl({ key: KEY, contentType: 'image/png', publicRead: 'false' as never })
       ).rejects.toMatchObject({
         response: {
-          error: { code: 'STORAGE_VALIDATION_FAILED', details: { field: 'publicRead' } },
-        },
+          error: { code: 'STORAGE_VALIDATION_FAILED', details: { field: 'publicRead' } }
+        }
       })
       expect(mockedGetSignedUrl).not.toHaveBeenCalled()
     })
@@ -185,7 +185,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
       let reads = 0
       const metadata: Record<string, string> = {}
@@ -194,7 +194,7 @@ describe('SignedUrlService', () => {
         get: () => {
           reads += 1
           return reads === 1 ? 'alice' : 'alice\r\nx-amz-acl: public-read'
-        },
+        }
       })
 
       await service.getUploadUrl({ key: KEY, contentType: 'image/png', metadata })
@@ -207,17 +207,17 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       await expect(
         service.getUploadUrl({
           key: KEY,
           contentType: 'image/png',
-          metadata: new Map([['owner', 'alice']]) as never,
-        }),
+          metadata: new Map([['owner', 'alice']]) as never
+        })
       ).rejects.toMatchObject({
-        response: { error: { code: 'STORAGE_VALIDATION_FAILED', details: { field: 'metadata' } } },
+        response: { error: { code: 'STORAGE_VALIDATION_FAILED', details: { field: 'metadata' } } }
       })
       expect(mockedGetSignedUrl).not.toHaveBeenCalled()
     })
@@ -226,7 +226,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
       const failure = new Error('SENTINEL request getter ran')
       const request = { key: KEY }
@@ -234,14 +234,14 @@ describe('SignedUrlService', () => {
         enumerable: true,
         get: () => {
           throw failure
-        },
+        }
       })
 
       const thrown = await service.getUploadUrl(request as never).catch((error: unknown) => error)
 
       expect(thrown).toMatchObject({
         response: { error: { code: 'STORAGE_VALIDATION_FAILED' } },
-        cause: failure,
+        cause: failure
       })
       expect(JSON.stringify((thrown as { response: unknown }).response)).not.toContain('SENTINEL')
     })
@@ -251,13 +251,13 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       await service.getUploadUrl({
         key: KEY,
         contentType: 'image/png',
-        metadata: { owner: 'alice' },
+        metadata: { owner: 'alice' }
       })
 
       const cmdArg = mockedGetSignedUrl.mock.calls[0]?.[1]
@@ -271,7 +271,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       await service.getUploadUrl({ key: KEY, contentType: 'image/png', maxSizeBytes: 1024 })
@@ -286,13 +286,13 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const result = await service.getUploadUrl({
         key: KEY,
         contentType: 'image/png',
-        publicRead: true,
+        publicRead: true
       })
 
       expect(result.requiredHeaders['x-amz-acl']).toBe('public-read')
@@ -305,7 +305,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       await service.getUploadUrl({ key: KEY, contentType: 'image/png', publicRead: true })
@@ -323,7 +323,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       await service.getUploadUrl({ key: KEY, contentType: 'image/png' })
@@ -337,7 +337,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const result = await service.getUploadUrl({ key: KEY, contentType: 'image/png' })
@@ -351,13 +351,13 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const result = await service.getUploadUrl({
         key: KEY,
         contentType: 'image/png',
-        metadata: { a: 'b' },
+        metadata: { a: 'b' }
       })
 
       const input = (mockedGetSignedUrl.mock.calls[0]?.[1] as PutObjectCommand).input
@@ -370,12 +370,12 @@ describe('SignedUrlService', () => {
       mockedGetSignedUrl.mockRejectedValue({
         name: 'RequestError',
         message: 'network',
-        $metadata: {},
+        $metadata: {}
       })
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const err = await service
@@ -397,7 +397,7 @@ describe('SignedUrlService', () => {
       const service = await buildService(
         buildOptions(),
         buildMockS3Provider(),
-        buildMockKeyResolver(),
+        buildMockKeyResolver()
       )
 
       const err = await service

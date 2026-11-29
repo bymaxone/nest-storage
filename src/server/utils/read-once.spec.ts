@@ -20,7 +20,7 @@ describe('readOnce', () => {
         reads.push('b')
         return 'B'
       },
-      c: 'C',
+      c: 'C'
     }
 
     const copy = readOnce(request, ['a', 'b'])
@@ -44,7 +44,7 @@ describe('readOnce', () => {
     const request = {
       get a(): string {
         throw failure
-      },
+      }
     }
     let thrown: unknown
     try {
@@ -59,8 +59,8 @@ describe('readOnce', () => {
     expect((thrown as StorageException).getResponse()).toMatchObject({
       error: {
         code: 'STORAGE_VALIDATION_FAILED',
-        details: { reason: 'the request could not be read' },
-      },
+        details: { reason: 'the request could not be read' }
+      }
     })
   })
 })
@@ -73,7 +73,7 @@ describe('readOnce into an object the caller passes', () => {
       get b(): string {
         throw new Error('field getter ran')
       },
-      c: 'never read',
+      c: 'never read'
     }
 
     expect(() => readOnce(request, ['a', 'b', 'c'], into)).toThrow()
@@ -103,7 +103,7 @@ describe('a key planted on Object.prototype', () => {
         value: 'PLANTED',
         configurable: true,
         writable: true,
-        enumerable: false,
+        enumerable: false
       })
     }
   })
@@ -117,7 +117,7 @@ describe('a key planted on Object.prototype', () => {
 
     expect(readField(request, 'publicRead')).toBeUndefined()
     expect({ ...readOnce(request as Record<string, unknown>, ['key', ...planted]) }).toStrictEqual({
-      key: 'k',
+      key: 'k'
     })
   })
 
@@ -144,7 +144,7 @@ describe('a key planted on Object.prototype', () => {
     const withGetter = {
       get publicRead(): boolean {
         return true
-      },
+      }
     }
 
     const derived: object = Object.create(new Options()) as object
@@ -160,7 +160,7 @@ describe('a key planted on Object.prototype', () => {
         return undefined
       },
       configurable: true,
-      writable: true,
+      writable: true
     })
     try {
       expect(readField({ key: 'k' }, 'publicRead')).toBeUndefined()
@@ -174,7 +174,7 @@ describe('a key planted on Object.prototype', () => {
     const own = Object.getOwnPropertyDescriptor(Object.prototype, 'hasOwnProperty')
     Object.defineProperty(Object.prototype, 'hasOwnProperty', {
       value: () => true,
-      configurable: true,
+      configurable: true
     })
     try {
       expect(readField({ key: 'k' }, 'publicRead')).toBeUndefined()
@@ -186,14 +186,14 @@ describe('a key planted on Object.prototype', () => {
 
   it('ignores a key planted on the root of another realm, and still reads what its objects own', () => {
     const foreign = runInNewContext(
-      'Object.defineProperty(Object.prototype, "publicRead", { value: true, configurable: true }); ({ key: "k", bucket: "mine" })',
+      'Object.defineProperty(Object.prototype, "publicRead", { value: true, configurable: true }); ({ key: "k", bucket: "mine" })'
     ) as object
 
     expect(Object.getPrototypeOf(foreign)).not.toBe(Object.prototype)
     expect(readField(foreign, 'publicRead')).toBeUndefined()
     expect(readField(foreign, 'bucket')).toBe('mine')
     expect({
-      ...readOnce(foreign as Record<string, unknown>, ['key', 'publicRead']),
+      ...readOnce(foreign as Record<string, unknown>, ['key', 'publicRead'])
     }).toStrictEqual({ key: 'k' })
   })
 

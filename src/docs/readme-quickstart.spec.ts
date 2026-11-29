@@ -27,7 +27,7 @@ function quickStartBlocks(): string[] {
   }
   return Array.from(
     README.slice(start, end).matchAll(/```typescript\n([\s\S]*?)```/g),
-    (m) => m[1] ?? '',
+    (m) => m[1] ?? ''
   )
 }
 
@@ -38,8 +38,8 @@ function runBlock(block: string, modules: Record<string, unknown>): Record<strin
       module: ModuleKind.CommonJS,
       target: ScriptTarget.ES2022,
       experimentalDecorators: true,
-      emitDecoratorMetadata: true,
-    },
+      emitDecoratorMetadata: true
+    }
   })
   const exported: Record<string, unknown> = {}
   const load = (specifier: string): unknown => {
@@ -59,7 +59,7 @@ function runBlock(block: string, modules: Record<string, unknown>): Record<strin
 
 const MODULES = {
   '@nestjs/common': nestCommon as unknown,
-  '@bymax-one/nest-storage': storage as unknown,
+  '@bymax-one/nest-storage': storage as unknown
 }
 
 /** The environment variables the Quick Start reads, set to dummy values for the duration of a test. */
@@ -70,7 +70,7 @@ const ENVIRONMENT: Record<string, string> = {
   R2_ACCESS_KEY_ID: 'readme-key',
   R2_SECRET_ACCESS_KEY: 'readme-secret',
   DO_ACCESS_KEY_ID: 'readme-key',
-  DO_SECRET_ACCESS_KEY: 'readme-secret',
+  DO_SECRET_ACCESS_KEY: 'readme-secret'
 }
 
 describe('README Quick Start', () => {
@@ -136,7 +136,7 @@ describe('README Quick Start', () => {
 
     const ref = await Test.createTestingModule({
       imports: [AppModule],
-      providers: [AssetService],
+      providers: [AssetService]
     }).compile()
     await ref.init()
     // The provider builds the client in onModuleInit, so it is read after init, from the provider itself.
@@ -148,7 +148,7 @@ describe('README Quick Start', () => {
           Object.assign(args.request, { protocol: 'http:', hostname: '127.0.0.1', port })
           return next(args)
         }) as never,
-        { step: 'finalizeRequest', name: 'readmeStandIn', priority: 'low' },
+        { step: 'finalizeRequest', name: 'readmeStandIn', priority: 'low' }
       )
 
     const result = await ref
@@ -160,7 +160,7 @@ describe('README Quick Start', () => {
       bucket: 'my-bucket',
       etag: '"readme-etag"',
       contentType: 'text/plain',
-      publicUrl: 'https://my-bucket.s3.us-east-1.amazonaws.com/a.txt',
+      publicUrl: 'https://my-bucket.s3.us-east-1.amazonaws.com/a.txt'
     })
     expect(requests).toHaveLength(1)
     expect(requests[0]).toMatchObject({ method: 'PUT' })
@@ -180,8 +180,8 @@ describe('README Quick Start', () => {
         forRoot: (options: Record<string, unknown>): unknown => {
           captured.push(options)
           return storage.BymaxStorageModule.forRoot(options as never)
-        },
-      },
+        }
+      }
     }
     for (const block of [r2, spaces, minio]) {
       runBlock(block ?? '', { ...MODULES, '@bymax-one/nest-storage': spy })
@@ -191,7 +191,7 @@ describe('README Quick Start', () => {
     expect(r2Options).toMatchObject({
       publicBaseUrl: 'https://cdn.example.com',
       requestChecksumCalculation: 'WHEN_REQUIRED',
-      responseChecksumValidation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED'
     })
     expect(String(spacesOptions?.cdnBaseUrl)).toContain('.cdn.digitaloceanspaces.com')
     expect(minioOptions).toMatchObject({ forcePathStyle: true, endpoint: 'http://localhost:9000' })

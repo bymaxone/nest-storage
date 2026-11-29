@@ -85,7 +85,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
     })
 
     async function storageWith(
-      extra: Partial<BymaxStorageModuleOptions> = {},
+      extra: Partial<BymaxStorageModuleOptions> = {}
     ): Promise<StorageService> {
       moduleRef = await Test.createTestingModule({
         imports: [
@@ -99,9 +99,9 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
             responseChecksumValidation: checksumMode,
             maxAttempts: 1,
             requestTimeoutMs: 3000,
-            ...extra,
-          }),
-        ],
+            ...extra
+          })
+        ]
       }).compile()
       await moduleRef.init()
       return moduleRef.get(StorageService)
@@ -131,7 +131,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
       const source = openStream()
 
       const error = await reject(
-        storage.upload({ key: '../a', body: source, contentType: 'text/plain' }),
+        storage.upload({ key: '../a', body: source, contentType: 'text/plain' })
       )
       await settle()
 
@@ -144,7 +144,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
       const source = openStream()
 
       const error = await reject(
-        storage.upload({ key: 'a', body: source, contentType: 'text/plain' }),
+        storage.upload({ key: 'a', body: source, contentType: 'text/plain' })
       )
       await settle()
 
@@ -157,7 +157,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
       const source = openStream()
 
       const error = await reject(
-        storage.upload({ key: 'a', body: source, contentType: 'text/plain', size: 64 }),
+        storage.upload({ key: 'a', body: source, contentType: 'text/plain', size: 64 })
       )
       await settle()
 
@@ -169,14 +169,14 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
       const storage = await storageWith({
         validation: {
           customValidators: [
-            { name: 'no', validate: () => Promise.resolve({ ok: false as const, reason: 'no' }) },
-          ],
-        },
+            { name: 'no', validate: () => Promise.resolve({ ok: false as const, reason: 'no' }) }
+          ]
+        }
       })
       const source = openStream()
 
       const error = await reject(
-        storage.upload({ key: 'a', body: source, contentType: 'text/plain' }),
+        storage.upload({ key: 'a', body: source, contentType: 'text/plain' })
       )
       await settle()
 
@@ -186,11 +186,11 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
 
     it('destroys the stream when the pre-upload scanner finds a threat', async () => {
       const scanner: IFileScanner = {
-        scan: () => Promise.resolve({ status: 'infected', engine: 'test', threat: 'EICAR' }),
+        scan: () => Promise.resolve({ status: 'infected', engine: 'test', threat: 'EICAR' })
       }
       const storage = await storageWith({
         validation: { maxSizeBytes: 1024 },
-        scanner: { impl: scanner, mode: 'pre-upload' },
+        scanner: { impl: scanner, mode: 'pre-upload' }
       })
       // The scan reads the stream to its end first; autoDestroy is off so only the library can destroy it.
       const source = new Readable({ autoDestroy: false, read() {} })
@@ -198,7 +198,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
       source.push(null)
 
       const error = await reject(
-        storage.upload({ key: 'a', body: source, contentType: 'text/plain' }),
+        storage.upload({ key: 'a', body: source, contentType: 'text/plain' })
       )
       await settle()
 
@@ -211,7 +211,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
       const source = endedStream()
 
       const error = await reject(
-        storage.upload({ key: 'a', body: source, contentType: 'text/plain', size: 64 }),
+        storage.upload({ key: 'a', body: source, contentType: 'text/plain', size: 64 })
       )
       await settle()
 
@@ -227,7 +227,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
       source.push(null)
 
       const error = await reject(
-        storage.upload({ key: 'a', body: source, contentType: 'text/plain' }),
+        storage.upload({ key: 'a', body: source, contentType: 'text/plain' })
       )
       await settle()
 
@@ -242,7 +242,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
         key: 'a',
         body: Buffer.from('first'),
         contentType: 'text/plain',
-        idempotencyKey: 'order-1',
+        idempotencyKey: 'order-1'
       })
       const source = openStream()
 
@@ -250,7 +250,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
         key: 'a',
         body: source,
         contentType: 'text/plain',
-        idempotencyKey: 'order-1',
+        idempotencyKey: 'order-1'
       })
       await settle()
 
@@ -265,13 +265,13 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
         key: 'a',
         body: Buffer.from('first'),
         contentType: 'text/plain',
-        idempotencyKey: 'order-2',
+        idempotencyKey: 'order-2'
       })
       const source = new Readable({
         read() {},
         destroy(_err, callback) {
           callback(new Error('resource close failed'))
-        },
+        }
       })
       const crashed = jest.fn()
       process.once('uncaughtException', crashed)
@@ -280,7 +280,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
         key: 'a',
         body: source,
         contentType: 'text/plain',
-        idempotencyKey: 'order-2',
+        idempotencyKey: 'order-2'
       })
       await settle()
       process.removeListener('uncaughtException', crashed)
@@ -316,17 +316,17 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
               async validate(ctx) {
                 await ctx.readBytes?.(4)
                 return { ok: false as const, reason: 'not a pdf' }
-              },
-            },
-          ],
-        },
+              }
+            }
+          ]
+        }
       })
       const source = openStream()
       const crashed = jest.fn()
       process.once('uncaughtException', crashed)
 
       const error = await reject(
-        storage.upload({ key: 'a', body: source, contentType: 'application/pdf' }),
+        storage.upload({ key: 'a', body: source, contentType: 'application/pdf' })
       )
       await settle()
       process.removeListener('uncaughtException', crashed)
@@ -345,7 +345,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
       const bufferResult = await storage.upload({
         key: 'b',
         body: Buffer.from('abc'),
-        contentType: 'text/plain',
+        contentType: 'text/plain'
       })
 
       expect(result.key).toBe('a')
@@ -358,7 +358,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
      * the client) and the event loop has turned enough times for what that queued to have run.
      */
     async function escapedErrors(
-      attempt: () => Promise<unknown>,
+      attempt: () => Promise<unknown>
     ): Promise<{ error: unknown; escaped: unknown[] }> {
       const escaped: unknown[] = []
       const onEscape = (err: unknown): void => {
@@ -384,7 +384,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
       const source = new Readable({ read() {} })
 
       const { error, escaped } = await escapedErrors(() =>
-        storage.upload({ key: 'a', body: source, contentType: 'text/plain', size: 10 }),
+        storage.upload({ key: 'a', body: source, contentType: 'text/plain', size: 10 })
       )
 
       expect(error).toMatchObject({ code: 'STORAGE_TIMEOUT' })
@@ -397,7 +397,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
       const source = endedStream()
 
       const { error, escaped } = await escapedErrors(() =>
-        storage.upload({ key: 'a', body: source, contentType: 'text/plain', size: 64 }),
+        storage.upload({ key: 'a', body: source, contentType: 'text/plain', size: 64 })
       )
 
       expect(error).toMatchObject({ code: 'STORAGE_PROVIDER_ERROR' })
@@ -412,7 +412,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
       source.push(null)
 
       const { error, escaped } = await escapedErrors(() =>
-        storage.upload({ key: 'a', body: source, contentType: 'text/plain' }),
+        storage.upload({ key: 'a', body: source, contentType: 'text/plain' })
       )
 
       expect(error).toMatchObject({ code: 'STORAGE_MULTIPART_ABORTED' })
@@ -431,20 +431,20 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
               async validate(ctx) {
                 await ctx.readBytes?.(4)
                 return { ok: true as const }
-              },
-            },
-          ],
-        },
+              }
+            }
+          ]
+        }
       })
       const source = openStream(4)
 
       const { error, escaped } = await escapedErrors(() =>
-        storage.upload({ key: 'a', body: source, contentType: 'text/plain', size: 10 }),
+        storage.upload({ key: 'a', body: source, contentType: 'text/plain', size: 10 })
       )
 
       expect(error).toMatchObject({ code: 'STORAGE_TIMEOUT' })
       expect(escaped).toEqual([])
       expect(source.destroyed).toBe(true)
     })
-  },
+  }
 )

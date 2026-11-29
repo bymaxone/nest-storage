@@ -27,18 +27,18 @@ export class StorageException extends HttpException {
     /** Defaults to the message of `code`. Pass only when the situation is more specific than the code. */
     message: string = STORAGE_ERROR_MESSAGES[code],
     /** What made the call fail, for a log or a debugger; it is never part of the response body. */
-    cause?: unknown,
+    cause?: unknown
   ) {
     super(
       {
         error: {
           code,
           message,
-          ...(details ? { details } : {}),
-        },
+          ...(details ? { details } : {})
+        }
       },
       statusCode,
-      { cause },
+      { cause }
     )
     this.code = code
   }

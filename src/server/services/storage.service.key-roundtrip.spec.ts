@@ -66,7 +66,7 @@ describe('keys the library returns can be passed back', () => {
   })
 
   async function setup(
-    keyPrefix: string,
+    keyPrefix: string
   ): Promise<{ storage: StorageService; signed: SignedUrlService }> {
     moduleRef = await Test.createTestingModule({
       imports: [
@@ -79,9 +79,9 @@ describe('keys the library returns can be passed back', () => {
           requestChecksumCalculation: 'WHEN_REQUIRED',
           responseChecksumValidation: 'WHEN_REQUIRED',
           maxAttempts: 1,
-          keyPrefix,
-        }),
-      ],
+          keyPrefix
+        })
+      ]
     }).compile()
     await moduleRef.init()
     return { storage: moduleRef.get(StorageService), signed: moduleRef.get(SignedUrlService) }
@@ -90,7 +90,11 @@ describe('keys the library returns can be passed back', () => {
   it('returns upload and head keys without the prefix, and the wire path carries it exactly once', async () => {
     const { storage } = await setup('tenant')
 
-    const uploaded = await storage.upload({ key: 'a.txt', body: Buffer.from('abc'), contentType: 'text/plain' })
+    const uploaded = await storage.upload({
+      key: 'a.txt',
+      body: Buffer.from('abc'),
+      contentType: 'text/plain'
+    })
     const head = await storage.head(uploaded.key)
 
     expect(uploaded.key).toBe('a.txt')
@@ -101,14 +105,22 @@ describe('keys the library returns can be passed back', () => {
   it('keeps the public URL complete, prefix included', async () => {
     const { storage } = await setup('tenant')
 
-    const uploaded = await storage.upload({ key: 'a.txt', body: Buffer.from('abc'), contentType: 'text/plain' })
+    const uploaded = await storage.upload({
+      key: 'a.txt',
+      body: Buffer.from('abc'),
+      contentType: 'text/plain'
+    })
 
     expect(uploaded.publicUrl).toBe(`http://127.0.0.1:${String(port)}/b/tenant/a.txt`)
   })
 
   it('addresses the same object when the returned key is fed to every method', async () => {
     const { storage, signed } = await setup('tenant')
-    const uploaded = await storage.upload({ key: 'dir/a.txt', body: Buffer.from('abc'), contentType: 'text/plain' })
+    const uploaded = await storage.upload({
+      key: 'dir/a.txt',
+      body: Buffer.from('abc'),
+      contentType: 'text/plain'
+    })
     paths = []
 
     await storage.head(uploaded.key)
@@ -121,7 +133,9 @@ describe('keys the library returns can be passed back', () => {
     const get = await signed.getDownloadUrl({ key: uploaded.key })
     const put = await signed.getUploadUrl({ key: uploaded.key, contentType: 'text/plain' })
 
-    expect(paths.every((p) => p.endsWith('/b/tenant/dir/a.txt') || p === 'PUT /b/tenant/copy.txt')).toBe(true)
+    expect(
+      paths.every((p) => p.endsWith('/b/tenant/dir/a.txt') || p === 'PUT /b/tenant/copy.txt')
+    ).toBe(true)
     expect(paths.join('\n')).not.toContain('tenant/tenant')
     expect(new URL(get.url).pathname).toBe('/b/tenant/dir/a.txt')
     expect(new URL(put.url).pathname).toBe('/b/tenant/dir/a.txt')
@@ -154,7 +168,11 @@ describe('keys the library returns can be passed back', () => {
   it('behaves the same with no prefix', async () => {
     const { storage } = await setup('')
 
-    const uploaded = await storage.upload({ key: 'a.txt', body: Buffer.from('abc'), contentType: 'text/plain' })
+    const uploaded = await storage.upload({
+      key: 'a.txt',
+      body: Buffer.from('abc'),
+      contentType: 'text/plain'
+    })
     await storage.head(uploaded.key)
 
     expect(uploaded.key).toBe('a.txt')

@@ -20,7 +20,7 @@ const LANGUAGE_FUNCTIONS = [
   'ownKeys',
   'preventExtensions',
   'set',
-  'setPrototypeOf',
+  'setPrototypeOf'
 ] as const
 
 const reflect = Reflect as unknown as Record<string, (...args: unknown[]) => unknown>
@@ -67,7 +67,7 @@ describe('the guard and the functions on Reflect', () => {
     Object.defineProperty(Reflect, 'defineMetadata', {
       value: () => 'first',
       configurable: true,
-      writable: true,
+      writable: true
     })
     let loaded: typeof Guard | undefined
     try {
@@ -77,9 +77,11 @@ describe('the guard and the functions on Reflect', () => {
       Object.defineProperty(Reflect, 'defineMetadata', {
         value: () => 'second',
         configurable: true,
-        writable: true,
+        writable: true
       })
-      expect(loaded === undefined ? 'not loaded' : refusalOf(loaded.assertCleanRoot)).toBeUndefined()
+      expect(
+        loaded === undefined ? 'not loaded' : refusalOf(loaded.assertCleanRoot)
+      ).toBeUndefined()
     } finally {
       Reflect.deleteProperty(Reflect, 'defineMetadata')
     }

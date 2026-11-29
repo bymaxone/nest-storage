@@ -13,7 +13,7 @@ export type SizeLimitKind = 'max' | 'declared'
 export class SizeLimitError extends Error {
   constructor(
     readonly limitBytes: number,
-    readonly kind: SizeLimitKind,
+    readonly kind: SizeLimitKind
   ) {
     super(`The upload body is longer than ${String(limitBytes)} bytes`)
     this.name = 'SizeLimitError'
@@ -34,7 +34,7 @@ export class SizeLimitError extends Error {
 export function withSizeLimit(
   source: NodeJS.ReadableStream,
   limitBytes: number,
-  kind: SizeLimitKind,
+  kind: SizeLimitKind
 ): Readable {
   let seen = 0
   const guard = new Transform({
@@ -47,8 +47,10 @@ export function withSizeLimit(
       callback(null, chunk)
     },
     flush(callback) {
-      callback(kind === 'declared' && seen < limitBytes ? new SizeShortfallError(limitBytes, seen) : null)
-    },
+      callback(
+        kind === 'declared' && seen < limitBytes ? new SizeShortfallError(limitBytes, seen) : null
+      )
+    }
   })
   const { errored, destroyed, readableEnded } = source as Partial<Readable>
   // `pipeline` waits without end on a source that ended and was destroyed before it was read.
@@ -68,9 +70,11 @@ export function withSizeLimit(
 export class SizeShortfallError extends Error {
   constructor(
     readonly declaredBytes: number,
-    readonly receivedBytes: number,
+    readonly receivedBytes: number
   ) {
-    super(`The upload body has ${String(receivedBytes)} bytes, fewer than the ${String(declaredBytes)} declared`)
+    super(
+      `The upload body has ${String(receivedBytes)} bytes, fewer than the ${String(declaredBytes)} declared`
+    )
     this.name = 'SizeShortfallError'
   }
 }
@@ -116,7 +120,7 @@ export function withExactSize(source: NodeJS.ReadableStream, declaredBytes: numb
         return
       }
       callback(null, held)
-    },
+    }
   })
   // Not `pipeline`: when the caller's stream is destroyed without an error (the upload failed and the
   // library is releasing it), `pipeline` fails the guard with a premature-close error, which the SDK

@@ -21,11 +21,11 @@ jest.mock('@opentelemetry/api', () => ({
         return fn({
           setStatus: () => undefined,
           setAttributes: () => undefined,
-          end: () => undefined,
+          end: () => undefined
         })
-      },
-    }),
-  },
+      }
+    })
+  }
 }))
 
 /** What a host does in a hook: leaves a constructor of its own on `Promise.prototype`, then a `then` that records. */
@@ -53,13 +53,13 @@ function openWindow(): Window {
       Reflect.defineProperty(Promise.prototype, 'constructor', {
         value: Replacement,
         configurable: true,
-        writable: true,
+        writable: true
       })
     },
     restore: () => {
       Reflect.defineProperty(Promise.prototype, 'constructor', constructorKey)
       Promise.prototype.then = original
-    },
+    }
   }
 }
 
@@ -69,7 +69,7 @@ function hookThenable(plant: () => void): PromiseLike<string> {
     then(onFulfilled?: (value: string) => unknown): void {
       plant()
       onFulfilled?.('answer')
-    },
+    }
   }
   return thenable as unknown as PromiseLike<string>
 }
@@ -97,7 +97,7 @@ describe('a promise returned from a decision path', () => {
       (plant: () => void) =>
         settleOrCut(hookThenable(plant), () => () => {
           // Nothing to release.
-        }),
+        })
     ],
     [
       'abortable',
@@ -106,11 +106,11 @@ describe('a promise returned from a decision path', () => {
           hookThenable(plant) as unknown as Promise<string>,
           {
             aborted: false,
-            addEventListener: () => undefined,
+            addEventListener: () => undefined
           } as unknown as AbortSignal,
-          {},
-        ),
-    ],
+          {}
+        )
+    ]
   ])('from %s is awaited without a call to the live then', async (_name, call) => {
     const host = openWindow()
     let live: boolean
@@ -164,7 +164,7 @@ describe('a promise returned from a decision path', () => {
     }
 
     expect(refusal).toMatchObject({
-      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED } },
+      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED } }
     })
     expect(live).toBe(false)
   })
@@ -178,7 +178,7 @@ describe('a promise returned from a decision path', () => {
     try {
       live = await liveThenCalledOn(
         tracing.span('storage.upload', {}, () => Promise.resolve('real')),
-        host,
+        host
       )
     } finally {
       onSpanStart = () => undefined
@@ -198,7 +198,7 @@ describe('a promise returned from a decision path', () => {
     }
 
     expect(failure).toMatchObject({
-      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED } },
+      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED } }
     })
   })
 })

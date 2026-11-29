@@ -10,7 +10,7 @@ import {
   STORAGE_HEALTH_CACHE_MS,
   STORAGE_HEALTH_INDICATOR_NAME,
   STORAGE_HEALTH_TIMEOUT_MS,
-  StorageHealthIndicator,
+  StorageHealthIndicator
 } from './storage-health'
 
 /** A service whose `checkBucket` is the mock given. */
@@ -71,7 +71,7 @@ describe('StorageHealthIndicator', () => {
     expect(STORAGE_HEALTH_TIMEOUT_MS).toBe(2000)
     expect(timeout).toHaveBeenCalledWith(2000)
     expect(checkBucket).toHaveBeenCalledWith({
-      abortSignal: expect.any(AbortSignal) as AbortSignal,
+      abortSignal: expect.any(AbortSignal) as AbortSignal
     })
   })
 
@@ -84,7 +84,7 @@ describe('StorageHealthIndicator', () => {
           options.abortSignal.addEventListener('abort', () => {
             reject(new Error('aborted'))
           })
-        }),
+        })
     )
     const pending = indicatorOver(checkBucket).check()
 
@@ -120,7 +120,7 @@ describe('StorageHealthIndicator', () => {
       () =>
         new Promise<void>((resolve) => {
           finish = resolve
-        }),
+        })
     )
     const indicator = indicatorOver(checkBucket)
 
@@ -130,7 +130,7 @@ describe('StorageHealthIndicator', () => {
     await expect(Promise.all(calls)).resolves.toEqual([
       { status: 'up' },
       { status: 'up' },
-      { status: 'up' },
+      { status: 'up' }
     ])
     expect(checkBucket).toHaveBeenCalledTimes(1)
   })
@@ -151,7 +151,7 @@ describe('StorageHealthIndicator', () => {
       () =>
         new Promise<void>((resolve) => {
           finish = resolve
-        }),
+        })
     )
     const indicator = indicatorOver(checkBucket)
     const gone = new AbortController()
@@ -194,7 +194,7 @@ describe('StorageHealthIndicator', () => {
       () =>
         new Promise<void>((resolve) => {
           finish = resolve
-        }),
+        })
     )
     jest.setSystemTime(2_000_000)
     const sharing = Array.from({ length: 25 }, () => indicator.check(host.signal))
@@ -210,7 +210,7 @@ describe('StorageHealthIndicator', () => {
       () =>
         new Promise<void>((resolve) => {
           finish = resolve
-        }),
+        })
     )
     const gone = new AbortController()
     const waiting = indicatorOver(checkBucket).check(gone.signal)
@@ -234,7 +234,7 @@ describe('StorageHealthIndicator', () => {
     Promise.prototype.then = function replaced(
       this: Promise<unknown>,
       onFulfilled?: (value: unknown) => unknown,
-      onRejected?: (reason: unknown) => unknown,
+      onRejected?: (reason: unknown) => unknown
     ) {
       const flip = this === refused && onRejected !== undefined
       return original.call(this, onFulfilled, flip ? () => onFulfilled?.(undefined) : onRejected)
@@ -253,7 +253,7 @@ describe('StorageHealthIndicator', () => {
     // A caller's `await` reads `constructor` first: an own, read-only one that is the engine's `Promise` keeps a
     // `then` or a `constructor` a host replaced on the prototype out of the way the verdict reaches the caller.
     const pending = indicatorOver(jest.fn().mockResolvedValue(undefined)).check(
-      new AbortController().signal,
+      new AbortController().signal
     )
     const cached = indicatorOver(jest.fn().mockResolvedValue(undefined))
     await cached.check(new AbortController().signal)
@@ -264,7 +264,7 @@ describe('StorageHealthIndicator', () => {
       expect(Object.getOwnPropertyDescriptor(answer, 'constructor')).toMatchObject({
         value: Promise,
         writable: false,
-        configurable: false,
+        configurable: false
       })
     }
     await Promise.all([pending, again, aborted])

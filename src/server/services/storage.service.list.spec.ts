@@ -19,7 +19,9 @@ import type { FileScannerService } from './file-scanner.service'
 /** Stub ValidationService that passes everything through unchanged. */
 function makePassthroughValidation(): ValidationService {
   return {
-    validate: jest.fn().mockImplementation((input: { body: unknown }) => Promise.resolve({ body: input.body })),
+    validate: jest
+      .fn()
+      .mockImplementation((input: { body: unknown }) => Promise.resolve({ body: input.body }))
   } as unknown as ValidationService
 }
 
@@ -28,7 +30,7 @@ function makeDisabledScanner(): FileScannerService {
   return {
     isEnabled: jest.fn().mockReturnValue(false),
     getMode: jest.fn().mockReturnValue(null),
-    scan: jest.fn(),
+    scan: jest.fn()
   } as unknown as FileScannerService
 }
 
@@ -39,20 +41,23 @@ interface Harness {
   send: jest.Mock
 }
 
-function makeService(overrides: Partial<BymaxStorageModuleOptions> = {}, configured = true): Harness {
+function makeService(
+  overrides: Partial<BymaxStorageModuleOptions> = {},
+  configured = true
+): Harness {
   const resolved = applyDefaults({
     endpoint: 'https://s3.example.com',
     region: 'us-east-1',
     bucket: 'test-bucket',
     credentials: { accessKeyId: 'k', secretAccessKey: 's' },
     publicBaseUrl: 'https://cdn.example.com',
-    ...overrides,
+    ...overrides
   })
   const send = jest.fn()
   const client = { send } as unknown as S3Client
   const s3Provider = {
     isConfigured: (): boolean => configured,
-    getClient: (): S3Client => client,
+    getClient: (): S3Client => client
   } as unknown as S3ClientProvider
   const service = new StorageService(
     resolved,
@@ -60,7 +65,7 @@ function makeService(overrides: Partial<BymaxStorageModuleOptions> = {}, configu
     new KeyResolverService(resolved),
     new IdempotencyCache(100, 60_000, () => 0),
     makePassthroughValidation(),
-    makeDisabledScanner(),
+    makeDisabledScanner()
   )
   return { service, send }
 }
@@ -72,7 +77,9 @@ function firstInput(send: jest.Mock): Record<string, unknown> {
 }
 
 /** Builds a `ListObjectsV2` output, defaulting to an empty page. */
-function listResponse(partial: Partial<ListObjectsV2CommandOutput> = {}): ListObjectsV2CommandOutput {
+function listResponse(
+  partial: Partial<ListObjectsV2CommandOutput> = {}
+): ListObjectsV2CommandOutput {
   return { $metadata: {}, ...partial }
 }
 
@@ -101,9 +108,11 @@ describe('StorageService.list', () => {
       const err = await service.list({ maxKeys: maxKeys as number }).catch((e: unknown) => e)
 
       expect(err).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED' })
-      expect((err as StorageException).getResponse()).toMatchObject({ error: { details: { field: 'maxKeys' } } })
+      expect((err as StorageException).getResponse()).toMatchObject({
+        error: { details: { field: 'maxKeys' } }
+      })
       expect(send).not.toHaveBeenCalled()
-    },
+    }
   )
 
   it('defaults maxKeys to the S3 cap when unset', async () => {
@@ -128,14 +137,26 @@ describe('StorageService.list', () => {
     send.mockResolvedValue(
       listResponse({
         Contents: [
-          { Key: 'tenant/avatars/a.png', Size: 10, ETag: '"e"', LastModified: new Date(1), StorageClass: 'STANDARD' },
-        ],
-      }),
+          {
+            Key: 'tenant/avatars/a.png',
+            Size: 10,
+            ETag: '"e"',
+            LastModified: new Date(1),
+            StorageClass: 'STANDARD'
+          }
+        ]
+      })
     )
     const result = await service.list({ prefix: 'avatars/' })
     expect(firstInput(send).Prefix).toBe('tenant/avatars/')
     expect(result.objects).toEqual([
-      { key: 'avatars/a.png', size: 10, etag: '"e"', lastModified: new Date(1), storageClass: 'STANDARD' },
+      {
+        key: 'avatars/a.png',
+        size: 10,
+        etag: '"e"',
+        lastModified: new Date(1),
+        storageClass: 'STANDARD'
+      }
     ])
   })
 
@@ -151,7 +172,7 @@ describe('StorageService.list', () => {
     // Empty/absent CommonPrefix entries are filtered before stripping.
     const { service, send } = makeService()
     send.mockResolvedValue(
-      listResponse({ CommonPrefixes: [{ Prefix: 'avatars/2024/' }, { Prefix: '' }, {}] }),
+      listResponse({ CommonPrefixes: [{ Prefix: 'avatars/2024/' }, { Prefix: '' }, {}] })
     )
     const result = await service.list({ delimiter: '/' })
     expect(firstInput(send).Delimiter).toBe('/')
@@ -181,9 +202,7 @@ describe('StorageService.list', () => {
     const { service, send } = makeService()
     send.mockResolvedValue(listResponse({ Contents: [{}] }))
     const result = await service.list({})
-    expect(result.objects).toEqual([
-      { key: '', size: 0, etag: '', lastModified: new Date(0) },
-    ])
+    expect(result.objects).toEqual([{ key: '', size: 0, etag: '', lastModified: new Date(0) }])
   })
 
   it('maps AWS failures through mapAwsError with the list op context', async () => {
@@ -192,9 +211,11 @@ describe('StorageService.list', () => {
     send.mockRejectedValue(SERVER_ERROR)
     const err = await service.list({ prefix: 'x/' }).catch((e: unknown) => e)
     expect((err as StorageException).code).toBe('STORAGE_PROVIDER_ERROR')
-    const details = ((err as StorageException).getResponse() as {
-      error: { details: Record<string, unknown> }
-    }).error.details
+    const details = (
+      (err as StorageException).getResponse() as {
+        error: { details: Record<string, unknown> }
+      }
+    ).error.details
     expect(details.op).toBe('list')
     expect(details).not.toHaveProperty('bucket')
     expect(details.prefix).toBe('x/')

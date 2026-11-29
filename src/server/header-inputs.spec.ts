@@ -36,11 +36,11 @@ const body = (): Buffer => Buffer.from('x')
 /** The header-bound option of every public method, by `Interface.property`. */
 const HEADER_BOUND: Record<string, Bound> = {
   'UploadOptions.contentType': {
-    call: (bad) => storage.upload({ key: 'k', body: body(), contentType: bad }),
+    call: (bad) => storage.upload({ key: 'k', body: body(), contentType: bad })
   },
   'UploadOptions.cacheControl': {
     call: (bad) =>
-      storage.upload({ key: 'k', body: body(), contentType: 'text/plain', cacheControl: bad }),
+      storage.upload({ key: 'k', body: body(), contentType: 'text/plain', cacheControl: bad })
   },
   'UploadOptions.contentDisposition': {
     call: (bad) =>
@@ -48,8 +48,8 @@ const HEADER_BOUND: Record<string, Bound> = {
         key: 'k',
         body: body(),
         contentType: 'text/plain',
-        contentDisposition: bad,
-      }),
+        contentDisposition: bad
+      })
   },
   'UploadOptions.kmsKeyId': {
     call: (bad) =>
@@ -58,8 +58,8 @@ const HEADER_BOUND: Record<string, Bound> = {
         body: body(),
         contentType: 'text/plain',
         serverSideEncryption: 'aws:kms',
-        kmsKeyId: bad,
-      }),
+        kmsKeyId: bad
+      })
   },
   'UploadOptions.metadata': {
     call: (bad) =>
@@ -67,33 +67,33 @@ const HEADER_BOUND: Record<string, Bound> = {
         key: 'k',
         body: body(),
         contentType: 'text/plain',
-        metadata: { owner: bad },
-      }),
+        metadata: { owner: bad }
+      })
   },
   'CopyOptions.cacheControl': {
-    call: (bad) => storage.copy({ sourceKey: 'a', destinationKey: 'b', cacheControl: bad }),
+    call: (bad) => storage.copy({ sourceKey: 'a', destinationKey: 'b', cacheControl: bad })
   },
   'DownloadOptions.range': { call: (bad) => storage.download({ key: 'k', range: bad }) },
   'DownloadOptions.ifNoneMatch': {
-    call: (bad) => storage.download({ key: 'k', ifNoneMatch: bad }),
+    call: (bad) => storage.download({ key: 'k', ifNoneMatch: bad })
   },
   'DownloadOptions.ifMatch': { call: (bad) => storage.download({ key: 'k', ifMatch: bad }) },
   'SignedGetUrlOptions.responseContentDisposition': {
-    call: (bad) => signed.getDownloadUrl({ key: 'k', responseContentDisposition: bad }),
+    call: (bad) => signed.getDownloadUrl({ key: 'k', responseContentDisposition: bad })
   },
   'SignedGetUrlOptions.responseContentType': {
-    call: (bad) => signed.getDownloadUrl({ key: 'k', responseContentType: bad }),
+    call: (bad) => signed.getDownloadUrl({ key: 'k', responseContentType: bad })
   },
   'SignedPutUrlOptions.contentType': {
-    call: (bad) => signed.getUploadUrl({ key: 'k', contentType: bad }),
+    call: (bad) => signed.getUploadUrl({ key: 'k', contentType: bad })
   },
   'SignedPutUrlOptions.metadata': {
     call: (bad) =>
-      signed.getUploadUrl({ key: 'k', contentType: 'text/plain', metadata: { owner: bad } }),
+      signed.getUploadUrl({ key: 'k', contentType: 'text/plain', metadata: { owner: bad } })
   },
   'MultipartUploadUrlsOptions.contentType': {
-    call: (bad) => signed.getMultipartUploadUrls({ key: 'k', contentType: bad, parts: 2 }),
-  },
+    call: (bad) => signed.getMultipartUploadUrls({ key: 'k', contentType: bad, parts: 2 })
+  }
 }
 
 /** Every other string-typed option, with the reason it never reaches a header. */
@@ -123,14 +123,14 @@ const NOT_HEADER: Record<string, string> = {
   'ExpirationRuleInput.id': 'lifecycle rule id, sent in an XML body',
   'ExpirationRuleInput.prefix': 'lifecycle rule prefix, sent in an XML body',
   'AbortMultipartRuleInput.id': 'lifecycle rule id, sent in an XML body',
-  'AbortMultipartRuleInput.prefix': 'lifecycle rule prefix, sent in an XML body',
+  'AbortMultipartRuleInput.prefix': 'lifecycle rule prefix, sent in an XML body'
 }
 
 /** Per-call input interfaces: names ending in `Options` or `Input`, one `Interface.property` per string. */
 function stringOptions(): string[] {
   const found: string[] = []
   for (const file of readdirSync(INTERFACES).filter((name) =>
-    name.endsWith('-options.interface.ts'),
+    name.endsWith('-options.interface.ts')
   )) {
     if (file === 'storage-module-options.interface.ts') {
       continue
@@ -139,7 +139,7 @@ function stringOptions(): string[] {
       file,
       readFileSync(join(INTERFACES, file), 'utf8'),
       ts.ScriptTarget.Latest,
-      true,
+      true
     )
     source.forEachChild((node) => {
       if (!ts.isInterfaceDeclaration(node) || !/(Options|Input)$/.test(node.name.text)) {
@@ -161,7 +161,7 @@ const BAD = [
   ['LF', 'x\ny'],
   ['NUL', 'x\u0000y'],
   ['DEL', 'x\u007Fy'],
-  ['non-ASCII', 'café'],
+  ['non-ASCII', 'café']
 ] as const
 
 describe('public API: caller strings bound for a header', () => {
@@ -175,10 +175,10 @@ describe('public API: caller strings bound for a header', () => {
             endpoint: 'http://127.0.0.1:9',
             bucket: 'b',
             accessKeyId: 'AK',
-            secretAccessKey: 'SK',
-          }),
-        ),
-      ],
+            secretAccessKey: 'SK'
+          })
+        )
+      ]
     }).compile()
     await moduleRef.init()
     storage = moduleRef.get(StorageService)
@@ -224,7 +224,7 @@ describe('public API: caller strings bound for a header', () => {
         expect(typeof details.reason).toBe('string')
         expect(JSON.stringify(details)).not.toContain(bad)
         expect(send).not.toHaveBeenCalled()
-      },
+      }
     )
   })
 })
@@ -233,7 +233,7 @@ describe('public API: caller strings bound for a header', () => {
 const HEADER_BOUND_INTERFACES = new Set([
   ...Object.keys(HEADER_BOUND).map((name) => name.slice(0, name.indexOf('.'))),
   // Extends DownloadOptions, so `range`, `ifNoneMatch` and `ifMatch` reach the same headers.
-  'DownloadBufferOptions',
+  'DownloadBufferOptions'
 ])
 
 /** Calls that run the whitelist or a header-value check. */
@@ -242,7 +242,7 @@ const GUARDS = [
   'assertMetadata',
   'assertMimeAllowed',
   'checkHeaders',
-  'validate',
+  'validate'
 ]
 
 /** Methods that check header-bound options themselves: no `return` may come before the first guard. */
@@ -252,13 +252,13 @@ const GUARDED = [
   'StorageService.copy',
   'SignedUrlService.getDownloadUrl',
   'SignedUrlService.getUploadUrl',
-  'SignedUrlService.getMultipartUploadUrls',
+  'SignedUrlService.getMultipartUploadUrls'
 ]
 
 /** Methods that only hand their options to a guarded method. */
 const DELEGATING: Record<string, string> = {
   'StorageService.upload': 'uploadOwningBody',
-  'StorageService.downloadBuffer': 'download',
+  'StorageService.downloadBuffer': 'download'
 }
 
 /** A `return` allowed before the guard, with the reason it cannot skip a header-bound value. */
@@ -272,7 +272,7 @@ function methodsOf(file: string, className: string): Map<string, ts.MethodDeclar
     file,
     readFileSync(join(SERVICES, file), 'utf8'),
     ts.ScriptTarget.Latest,
-    true,
+    true
   )
   const found = new Map<string, ts.MethodDeclaration>()
   source.forEachChild((node) => {
@@ -322,7 +322,7 @@ function firstGuard(method: ts.MethodDeclaration): number | undefined {
 describe('public API: no early return skips the header check', () => {
   const classes = {
     StorageService: methodsOf('storage.service.ts', 'StorageService'),
-    SignedUrlService: methodsOf('signed-url.service.ts', 'SignedUrlService'),
+    SignedUrlService: methodsOf('signed-url.service.ts', 'SignedUrlService')
   }
   const lookup = (id: string): ts.MethodDeclaration | undefined => {
     const [className, name] = id.split('.') as [keyof typeof classes, string]
@@ -344,7 +344,7 @@ describe('public API: no early return skips the header check', () => {
     }
 
     const classified = [...GUARDED, ...Object.keys(DELEGATING)].filter(
-      (id) => !id.endsWith('uploadOwningBody'),
+      (id) => !id.endsWith('uploadOwningBody')
     )
     expect(takers.sort()).toStrictEqual(classified.sort())
   })

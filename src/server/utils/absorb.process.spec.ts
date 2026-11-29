@@ -14,12 +14,16 @@ import ts from 'typescript'
 const SOURCE = (name: string): string => readFileSync(join(__dirname, `${name}.ts`), 'utf8')
 
 /** What the child counted, running `driver` against the two modules (with `absorb` possibly altered). */
-function unhandledRejections(driver: string, alter: (absorbSource: string) => string = (text) => text): number {
+function unhandledRejections(
+  driver: string,
+  alter: (absorbSource: string) => string = (text) => text
+): number {
   const dir = mkdtempSync(join(tmpdir(), 'absorb-'))
   try {
     const compile = (source: string): string =>
-      ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } })
-        .outputText
+      ts.transpileModule(source, {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+      }).outputText
     writeFileSync(join(dir, 'absorb.js'), compile(alter(SOURCE('absorb'))))
     writeFileSync(join(dir, 'log-event.js'), compile(SOURCE('log-event')))
     writeFileSync(
@@ -29,9 +33,12 @@ process.on('unhandledRejection', () => { count += 1 })
 const { absorb } = require('./absorb')
 const { emit } = require('./log-event')
 ${driver}
-setTimeout(() => { process.stdout.write(String(count)) }, 100)`,
+setTimeout(() => { process.stdout.write(String(count)) }, 100)`
     )
-    const run = spawnSync(process.execPath, [join(dir, 'driver.js')], { encoding: 'utf8', timeout: 20000 })
+    const run = spawnSync(process.execPath, [join(dir, 'driver.js')], {
+      encoding: 'utf8',
+      timeout: 20000
+    })
     return Number(run.stdout)
   } finally {
     rmSync(dir, { recursive: true, force: true })

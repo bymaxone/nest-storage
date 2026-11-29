@@ -10,7 +10,7 @@ import {
   STORAGE_OPERATIONS,
   STORAGE_OUTCOMES,
   outcomeOf,
-  scanVerdictOfError,
+  scanVerdictOfError
 } from './storage-operations'
 
 describe('the closed sets', () => {
@@ -29,7 +29,7 @@ describe('the closed sets', () => {
       'check_bucket',
       'lifecycle_get',
       'lifecycle_upsert',
-      'lifecycle_remove',
+      'lifecycle_remove'
     ])
     expect(STORAGE_OUTCOMES).toEqual(['success', 'not_found', 'aborted', 'error'])
     expect(SCAN_VERDICTS).toEqual(['clean', 'infected', 'unknown', 'timeout', 'error'])
@@ -46,7 +46,7 @@ describe('outcomeOf', () => {
     [STORAGE_ERROR_CODES.STORAGE_MULTIPART_ABORTED, 'aborted'],
     [STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR, 'error'],
     [STORAGE_ERROR_CODES.STORAGE_BUCKET_NOT_FOUND, 'error'],
-    [STORAGE_ERROR_CODES.STORAGE_TIMEOUT, 'error'],
+    [STORAGE_ERROR_CODES.STORAGE_TIMEOUT, 'error']
   ] as const)('tells %s as %s', (code, outcome) => {
     expect(outcomeOf(new StorageException(code))).toBe(outcome)
   })
@@ -63,7 +63,7 @@ describe('scanVerdictOfError', () => {
     [STORAGE_ERROR_CODES.STORAGE_SCAN_INFECTED, 'infected'],
     [STORAGE_ERROR_CODES.STORAGE_SCAN_INCONCLUSIVE, 'unknown'],
     [STORAGE_ERROR_CODES.STORAGE_TIMEOUT, 'timeout'],
-    [STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR, 'error'],
+    [STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR, 'error']
   ] as const)('tells %s as %s', (code, verdict) => {
     expect(scanVerdictOfError(new StorageException(code))).toBe(verdict)
   })

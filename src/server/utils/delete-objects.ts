@@ -23,7 +23,7 @@ export async function deleteObjectsChunk(
   client: S3Client,
   bucket: string,
   chunk: string[],
-  stripPrefix: (key: string) => string,
+  stripPrefix: (key: string) => string
 ): Promise<DeleteManyResult> {
   const deleted: string[] = []
   const failed: FailedDeletion[] = []
@@ -33,9 +33,9 @@ export async function deleteObjectsChunk(
         new DeleteObjectsCommand({
           Bucket: bucket,
           // `Quiet: false` returns both successes and per-key errors.
-          Delete: { Objects: chunk.map((key) => ({ Key: key })), Quiet: false },
-        }),
-      ),
+          Delete: { Objects: chunk.map((key) => ({ Key: key })), Quiet: false }
+        })
+      )
     )
     for (const ok of response.Deleted ?? []) {
       if (ok.Key !== undefined) {
@@ -47,7 +47,7 @@ export async function deleteObjectsChunk(
         failed.push({
           key: stripPrefix(failure.Key),
           // The provider's code, which a caller can branch on; its sentence is not repeated.
-          error: failure.Code ?? 'Unknown',
+          error: failure.Code ?? 'Unknown'
         })
       }
     }

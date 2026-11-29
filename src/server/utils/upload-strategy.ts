@@ -25,7 +25,7 @@ export type UploadStrategy = 'single-shot' | 'multipart'
 export function pickUploadStrategy(
   body: UploadBody,
   declaredSize: number | undefined,
-  thresholdBytes: number,
+  thresholdBytes: number
 ): UploadStrategy {
   const size = declaredSize ?? getBodySize(body)
 

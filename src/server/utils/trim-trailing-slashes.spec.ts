@@ -23,7 +23,7 @@ describe('trimTrailingSlashes', () => {
   it('preserves interior slashes', () => {
     // only the tail is trimmed; a path segment must survive intact
     expect(trimTrailingSlashes('https://s3.example.com/base//path/')).toBe(
-      'https://s3.example.com/base//path',
+      'https://s3.example.com/base//path'
     )
   })
 

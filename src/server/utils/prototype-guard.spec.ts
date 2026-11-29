@@ -29,7 +29,7 @@ const BOUND_GLOBALS = [
   'Uint8Array',
   'ArrayBuffer',
   'process',
-  'URL',
+  'URL'
 ]
 
 function refusal(): StorageException {
@@ -61,7 +61,7 @@ describe('assertCleanRoot', () => {
       } finally {
         Reflect.deleteProperty(Object.prototype, key)
       }
-    },
+    }
   )
 
   it('refuses an enumerable key assigned on the root', () => {
@@ -70,7 +70,7 @@ describe('assertCleanRoot', () => {
       value: 'a=b',
       configurable: true,
       writable: true,
-      enumerable: true,
+      enumerable: true
     })
     try {
       expect(refusal().code).toBe('STORAGE_VALIDATION_FAILED')
@@ -109,7 +109,7 @@ describe('assertCleanRoot', () => {
       } finally {
         Object.defineProperty(Object.prototype, name, original)
       }
-    },
+    }
   )
 
   it('refuses a standard name made read-only or non-enumerable-flag-changed', () => {
@@ -126,7 +126,7 @@ describe('assertCleanRoot', () => {
     const original = descriptorOf(Object.prototype, 'valueOf')
     Object.defineProperty(Object.prototype, 'valueOf', {
       get: () => original.value as unknown,
-      configurable: true,
+      configurable: true
     })
     try {
       expect(refusal().code).toBe('STORAGE_VALIDATION_FAILED')
@@ -152,7 +152,7 @@ describe('assertCleanRoot', () => {
       get() {
         throw new Error('planted getter was read')
       },
-      configurable: true,
+      configurable: true
     })
     try {
       expect(refusal().code).toBe('STORAGE_VALIDATION_FAILED')
@@ -169,7 +169,7 @@ describe('assertCleanRoot', () => {
       ['Object.hasOwn', () => swap(Object, 'hasOwn', () => true)],
       [
         'Object.getOwnPropertyDescriptor',
-        () => swap(Object, 'getOwnPropertyDescriptor', () => undefined),
+        () => swap(Object, 'getOwnPropertyDescriptor', () => undefined)
       ],
       ['Object.keys', () => swap(Object, 'keys', () => [])],
       ['Reflect.ownKeys', () => swap(Reflect, 'ownKeys', () => [])],
@@ -181,12 +181,12 @@ describe('assertCleanRoot', () => {
       ['Array.prototype.map', () => swap(Array.prototype, 'map', () => [])],
       [
         'Array.prototype[Symbol.iterator]',
-        () => swap(Array.prototype, Symbol.iterator, wrapped(Array.prototype[Symbol.iterator])),
+        () => swap(Array.prototype, Symbol.iterator, wrapped(Array.prototype[Symbol.iterator]))
       ],
       ['String.prototype.indexOf', () => swap(String.prototype, 'indexOf', () => -1)],
       [
         'String.prototype[Symbol.iterator]',
-        () => swap(String.prototype, Symbol.iterator, () => [][Symbol.iterator]()),
+        () => swap(String.prototype, Symbol.iterator, () => [][Symbol.iterator]())
       ],
       ['RegExp.prototype[Symbol.replace]', () => swap(RegExp.prototype, Symbol.replace, () => '')],
       ['RegExp.prototype[Symbol.split]', () => swap(RegExp.prototype, Symbol.split, () => [])],
@@ -196,13 +196,13 @@ describe('assertCleanRoot', () => {
         () =>
           swap(iterator, Symbol.iterator, function (this: unknown) {
             return this
-          }),
+          })
       ],
       ['Function.prototype.bind', () => swap(Function.prototype, 'bind', () => () => false)],
       ['Function.prototype.apply', () => swap(Function.prototype, 'apply', () => false)],
       [
         'Symbol.prototype description',
-        () => swapGetter(Symbol.prototype, 'description', () => 'planted'),
+        () => swapGetter(Symbol.prototype, 'description', () => 'planted')
       ],
       ['Number.isInteger', () => swap(Number, 'isInteger', () => true)],
       ['Number.isFinite', () => swap(Number, 'isFinite', () => true)],
@@ -219,7 +219,7 @@ describe('assertCleanRoot', () => {
       ['the Map iterator prototype', () => swap(mapIterator, 'next', () => ({ done: true }))],
       [
         'Buffer.prototype.subarray',
-        () => swap(Buffer.prototype as object, 'subarray', () => Buffer.alloc(0)),
+        () => swap(Buffer.prototype as object, 'subarray', () => Buffer.alloc(0))
       ],
       [
         'the typed array prototype subarray',
@@ -227,27 +227,27 @@ describe('assertCleanRoot', () => {
           swap(
             Object.getPrototypeOf(Uint8Array.prototype) as object,
             'subarray',
-            () => new Uint8Array(0),
-          ),
+            () => new Uint8Array(0)
+          )
       ],
       [
         'the typed array prototype length',
-        () => swapGetter(Object.getPrototypeOf(Uint8Array.prototype) as object, 'length', () => 0),
+        () => swapGetter(Object.getPrototypeOf(Uint8Array.prototype) as object, 'length', () => 0)
       ],
       ['the URL username getter', () => swapGetter(URL.prototype, 'username', () => '')],
       ['the URL password getter', () => swapGetter(URL.prototype, 'password', () => '')],
       [
         'Promise.prototype.constructor',
-        () => swap(Promise.prototype, 'constructor', class Other {}),
+        () => swap(Promise.prototype, 'constructor', class Other {})
       ],
       ['the Set binding', () => swapGlobal('Set', class Other {})],
       ['the Buffer binding', () => swapGlobal('Buffer', class Other {})],
       ...BOUND_GLOBALS.map((name): [string, () => () => void] => [
         `the ${name} binding`,
-        () => swapGlobal(name, class Other {}),
+        () => swapGlobal(name, class Other {})
       ]),
       ['the __proto__ setter', () => swapSetter(Object.prototype, '__proto__', () => undefined)],
-      ['the writable flag of Math.abs', () => flag(Math, 'abs', { writable: false })],
+      ['the writable flag of Math.abs', () => flag(Math, 'abs', { writable: false })]
     ]
 
     it.each(replaced)(
@@ -269,7 +269,7 @@ describe('assertCleanRoot', () => {
         ).error.details
         expect(details.replaced).toBeGreaterThan(0)
         expect(details.planted).toBe(0)
-      },
+      }
     )
 
     it('says which of the two conditions refused, in the reason', () => {
@@ -286,12 +286,12 @@ describe('assertCleanRoot', () => {
       Object.defineProperty(Object.prototype, 'ACL', {
         value: 1,
         configurable: true,
-        writable: true,
+        writable: true
       })
       try {
         expect(replacedReason).toBe('a built-in was replaced after the library loaded')
         expect(reasonOf(refusal())).toBe(
-          'the root object prototype carries a key the library did not find at load',
+          'the root object prototype carries a key the library did not find at load'
         )
       } finally {
         Reflect.deleteProperty(Object.prototype, 'ACL')
@@ -303,7 +303,7 @@ describe('assertCleanRoot', () => {
       Object.defineProperty(Object.prototype, 'ACL', {
         value: 'public-read',
         configurable: true,
-        writable: true,
+        writable: true
       })
       try {
         const details = (refusal().getResponse() as { error: { details: { planted: number } } })
@@ -379,7 +379,7 @@ describe('assertCleanRoot', () => {
     Object.defineProperty(Object.prototype, 'ACL', {
       value: 'public-read',
       configurable: true,
-      writable: true,
+      writable: true
     })
     try {
       const first = refusal()
@@ -428,7 +428,7 @@ function swapGlobal(name: string, value: unknown): () => void {
     value,
     configurable: true,
     writable: true,
-    enumerable: original.enumerable === true,
+    enumerable: original.enumerable === true
   })
   return () => {
     define(globalThis, name, original)

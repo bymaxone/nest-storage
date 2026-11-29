@@ -19,12 +19,12 @@ describe('deleteObjectsChunk with the runtime changed mid-flight', () => {
         Object.defineProperty(Object.prototype, 'plantedByTest', { value: 1, configurable: true })
         assertCleanRoot()
         return Promise.resolve({})
-      }),
+      })
     } as unknown as S3Client
 
     const outcome = await deleteObjectsChunk(client, 'b', ['k1', 'k2'], (key) => key).then(
       () => undefined,
-      (error: unknown) => error,
+      (error: unknown) => error
     )
 
     expect(isRootRefusal(outcome)).toBe(true)

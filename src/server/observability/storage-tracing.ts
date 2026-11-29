@@ -35,7 +35,7 @@ interface OtelApi {
       startActiveSpan<T>(
         name: string,
         options: { attributes: StorageSpanAttributes },
-        fn: (span: Span) => T,
+        fn: (span: Span) => T
       ): T
     }
   }
@@ -81,7 +81,7 @@ export class StorageTracing implements OnModuleInit {
   private async traced<T>(
     span: Span,
     run: () => Promise<T>,
-    describe: ResultAttributes<T>,
+    describe: ResultAttributes<T>
   ): Promise<T> {
     let result: T
     try {
@@ -114,7 +114,7 @@ export class StorageTracing implements OnModuleInit {
     name: StorageSpanName,
     attributes: StorageSpanAttributes,
     run: () => Promise<T>,
-    describe: ResultAttributes<T> = () => ({}),
+    describe: ResultAttributes<T> = () => ({})
   ): Promise<T> {
     return tagged(this.started(name, attributes, run, describe))
   }
@@ -124,7 +124,7 @@ export class StorageTracing implements OnModuleInit {
     name: StorageSpanName,
     attributes: StorageSpanAttributes,
     run: () => Promise<T>,
-    describe: ResultAttributes<T>,
+    describe: ResultAttributes<T>
   ): Promise<T> {
     const api = this.#api
     if (!api) return run()
@@ -140,7 +140,7 @@ export class StorageTracing implements OnModuleInit {
         // The host gets a copy of the outcome, never the promise the caller awaits: a hook of its own on that
         // promise could plant a constructor or a `then` on it.
         return mirrorOf(latch.started)
-      }),
+      })
     )
     if (latch.started) return latch.started
     latch.claimed = true

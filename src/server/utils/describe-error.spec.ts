@@ -42,12 +42,12 @@ describe('describeError', () => {
     const throwing = {
       toString: () => {
         throw new Error('no')
-      },
+      }
     }
     const primitive = {
       [Symbol.toPrimitive]: () => {
         throw new Error('no')
-      },
+      }
     }
 
     expect(describeError(throwing)).toBe(NON_PRINTABLE_REJECTION)
@@ -58,7 +58,7 @@ describe('describeError', () => {
     const hostile = Object.defineProperty({}, 'message', {
       get() {
         throw new Error('no')
-      },
+      }
     })
 
     expect(describeError(hostile)).toBe(NON_PRINTABLE_REJECTION)
