@@ -213,7 +213,7 @@ Options accepted by `forRoot` and `forRootAsync`:
 
 | Option                         | Type                                              | Default           | Notes                                          |
 | ------------------------------ | ------------------------------------------------- | ----------------- | ---------------------------------------------- |
-| `endpoint`                     | `string`                                          | —                 | Required. S3-compatible endpoint URL; it must not carry credentials (`https://user:pass@host` is refused), pass them in `credentials` |
+| `endpoint`                     | `string`                                          | —                 | Required. S3-compatible endpoint URL; it must not carry credentials (a user or password before `@` is refused), pass them in `credentials` |
 | `region`                       | `string`                                          | —                 | Required. Provider region or `'auto'` (R2): 1 to 63 letters, digits, `.`, `_` or `-`, starting with a letter or digit |
 | `bucket`                       | `string`                                          | —                 | Default bucket (can be overridden per-call by a string; any other per-call kind fails with `STORAGE_VALIDATION_FAILED`) |
 | `credentials`                  | `{ accessKeyId, secretAccessKey, sessionToken? }` | —                 | Load from env / Secrets Manager                |

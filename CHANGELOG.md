@@ -848,7 +848,7 @@ observer the services hold as a protected member, gains an optional `answerStrea
 
 - **An endpoint that carries credentials is refused, and the boot log no longer prints the endpoint
   whole.** The `S3Client initialized` line repeated `endpoint` as configured, so an endpoint such as
-  `https://KEY:SECRET@host` wrote the secret to the log, and the same string is the base of every
+  one with a key and a secret before `@` wrote the secret to the log, and the same string is the base of every
   `publicUrl` the library returns when no `publicBaseUrl` is set. `validateOptions` now throws
   `STORAGE_INVALID_CONFIG` for an endpoint with a user or password, without repeating it, and the log
   line shows only protocol, host and port.
