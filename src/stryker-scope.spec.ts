@@ -14,25 +14,9 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join, posix, resolve } from 'node:path'
 import * as ts from 'typescript'
 import { E2E_OWNED, EXCLUSIONS, EXPECTED, SHIPPED_DATA } from './stryker-scope.data'
+import type { Exclusion, ExclusionKind } from './stryker-scope.types'
 
-/**
- * Why shipped files are not mutated, and the property that justifies it, checked against the files:
- * - `barrel`: re-exports only.
- * - `types`: compiles to nothing.
- * - `constants`: constant data with no logic, checked by the constants-logic check below.
- * - `const-table`: types and frozen `as const` literals only.
- * - `e2e-owned`: judged by an end-to-end suite, not by a unit spec.
- */
-export type ExclusionKind = 'barrel' | 'types' | 'constants' | 'const-table' | 'e2e-owned'
-
-/** One reason a group of shipped files is not mutated. */
-export interface Exclusion {
-  readonly kind: ExclusionKind
-  readonly reason: string
-  readonly files: readonly string[]
-  /** A script that owns the excluded files, when the exclusion is only honest while that script exists. */
-  readonly ownedBy?: { readonly packageScript: string; readonly file: string }
-}
+export type { Exclusion, ExclusionKind } from './stryker-scope.types'
 
 const ROOT = resolve(__dirname, '..')
 
@@ -190,6 +174,9 @@ const LOGIC_KINDS: ReadonlySet<ts.SyntaxKind> = new Set([
   ts.SyntaxKind.CallExpression,
   ts.SyntaxKind.TaggedTemplateExpression,
   ts.SyntaxKind.DeleteExpression,
+  ts.SyntaxKind.TypeOfExpression,
+  ts.SyntaxKind.VoidExpression,
+  ts.SyntaxKind.AwaitExpression,
   ts.SyntaxKind.PostfixUnaryExpression,
   ts.SyntaxKind.MethodDeclaration,
   ts.SyntaxKind.GetAccessor,
@@ -236,13 +223,18 @@ function isRuntimeLookup(node: ts.Node): boolean {
   return ts.isIdentifier(node) && RUNTIME_GLOBALS.has(node.text)
 }
 
-/** A prefix `++x` or `--x`: an update, unlike the prefix minus of `-1`, which is a constant written out. */
-function isIncrementOrDecrement(node: ts.Node): boolean {
-  return (
-    ts.isPrefixUnaryExpression(node) &&
-    (node.operator === ts.SyntaxKind.PlusPlusToken ||
-      node.operator === ts.SyntaxKind.MinusMinusToken)
-  )
+/** A number a sign can be written in front of: a numeric literal, `Infinity`, or arithmetic over literals alone. */
+function isSignable(node: ts.Node): boolean {
+  if (ts.isParenthesizedExpression(node)) return isSignable(node.expression)
+  if (ts.isIdentifier(node)) return node.text === 'Infinity'
+  return ts.isBigIntLiteral(node) || isLiteralArithmetic(node)
+}
+
+/** A prefix operator that computes or updates a value (`!x`, `-x`, `++x`), unlike the sign of `-1`. */
+function isPrefixOperation(node: ts.Node): boolean {
+  if (!ts.isPrefixUnaryExpression(node)) return false
+  const isSign = [ts.SyntaxKind.MinusToken, ts.SyntaxKind.PlusToken].includes(node.operator)
+  return !(isSign && isSignable(node.operand))
 }
 
 /** The names of the logic constructs a source file contains: none for a file that is only constant data. */
@@ -250,7 +242,7 @@ function logicIn(text: string): string[] {
   const found: string[] = []
   const visit = (node: ts.Node): void => {
     if (isRuntimeLookup(node)) found.push(`global ${node.getText()}`)
-    if (isIncrementOrDecrement(node)) found.push('update expression')
+    if (isPrefixOperation(node)) found.push('prefix operation')
     if (LOGIC_KINDS.has(node.kind) && !isLiteralArithmetic(node) && !isSymbolToken(node)) {
       found.push(ts.SyntaxKind[node.kind])
     }
@@ -411,6 +403,18 @@ describe('mutation scope', () => {
     expect(logicIn('export const A = --counter')).not.toEqual([])
     expect(logicIn('export const A = delete table.key')).not.toEqual([])
     expect(logicIn('export const A = -1')).toEqual([])
+    expect(logicIn('export const A = +1')).toEqual([])
+    expect(logicIn('export const A = -1n')).toEqual([])
+    expect(logicIn('export const A = -Infinity')).toEqual([])
+    expect(logicIn('export const A = -(24 * 3600)')).toEqual([])
+    expect(logicIn('export const A = !FLAG')).not.toEqual([])
+    expect(logicIn('export const A = -B')).not.toEqual([])
+    expect(logicIn('export const A = +B')).not.toEqual([])
+    expect(logicIn('export const A = ~1')).not.toEqual([])
+    expect(logicIn('export const A = !0')).not.toEqual([])
+    expect(logicIn('export const A = typeof B')).not.toEqual([])
+    expect(logicIn('export const A = void 0')).not.toEqual([])
+    expect(logicIn('export const A = await load')).not.toEqual([])
   })
 
   /** A runtime extension is resolved to the source that backs it, and a directory to its index, `.tsx` included. */
