@@ -67,6 +67,12 @@ const COMPARED_GLOBALS = new Set([
   'URL'
 ])
 
+/**
+ * The global object itself, under each name it has in Node. A property read on it reaches every compared global
+ * whatever the property is called, so any reference to it outside the guard module is refused as a whole.
+ */
+const GLOBAL_OBJECTS = new Set(['globalThis', 'global'])
+
 /** Whether `node` names something rather than reading a binding: a property, a member, a declaration or an import. */
 function namesSomething(node: ts.Identifier): boolean {
   const parent = node.parent
@@ -98,7 +104,9 @@ function liveGlobalReferences(path: string, source: string): string[] {
     if (ts.isTypeNode(node) && !ts.isExpressionWithTypeArguments(node)) return
     if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) return
     if (ts.isHeritageClause(node) && node.token === ts.SyntaxKind.ImplementsKeyword) return
-    if (ts.isIdentifier(node) && COMPARED_GLOBALS.has(node.text) && !namesSomething(node)) {
+    const scanned =
+      ts.isIdentifier(node) && (COMPARED_GLOBALS.has(node.text) || GLOBAL_OBJECTS.has(node.text))
+    if (scanned && !namesSomething(node)) {
       const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1
       found.push(`${path}:${String(line)} ${node.text}`)
     }
@@ -354,7 +362,11 @@ describe('library built-in calls', () => {
       'let h: Buffer | Error | Map<string, Set<number>>',
       'const i = obj.Buffer',
       'const j = { Number: 1 }',
-      'interface K { URL: URL }'
+      'interface K { URL: URL }',
+      'const l = globalThis.Buffer',
+      "const m = globalThis['Number']",
+      'const n = global.process',
+      'const o = obj.globalThis'
     ].join('\n')
     expect(liveGlobalReferences('sample.ts', sample)).toEqual([
       'sample.ts:1 Buffer',
@@ -363,7 +375,10 @@ describe('library built-in calls', () => {
       'sample.ts:4 Error',
       'sample.ts:5 Number',
       'sample.ts:6 String',
-      'sample.ts:7 Map'
+      'sample.ts:7 Map',
+      'sample.ts:12 globalThis',
+      'sample.ts:13 globalThis',
+      'sample.ts:14 global'
     ])
   })
 
