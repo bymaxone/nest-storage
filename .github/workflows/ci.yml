@@ -14,7 +14,7 @@ on:
     branches: [main]
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -138,6 +138,23 @@ jobs:
       - name: E2E tests
         run: pnpm test:e2e
 
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A dispatch or schedule run scans the checked-out tree; a pull request or push scans its range.
+          fetch-depth: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && 1 || 0 }}
+          persist-credentials: false
+      - name: Scan for secrets
+        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+        with:
+          # The action runs the scanner image tagged by this input, which defaults to `latest`.
+          version: 3.100.1
+
   security:
     # Dependency review needs the dependency graph: a public repository, or a private one with a
     # paid licence, which is not purchased.
@@ -160,11 +177,11 @@ jobs:
   # A cancelled job is not a passing one, and a queue timeout produces exactly that.
   #
   # Only `security` may be skipped: it runs on pull requests alone. A skipped job reports success
-  # to a required check, so `ci`, `verify` and `e2e` have to say `success` themselves.
+  # to a required check, so `ci`, `verify`, `e2e` and `secret-scan` have to say `success` themselves.
   ci-pass:
     name: CI passed
     if: always()
-    needs: [ci, verify, e2e, security]
+    needs: [ci, verify, e2e, secret-scan, security]
     runs-on: ubuntu-latest
     # Once this is the required check, a hung runner holds every merge behind it
     # for GitHub's default of six hours. The job is one comparison, so a short
@@ -188,8 +205,10 @@ jobs:
           CI_RESULT: ${{ needs.ci.result }}
           VERIFY_RESULT: ${{ needs.verify.result }}
           E2E_RESULT: ${{ needs.e2e.result }}
+          SCAN_RESULT: ${{ needs.secret-scan.result }}
           SECURITY_RESULT: ${{ needs.security.result }}
         run: |
           # One command, so its status is the step's status.
           [[ "$CI_RESULT" == success && "$VERIFY_RESULT" == success && "$E2E_RESULT" == success &&
+            "$SCAN_RESULT" == success &&
             ( "$SECURITY_RESULT" == success || "$SECURITY_RESULT" == skipped ) ]]

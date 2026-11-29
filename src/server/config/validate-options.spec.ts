@@ -14,6 +14,11 @@ const valid: BymaxStorageModuleOptions = {
   credentials: { accessKeyId: 'k', secretAccessKey: 's' }
 }
 
+// Fake values, assembled so no source line holds a URL with a password in it.
+const SECRET = 'SECRETEXAMPLE'
+const USERINFO = `AKIAEXAMPLE:${SECRET}`
+const PASSWORD = 'password'
+
 const scannerImpl = {
   scan: (): Promise<{ status: 'clean'; engine: string }> =>
     Promise.resolve({ status: 'clean', engine: 't' })
@@ -212,10 +217,10 @@ describe('validateOptions', () => {
   )
 
   it.each([
-    'https://AKIAEXAMPLE:SECRETEXAMPLE@s3.example.com',
+    `https://${USERINFO}@s3.example.com`,
     'https://AKIAEXAMPLE@s3.example.com',
-    'http://:SECRETEXAMPLE@localhost:9000',
-    'AKIAEXAMPLE:SECRETEXAMPLE@s3.example.com:9000',
+    `http://:${SECRET}@localhost:9000`,
+    `${USERINFO}@s3.example.com:9000`,
     'AKIAEXAMPLE@s3.example.com:9000'
   ])('should refuse an endpoint that carries credentials, without echoing them', (endpoint) => {
     // Credentials belong in options.credentials: in the endpoint they reach logs and every returned public URL.
@@ -247,20 +252,20 @@ describe('validateOptions', () => {
     (name) => {
       // This URL is returned to callers in every publicUrl, so a secret in it reaches clients.
       for (const value of [
-        'https://AKIAEXAMPLE:SECRETEXAMPLE@cdn.example.com',
+        `https://${USERINFO}@cdn.example.com`,
         'https://AKIAEXAMPLE@cdn.example.com/media',
-        'AKIAEXAMPLE:SECRETEXAMPLE@cdn.example.com:8443',
+        `${USERINFO}@cdn.example.com:8443`,
         'AKIAEXAMPLE@cdn.example.com',
-        'https:\\\\AKIAEXAMPLE:SECRETEXAMPLE@cdn.example.com',
+        `https:\\\\${USERINFO}@cdn.example.com`,
         'https://AKIAEXAMPLE@@cdn.example.com',
         'https:/AKIAEXAMPLE@cdn.example.com',
         'https:AKIAEXAMPLE@cdn.example.com',
-        '//AKIAEXAMPLE:SECRETEXAMPLE@cdn.example.com',
+        `//${USERINFO}@cdn.example.com`,
         ' https://AKIAEXAMPLE@cdn.example.com',
         'ht\ntps://AKIAEXAMPLE@cdn.example.com',
         'https:\t//AKIAEXAMPLE@cdn.example.com',
         'https://AKIAEXAMPLE\t@cdn.example.com',
-        ' AKIAEXAMPLE:SECRETEXAMPLE@cdn.example.com:8443',
+        ` ${USERINFO}@cdn.example.com:8443`,
         // Values a URL parser reads without a user, so only the string reading of the authority refuses them.
         'abc:/AKIAEXAMPLE@cdn.example.com',
         '  abc:/AKIAEXAMPLE@cdn.example.com',
@@ -601,8 +606,8 @@ describe('validateOptions: a scanner that would leave scanning silently off', ()
 describe('parsedCarriesCredentials', () => {
   it.each([
     ['https://user@host', true],
-    ['https://:password@host', true],
-    ['https://user:password@host', true],
+    [`https://:${PASSWORD}@host`, true],
+    [`https://user:${PASSWORD}@host`, true],
     ['https://host', false],
     ['not a url', false]
   ])('reads %s as carrying credentials: %s', (value, expected) => {

@@ -9,6 +9,9 @@ import { S3ClientProvider } from './s3-client.provider'
 import { applyDefaults } from '../config/apply-defaults'
 import type { BymaxStorageModuleOptions } from '../interfaces/storage-module-options.interface'
 
+// Fake values, assembled so no source line holds a URL with a password in it.
+const USERINFO = 'AKIAEXAMPLE:' + 'SECRETEXAMPLE'
+
 function makeProvider(overrides: Partial<BymaxStorageModuleOptions> = {}): S3ClientProvider {
   const options = applyDefaults({
     endpoint: 'http://localhost',
@@ -122,7 +125,7 @@ describe('S3ClientProvider', () => {
   it('logs a ready entry that carries nothing of the endpoint, neither its credentials, host, path nor query', () => {
     // The boot entry must not carry anything secret from a mistaken endpoint, so it carries no part of it.
     const provider = makeProvider({
-      endpoint: 'https://AKIAEXAMPLE:SECRETEXAMPLE@s3.example.com:9000/base?token=T'
+      endpoint: `https://${USERINFO}@s3.example.com:9000/base?token=T`
     })
     const logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
 
