@@ -22,8 +22,8 @@ note on each entry is the compatibility contract — read it, not the number.
 ### Changed
 
 - A download whose body is neither a Node stream nor a web `ReadableStream` (a `Blob`) fails with
-  `STORAGE_PROVIDER_ERROR` (`details.reason` `'GetObject returned a body that is not a stream'`) and the body is
-  released. Before, `download()` handed it back as a stream it was not.
+  `STORAGE_PROVIDER_ERROR` (`details.reason` `'GetObject returned a body that is not a stream'`). Before, with the
+  idle guard off, `download()` handed it back as a stream it was not.
   **Apply to a derived backend:** nothing to change unless your S3 client answers `GetObject` with a `Blob`.
 
 ## [1.2.0] - 2026-11-29
