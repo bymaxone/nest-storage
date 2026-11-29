@@ -4,7 +4,7 @@
  *
  * @layer tests
  */
-import type { Exclusion } from './stryker-scope.spec'
+import type { Exclusion } from './stryker-scope.types'
 
 /** Every shipped source file that `mutate` leaves out. */
 export const EXCLUSIONS: readonly Exclusion[] = [
