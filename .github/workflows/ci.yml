@@ -189,12 +189,14 @@ jobs:
   # neutral — the pull request would look unblocked precisely when it is broken.
   # A cancelled job is not a passing one, and a queue timeout produces exactly that.
   #
-  # Only `security` may be skipped: it runs on pull requests alone. A skipped job reports success
-  # to a required check, so `ci`, `verify`, `e2e` and `secret-scan` have to say `success` themselves.
+  # Two jobs may be skipped. `security` runs on pull requests alone. `full-mutation` runs only when
+  # `ci` asks for a full run, so it has to be `success` then and `skipped` otherwise. A skipped job
+  # reports success to a required check, so `ci`, `verify`, `e2e` and `secret-scan` have to say
+  # `success` themselves.
   ci-pass:
     name: CI passed
     if: always()
-    needs: [ci, verify, e2e, secret-scan, security]
+    needs: [ci, verify, e2e, secret-scan, security, full-mutation]
     runs-on: ubuntu-latest
     # Once this is the required check, a hung runner holds every merge behind it
     # for GitHub's default of six hours. The job is one comparison, so a short
@@ -220,8 +222,11 @@ jobs:
           E2E_RESULT: ${{ needs.e2e.result }}
           SCAN_RESULT: ${{ needs.secret-scan.result }}
           SECURITY_RESULT: ${{ needs.security.result }}
+          FULL_MUTATION_RESULT: ${{ needs.full-mutation.result }}
+          FULL_MUTATION_EXPECTED: ${{ needs.ci.outputs.mutation-full-needed == 'true' && 'success' || 'skipped' }}
         run: |
           # One command, so its status is the step's status.
           [[ "$CI_RESULT" == success && "$VERIFY_RESULT" == success && "$E2E_RESULT" == success &&
             "$SCAN_RESULT" == success &&
-            ( "$SECURITY_RESULT" == success || "$SECURITY_RESULT" == skipped ) ]]
+            ( "$SECURITY_RESULT" == success || "$SECURITY_RESULT" == skipped ) &&
+            "$FULL_MUTATION_RESULT" == "$FULL_MUTATION_EXPECTED" ]]
