@@ -8,6 +8,7 @@
  * @layer server/config
  */
 import type { BymaxStorageModuleOptions } from '../interfaces/storage-module-options.interface'
+import { literal } from '../../shared/utils/literal'
 import { trimTrailingSlashes } from '../utils/trim-trailing-slashes'
 
 /** Shared input for the region-addressed providers (AWS, DO Spaces, Wasabi). */
@@ -49,10 +50,10 @@ interface MinIOInput {
 }
 
 /** The non-AWS checksum opt-out shared by every S3-compatible provider. */
-const NON_AWS_CHECKSUM = {
+const NON_AWS_CHECKSUM = literal({
   requestChecksumCalculation: 'WHEN_REQUIRED',
   responseChecksumValidation: 'WHEN_REQUIRED'
-} as const
+})
 
 /** Builds a credentials object, forwarding `sessionToken` only when present. */
 function toCredentials(input: {
@@ -84,7 +85,7 @@ function toCredentials(input: {
  *     validation: { mimeWhitelist: ['image/*'] },
  *   })
  */
-export const providerRecipes = {
+export const providerRecipes = literal({
   /** AWS S3 — keeps the SDK's default checksum behaviour (`'WHEN_SUPPORTED'`). */
   awsS3(input: BaseInput): BymaxStorageModuleOptions {
     return {
@@ -164,4 +165,4 @@ export const providerRecipes = {
       ...NON_AWS_CHECKSUM
     }
   }
-} as const
+})

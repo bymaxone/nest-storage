@@ -89,7 +89,6 @@ These files target 100% mutation score. Survivors in these files block a release
     "!src/**/*.spec.ts",
     "!src/**/index.ts",
     "!src/server/interfaces/**",
-    "!src/server/constants/**",
     "!src/server/bymax-storage.constants.ts",
     "!src/server/errors/storage-error-messages.ts",
     "!src/server/errors/storage-error-status.ts"

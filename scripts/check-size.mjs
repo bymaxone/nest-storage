@@ -14,7 +14,7 @@ const BUDGETS = [
   {
     name: 'server (NestJS module + AWS SDK externals)',
     path: 'dist/server/index.mjs',
-    brotli: 35_645
+    brotli: 35_702
   },
   {
     name: 'server CJS (NestJS module + AWS SDK externals)',

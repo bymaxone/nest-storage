@@ -15,10 +15,11 @@
   "mutate": [
     "src/server/**/*.ts",
     "src/observability/**/*.ts",
+    "src/shared/**/*.ts",
     "!src/**/*.spec.ts",
     "!src/**/index.ts",
     "!src/server/interfaces/**",
-    "!src/server/constants/**"
+    "!src/shared/types/**"
   ],
   "thresholds": {
     "high": 100,

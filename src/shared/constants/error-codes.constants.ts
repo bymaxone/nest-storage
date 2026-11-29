@@ -1,10 +1,16 @@
 /**
  * @fileoverview Stable string error codes returned in error responses. Host apps
  * and clients pattern-match on these — they MUST NOT change between minor
- * versions. `as const` preserves the literal types in the emitted `.d.ts`.
+ * versions. `literal()` preserves the literal types in the emitted `.d.ts`.
  * @layer shared/constants
  */
-export const STORAGE_ERROR_CODES = {
+import { literal } from '../utils/literal'
+
+/**
+ * Stable string error codes returned in error responses. Host apps and clients
+ * pattern-match on these: they MUST NOT change between minor versions.
+ */
+export const STORAGE_ERROR_CODES = literal({
   STORAGE_NOT_CONFIGURED: 'STORAGE_NOT_CONFIGURED',
   STORAGE_KEY_INVALID: 'STORAGE_KEY_INVALID',
   STORAGE_BODY_MISSING: 'STORAGE_BODY_MISSING',
@@ -34,7 +40,7 @@ export const STORAGE_ERROR_CODES = {
   STORAGE_BUCKET_ACCESS_DENIED: 'STORAGE_BUCKET_ACCESS_DENIED',
   STORAGE_BUCKET_REGION_MISMATCH: 'STORAGE_BUCKET_REGION_MISMATCH',
   STORAGE_REQUEST_ABORTED: 'STORAGE_REQUEST_ABORTED'
-} as const
+})
 
 /** Union of every stable storage error code. */
 export type StorageErrorCode = (typeof STORAGE_ERROR_CODES)[keyof typeof STORAGE_ERROR_CODES]

@@ -11,6 +11,7 @@ import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constant
 import { MAX_TIMER_MS } from '../constants/timer.constants'
 import { isHeaderValue } from '../utils/header-value'
 import { isBoundedLength, MAX_OPTION_ARRAY_LENGTH, OVERSIZED_ARRAY } from './option-array-bound'
+import { literal } from '../../shared/utils/literal'
 
 const MIN_PART_SIZE_BYTES = 5 * 1024 * 1024
 /** S3's largest part. */
@@ -298,12 +299,12 @@ function assertLimitsAndEncryption(options: Record<string, unknown>): void {
   if (options.serverSideEncryption === 'aws:kms' && !options.kmsKeyId) {
     throw invalid('kmsKeyId is required when serverSideEncryption === "aws:kms"')
   }
-  for (const name of ['defaultPublicRead', 'forcePathStyle'] as const) {
+  for (const name of literal(['defaultPublicRead', 'forcePathStyle'])) {
     if (options[name] !== undefined && typeof options[name] !== 'boolean') {
       throw invalid(`options.${name} must be a boolean`)
     }
   }
-  for (const name of ['defaultCacheControl', 'kmsKeyId'] as const) {
+  for (const name of literal(['defaultCacheControl', 'kmsKeyId'])) {
     if (options[name] !== undefined && !isHeaderValue(options[name])) {
       throw invalid(`options.${name} must be a string of tab, space and printable ASCII characters`)
     }
@@ -326,7 +327,7 @@ export function validateOptions(options: unknown): void {
   }
   // The endpoint is logged and is the base of the derived public URL; the two public URLs are
   // returned to callers in every `publicUrl`. A secret in any of them reaches logs or clients.
-  for (const name of ['endpoint', 'publicBaseUrl', 'cdnBaseUrl'] as const) {
+  for (const name of literal(['endpoint', 'publicBaseUrl', 'cdnBaseUrl'])) {
     const value = options[name]
     if (typeof value === 'string' && urlCarriesCredentials(value)) {
       throw invalid(`options.${name} must not carry credentials; pass them in options.credentials`)

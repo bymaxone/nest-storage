@@ -1,7 +1,6 @@
 /**
- * @fileoverview Pins every `as const` value table in the package by its whole value. Stryker does not
- * mutate an object or array literal under `as const`, so an edit to one of these tables is caught
- * here or nowhere.
+ * @fileoverview Pins every constant table in the package by its whole value, so an added, dropped,
+ * renamed or reordered entry fails here.
  * @layer shared/constants
  */
 import {

@@ -186,7 +186,7 @@ export class StorageHealthIndicator implements HealthIndicator {
   private probe(): Promise<'up' | 'down'> {
     const checked = chain(
       this.storage.checkBucket({ abortSignal: AbortSignal.timeout(STORAGE_HEALTH_TIMEOUT_MS) }),
-      () => 'up' as const,
+      (): 'up' => 'up',
       down
     )
     const running = chain(

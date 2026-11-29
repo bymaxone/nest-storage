@@ -172,7 +172,7 @@ The idempotency cache stores `UploadResult` objects keyed by `idempotencyKey`. I
 
 ## 8. Provider Recipes
 
-`providerRecipes` is a plain object (`as const`) with one factory per provider. Each factory accepts a provider-specific input shape and returns a `BymaxStorageModuleOptions` ready to spread into `forRoot`/`forRootAsync`.
+`providerRecipes` is a plain readonly object with one factory per provider. Each factory accepts a provider-specific input shape and returns a `BymaxStorageModuleOptions` ready to spread into `forRoot`/`forRootAsync`.
 
 ### 8.1 The non-AWS checksum opt-out (the #1 provider-compat trap)
 
@@ -181,10 +181,10 @@ The idempotency cache stores `UploadResult` objects keyed by `idempotencyKey`. I
 The shared constant:
 
 ```typescript
-const NON_AWS_CHECKSUM = {
+const NON_AWS_CHECKSUM = literal({
   requestChecksumCalculation: 'WHEN_REQUIRED',
   responseChecksumValidation: 'WHEN_REQUIRED',
-} as const
+})
 ```
 
 is spread into every non-AWS recipe. If you add a new provider recipe for an S3-compatible (non-AWS) provider, you must include this opt-out.

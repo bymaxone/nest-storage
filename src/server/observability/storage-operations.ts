@@ -5,9 +5,10 @@
  */
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import { StorageException } from '../errors/storage-exception'
+import { literal } from '../../shared/utils/literal'
 
 /** The operations the library counts and times. */
-export const STORAGE_OPERATIONS = [
+export const STORAGE_OPERATIONS = literal([
   'upload',
   'download',
   'head',
@@ -22,13 +23,13 @@ export const STORAGE_OPERATIONS = [
   'lifecycle_get',
   'lifecycle_upsert',
   'lifecycle_remove'
-] as const
+])
 
 /** What an operation ended as. */
-export const STORAGE_OUTCOMES = ['success', 'not_found', 'aborted', 'error'] as const
+export const STORAGE_OUTCOMES = literal(['success', 'not_found', 'aborted', 'error'])
 
 /** What a scan ended as. */
-export const SCAN_VERDICTS = ['clean', 'infected', 'unknown', 'timeout', 'error'] as const
+export const SCAN_VERDICTS = literal(['clean', 'infected', 'unknown', 'timeout', 'error'])
 
 /** One of {@link STORAGE_OPERATIONS}. */
 export type StorageOperation = (typeof STORAGE_OPERATIONS)[number]
