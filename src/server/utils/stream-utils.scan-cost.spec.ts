@@ -18,7 +18,7 @@ jest.mock('./prototype-guard', () => {
     assertCleanRoot: (): void => {
       scans()
       actual.assertCleanRoot()
-    },
+    }
   }
 })
 
@@ -28,14 +28,14 @@ function chunked(count: number): Readable {
   return Readable.from(
     (function* () {
       for (let i = 0; i < count; i++) yield chunk
-    })(),
+    })()
   )
 }
 
 /** The number of root scans one read of `count` chunks makes. */
 async function scansFor(
   read: (stream: Readable) => Promise<unknown>,
-  count: number,
+  count: number
 ): Promise<number> {
   scans.mockClear()
   await read(chunked(count))
@@ -70,7 +70,7 @@ describe('the root scans of a stream read', () => {
         yield Buffer.alloc(8, 1)
         root.plantedDuringRead = 1
         yield Buffer.alloc(8, 2)
-      })(),
+      })()
     )
     let refused: unknown
     try {
@@ -92,9 +92,9 @@ describe('the root scans of a stream read', () => {
         next: () => ({
           then: (resolve: (answer: unknown) => void): void => {
             resolve(forged)
-          },
-        }),
-      }),
+          }
+        })
+      })
     } as unknown as NodeJS.ReadableStream
     let refused: unknown
     try {

@@ -11,14 +11,17 @@ import {
   assertScannedSize,
   boundStreamSize,
   bufferStreamForScan,
-  withBytesBody,
+  withBytesBody
 } from './upload-body'
 
 const THRESHOLD = 1000
 const CONTEXT = { key: 'k', bucket: 'b' }
 
 /** The code and details of the error the check throws, or `undefined` when it does not. */
-function outcome(body: Buffer | Readable, declared: number | undefined): { code: string; details: Record<string, unknown> } | undefined {
+function outcome(
+  body: Buffer | Readable,
+  declared: number | undefined
+): { code: string; details: Record<string, unknown> } | undefined {
   try {
     assertScannedSize(body, declared, CONTEXT)
   } catch (error) {
@@ -43,7 +46,7 @@ describe('assertScannedSize', () => {
   it('refuses a buffer longer than declared with STORAGE_SIZE_EXCEEDED naming the declared size', () => {
     expect(outcome(Buffer.alloc(501), 500)).toMatchObject({
       code: 'STORAGE_SIZE_EXCEEDED',
-      details: { key: 'k', bucket: 'b', declaredSize: 500 },
+      details: { key: 'k', bucket: 'b', declaredSize: 500 }
     })
   })
 
@@ -54,7 +57,7 @@ describe('assertScannedSize', () => {
   it('refuses a shorter buffer when the declared size is below the multipart threshold', () => {
     expect(outcome(Buffer.alloc(10), THRESHOLD - 1)).toMatchObject({
       code: 'STORAGE_VALIDATION_FAILED',
-      details: { field: 'size', declaredSize: THRESHOLD - 1, receivedSize: 10 },
+      details: { field: 'size', declaredSize: THRESHOLD - 1, receivedSize: 10 }
     })
   })
 
@@ -62,7 +65,7 @@ describe('assertScannedSize', () => {
     for (const declared of [THRESHOLD, THRESHOLD + 500]) {
       expect(outcome(Buffer.alloc(10), declared)).toMatchObject({
         code: 'STORAGE_VALIDATION_FAILED',
-        details: { field: 'size', declaredSize: declared, receivedSize: 10 },
+        details: { field: 'size', declaredSize: declared, receivedSize: 10 }
       })
     }
   })
@@ -81,7 +84,7 @@ describe('boundStreamSize', () => {
   const options = (maxSizeBytes?: number): ResolvedBymaxStorageOptions =>
     ({
       multipart: { thresholdBytes: THRESHOLD },
-      ...(maxSizeBytes === undefined ? {} : { validation: { maxSizeBytes } }),
+      ...(maxSizeBytes === undefined ? {} : { validation: { maxSizeBytes } })
     }) as unknown as ResolvedBymaxStorageOptions
 
   async function read(body: unknown): Promise<{ bytes: number; error: unknown }> {
@@ -104,34 +107,51 @@ describe('boundStreamSize', () => {
 
   it.each([
     ['errored', new Error('source failed'), { message: 'source failed' }],
-    ['destroyed', undefined, { code: 'ERR_STREAM_PREMATURE_CLOSE' }],
-  ])('rejects a multipart-sized declared stream whose source was already %s', async (_state, cause, expected) => {
-    const source = new PassThrough()
-    source.once('error', () => undefined)
-    source.destroy(cause)
-    await new Promise((resolve) => setImmediate(resolve))
+    ['destroyed', undefined, { code: 'ERR_STREAM_PREMATURE_CLOSE' }]
+  ])(
+    'rejects a multipart-sized declared stream whose source was already %s',
+    async (_state, cause, expected) => {
+      const source = new PassThrough()
+      source.once('error', () => undefined)
+      source.destroy(cause)
+      await new Promise((resolve) => setImmediate(resolve))
 
-    const outcome = await read(boundStreamSize(source, THRESHOLD * 5, options()))
+      const outcome = await read(boundStreamSize(source, THRESHOLD * 5, options()))
 
-    expect(outcome.error).toMatchObject(expected)
-  })
+      expect(outcome.error).toMatchObject(expected)
+    }
+  )
 
   it('holds a single-shot stream to exactly its declared size: shorter fails with a shortfall, longer with a limit', async () => {
-    expect((await read(boundStreamSize(Readable.from([Buffer.alloc(120)]), 500, options()))).error).toMatchObject({
-      name: 'SizeShortfallError',
+    expect(
+      (await read(boundStreamSize(Readable.from([Buffer.alloc(120)]), 500, options()))).error
+    ).toMatchObject({
+      name: 'SizeShortfallError'
     })
-    expect((await read(boundStreamSize(Readable.from([Buffer.alloc(600)]), 500, options()))).error).toMatchObject({
+    expect(
+      (await read(boundStreamSize(Readable.from([Buffer.alloc(600)]), 500, options()))).error
+    ).toMatchObject({
       name: 'SizeLimitError',
-      kind: 'declared',
+      kind: 'declared'
     })
-    expect((await read(boundStreamSize(Readable.from([Buffer.alloc(500)]), 500, options()))).error).toBeUndefined()
+    expect(
+      (await read(boundStreamSize(Readable.from([Buffer.alloc(500)]), 500, options()))).error
+    ).toBeUndefined()
   })
 
   it('holds a multipart-sized stream to its declared size too: shorter fails with a shortfall, longer with a limit', async () => {
-    const shorter = await read(boundStreamSize(Readable.from([Buffer.alloc(120)]), THRESHOLD + 500, options()))
-    const longer = await read(boundStreamSize(Readable.from([Buffer.alloc(THRESHOLD + 600)]), THRESHOLD + 500, options()))
+    const shorter = await read(
+      boundStreamSize(Readable.from([Buffer.alloc(120)]), THRESHOLD + 500, options())
+    )
+    const longer = await read(
+      boundStreamSize(Readable.from([Buffer.alloc(THRESHOLD + 600)]), THRESHOLD + 500, options())
+    )
 
-    expect(shorter.error).toMatchObject({ name: 'SizeShortfallError', declaredBytes: THRESHOLD + 500, receivedBytes: 120 })
+    expect(shorter.error).toMatchObject({
+      name: 'SizeShortfallError',
+      declaredBytes: THRESHOLD + 500,
+      receivedBytes: 120
+    })
     expect(longer.error).toMatchObject({ name: 'SizeLimitError', kind: 'declared' })
   })
 
@@ -147,17 +167,18 @@ describe('boundStreamSize', () => {
   })
 
   it('caps a stream with no declared size at the maximum', async () => {
-    const outcome = await read(boundStreamSize(Readable.from([Buffer.alloc(30)]), undefined, options(20)))
+    const outcome = await read(
+      boundStreamSize(Readable.from([Buffer.alloc(30)]), undefined, options(20))
+    )
 
     expect(outcome.error).toMatchObject({ name: 'SizeLimitError', kind: 'max', limitBytes: 20 })
   })
 })
 
-
 describe('bufferStreamForScan', () => {
   const options = {
     validation: { maxSizeBytes: 100 },
-    multipart: { thresholdBytes: THRESHOLD },
+    multipart: { thresholdBytes: THRESHOLD }
   } as unknown as ResolvedBymaxStorageOptions
 
   /**
@@ -169,7 +190,7 @@ describe('bufferStreamForScan', () => {
     root.plantedBeforeScanRead = true
     try {
       await expect(
-        bufferStreamForScan(Readable.from([Buffer.from('abc')]), CONTEXT, declared, options),
+        bufferStreamForScan(Readable.from([Buffer.from('abc')]), CONTEXT, declared, options)
       ).rejects.toMatchObject({ response: { error: { code: 'STORAGE_VALIDATION_FAILED' } } })
     } finally {
       Reflect.deleteProperty(root, 'plantedBeforeScanRead')

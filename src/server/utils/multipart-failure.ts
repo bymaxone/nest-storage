@@ -44,7 +44,7 @@ export async function failMultipartUpload(
   logger: Logger,
   err: unknown,
   target: MultipartTarget,
-  upload: FailedMultipart,
+  upload: FailedMultipart
 ): Promise<never> {
   // Decided before the cleanup, which can take a while: a signal that fires during it must not turn
   // a real failure into an abort.
@@ -64,8 +64,8 @@ export async function failMultipartUpload(
       target.bucket,
       target.finalKey,
       uploadId,
-      abortFailureLogger(logger),
-    ),
+      abortFailureLogger(logger)
+    )
   )
   // A refusal of the runtime check is not a failure of the upload: it keeps its own code, after the cleanup.
   if (isRootRefusal(err)) {

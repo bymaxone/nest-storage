@@ -22,7 +22,7 @@ describe('withCleanupFailure', () => {
     const error = withCleanupFailure(
       verdict,
       { key: 'a/b.bin' },
-      new Error('delete refused'),
+      new Error('delete refused')
     ) as StorageException
 
     expect(error.code).toBe('STORAGE_SCAN_INFECTED')
@@ -32,7 +32,7 @@ describe('withCleanupFailure', () => {
       key: 'a/b.bin',
       cleanup: 'failed',
       // The body carries a fixed word for the delete failure, never its message.
-      cleanupError: 'UNKNOWN',
+      cleanupError: 'UNKNOWN'
     })
   })
 
@@ -62,7 +62,7 @@ describe('withCleanupFailure', () => {
     expect(detailsOf(error)).toEqual({
       ...KEYS,
       cleanup: 'failed',
-      cleanupError: 'UNKNOWN',
+      cleanupError: 'UNKNOWN'
     })
   })
 
@@ -70,7 +70,7 @@ describe('withCleanupFailure', () => {
     const error = withCleanupFailure(
       new StorageException('STORAGE_SCAN_INFECTED'),
       KEYS,
-      Object.create(null),
+      Object.create(null)
     )
 
     expect(detailsOf(error)?.cleanupError).toBe('UNKNOWN')
@@ -79,7 +79,7 @@ describe('withCleanupFailure', () => {
   it('names only the code to a client when the delete failed with a StorageException', () => {
     // The body names the code of the delete failure; what the provider said is for the log.
     const refused = new StorageException('STORAGE_PROVIDER_ERROR', undefined, {
-      reason: 'rejected',
+      reason: 'rejected'
     })
 
     const error = withCleanupFailure(new StorageException('STORAGE_SCAN_INFECTED'), KEYS, refused)
@@ -91,7 +91,7 @@ describe('withCleanupFailure', () => {
   describe('describeCleanupFailure, for the log', () => {
     it('gives the code of a StorageException, whose own message is generic', () => {
       const refused = new StorageException('STORAGE_PROVIDER_ERROR', undefined, {
-        reason: 'rejected',
+        reason: 'rejected'
       })
 
       expect(describeCleanupFailure(refused)).toBe('STORAGE_PROVIDER_ERROR')

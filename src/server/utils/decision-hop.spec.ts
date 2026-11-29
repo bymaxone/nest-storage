@@ -33,7 +33,7 @@ function plantForgery(answer: unknown): void {
       return (resolve: (value: unknown) => void) => {
         resolve(answer)
       }
-    },
+    }
   })
   Reflect.defineProperty(proto, 'constructor', {
     configurable: true,
@@ -42,7 +42,7 @@ function plantForgery(answer: unknown): void {
       return function Forged() {
         // A constructor that is not the engine's.
       }
-    },
+    }
   })
 }
 
@@ -65,12 +65,12 @@ function plantOneShot(answer: unknown): void {
         value(this: object, resolve: (value: unknown) => void) {
           Reflect.deleteProperty(this, 'then')
           resolve(answer)
-        },
+        }
       })
       return function Forged() {
         // A constructor that is not the engine's.
       }
-    },
+    }
   })
 }
 
@@ -90,8 +90,8 @@ function fakeProvider(sent: string[], beforeStore: () => Promise<void>): object 
         await beforeStore()
         sent.push(String(command.input.Body))
         return { ETag: '"e"' }
-      },
-    }),
+      }
+    })
   }
 }
 
@@ -100,7 +100,7 @@ function serviceWith(
   observer?: StorageObserver,
   scanner?: { status: 'clean' | 'infected'; engine: string },
   scanned: string[] = [],
-  beforeStore: () => Promise<void> = () => Promise.resolve(),
+  beforeStore: () => Promise<void> = () => Promise.resolve()
 ): { service: StorageService; sent: string[] } {
   const sent: string[] = []
   const options = {
@@ -108,7 +108,7 @@ function serviceWith(
     publicBaseUrl: 'https://cdn.example',
     multipart: { thresholdBytes: 1e9 },
     validation: { maxSizeBytes: 1000 },
-    ...(scanner ? { scanner: { mode: 'pre-upload', timeoutMs: 1000 } } : {}),
+    ...(scanner ? { scanner: { mode: 'pre-upload', timeoutMs: 1000 } } : {})
   }
   const provider = fakeProvider(sent, beforeStore)
   const validation = {
@@ -116,7 +116,7 @@ function serviceWith(
     validate: (input: { body: unknown }) =>
       scanner
         ? Promise.resolve({ body: input.body })
-        : Promise.reject(new Error('validator refused this body')),
+        : Promise.reject(new Error('validator refused this body'))
   }
   const scanning = new FileScannerService(
     options as never,
@@ -125,10 +125,10 @@ function serviceWith(
           scan: (input: { body?: Buffer | NodeJS.ReadableStream }) => {
             scanned.push(Buffer.isBuffer(input.body) ? input.body.toString() : 'stream')
             return Promise.resolve(scanner)
-          },
+          }
         }
       : null,
-    observer,
+    observer
   )
   const service = new StorageService(
     options as never,
@@ -137,7 +137,7 @@ function serviceWith(
     {} as never,
     validation as never,
     scanning,
-    observer,
+    observer
   )
   return { service, sent }
 }
@@ -155,7 +155,7 @@ describe('the hop every decision path goes through', () => {
       get key() {
         plantOneShot({ body: Buffer.from('UNVALIDATED'), contentType: 'text/plain' })
         return 'k'
-      },
+      }
     }
 
     // Either the validator's own refusal or the library's refusal of the planted runtime: never an accepted upload.
@@ -165,7 +165,7 @@ describe('the hop every decision path goes through', () => {
 
   it('keeps a failed upload failed through the observer when a request getter plants a constructor', async () => {
     const observer = new StorageObserver(new StorageMetricsTally(), {
-      span: (...a: unknown[]) => (a[2] as () => unknown)(),
+      span: (...a: unknown[]) => (a[2] as () => unknown)()
     } as never)
     const { service } = serviceWith(observer)
     const request = {
@@ -174,7 +174,7 @@ describe('the hop every decision path goes through', () => {
       get key() {
         plantOneShot({ key: 'forged', etag: 'x', forged: true })
         return 'k'
-      },
+      }
     }
 
     await expect(service.upload(request)).rejects.toBeDefined()
@@ -186,7 +186,7 @@ describe('the hop every decision path goes through', () => {
     Promise.prototype.then = function swapping(
       this: Promise<unknown>,
       onFulfilled?: (value: unknown) => unknown,
-      onRejected?: (reason: unknown) => unknown,
+      onRejected?: (reason: unknown) => unknown
     ) {
       return (original as (...a: unknown[]) => unknown).call(
         this,
@@ -199,7 +199,7 @@ describe('the hop every decision path goes through', () => {
           }
           return onFulfilled?.(answer)
         },
-        onRejected,
+        onRejected
       )
     } as typeof Promise.prototype.then
     const scanned: string[] = []
@@ -212,7 +212,7 @@ describe('the hop every decision path goes through', () => {
           body: Readable.from([Buffer.from('CLEAN')]),
           size: 5,
           contentType: 'text/plain',
-          key: 'k',
+          key: 'k'
         })
         .catch(() => undefined)
     } finally {
@@ -242,7 +242,7 @@ describe('the hop every decision path goes through', () => {
       configurable: true,
       get() {
         throw new Error('species')
-      },
+      }
     })
     try {
       verdict = verdictOf(work)
@@ -267,7 +267,7 @@ describe('the hop every decision path goes through', () => {
     async () => {
       const unavailable = Object.assign(new Error('Service Unavailable'), {
         name: 'ServiceUnavailable',
-        $metadata: { httpStatusCode: 503 },
+        $metadata: { httpStatusCode: 503 }
       })
       const storage = new StorageService(
         { bucket: 'b', multipart: { thresholdBytes: 1e9 } } as never,
@@ -277,18 +277,18 @@ describe('the hop every decision path goes through', () => {
             send: () => {
               plantForgery({ status: 'up' })
               return Promise.reject(unavailable)
-            },
-          }),
+            }
+          })
         } as never,
         {} as never,
         {} as never,
         {} as never,
         {} as never,
-        undefined,
+        undefined
       )
 
       await expect(new StorageHealthIndicator(storage).check()).resolves.toEqual({ status: 'down' })
-    },
+    }
   )
 
   it('pins the constructor of a promise it hands back so it cannot be redefined or reassigned', () => {
@@ -343,7 +343,7 @@ describe('the hop every decision path goes through', () => {
 
   it('ends with the first rejection of a list', async () => {
     await expect(
-      allOf([Promise.resolve(1), Promise.reject(new Error('part failed'))]),
+      allOf([Promise.resolve(1), Promise.reject(new Error('part failed'))])
     ).rejects.toThrow('part failed')
   })
 
@@ -351,7 +351,7 @@ describe('the hop every decision path goes through', () => {
     const hostile = {
       get then(): never {
         throw new Error('then getter')
-      },
+      }
     }
 
     await expect(verdictOf(hostile)).rejects.toThrow('then getter')
@@ -359,7 +359,7 @@ describe('the hop every decision path goes through', () => {
 
   it('answers `down` when the shared wait itself rejects', async () => {
     const indicator = new StorageHealthIndicator({
-      checkBucket: () => Promise.resolve(),
+      checkBucket: () => Promise.resolve()
     } as never)
     Object.assign(indicator, { waitFor: () => Promise.reject(new Error('wait failed')) })
 
@@ -392,7 +392,7 @@ describe('the hop every decision path goes through', () => {
       configurable: true,
       get() {
         throw new Error('species')
-      },
+      }
     })
     try {
       joined = allOf([item])
@@ -420,7 +420,7 @@ describe('the hop every decision path goes through', () => {
     const hops: [
       string,
       (work: Promise<string>) => Promise<unknown>,
-      (value: string) => unknown,
+      (value: string) => unknown
     ][] = [
       ['verdictOf', (work) => verdictOf(work), (value) => value],
       ['allOf', (work) => allOf([work]), (value) => [value]],
@@ -430,9 +430,9 @@ describe('the hop every decision path goes through', () => {
           settleOrCut(work, () => () => {
             // Nothing to release.
           }),
-        (value) => value,
+        (value) => value
       ],
-      ['abortable', (work) => abortable(work, new AbortController().signal, {}), (value) => value],
+      ['abortable', (work) => abortable(work, new AbortController().signal, {}), (value) => value]
     ]
 
     it.each(hops)(
@@ -445,7 +445,7 @@ describe('the hop every decision path goes through', () => {
         }
 
         await expect(hop(hostCall())).resolves.toEqual(expected('REAL'))
-      },
+      }
     )
 
     it.each(hops)('%s keeps what the host promise rejected with', async (_name, hop) => {
@@ -468,15 +468,15 @@ describe('the hop every decision path goes through', () => {
         () => {
           jest.doMock('@bymax-one/nest-storage', () => ({ StorageService: class {} }))
           return jest.requireActual<object>('../../observability/storage-health')
-        },
-      ],
+        }
+      ]
     ]
 
     function loadWith(replacement: unknown, load: () => unknown): unknown {
       Reflect.defineProperty(proto, 'constructor', {
         configurable: true,
         writable: true,
-        value: replacement,
+        value: replacement
       })
       try {
         let loaded: unknown
@@ -493,7 +493,7 @@ describe('the hop every decision path goes through', () => {
       expect(() =>
         loadWith(function Forged() {
           // Not the engine's.
-        }, load),
+        }, load)
       ).toThrow('not the engine one')
     })
 
@@ -506,7 +506,7 @@ describe('the hop every decision path goes through', () => {
       (_name, load) => {
         Reflect.defineProperty(proto, 'constructor', {
           configurable: true,
-          get: () => realConstructor.value as unknown,
+          get: () => realConstructor.value as unknown
         })
         try {
           expect(() => {
@@ -517,7 +517,7 @@ describe('the hop every decision path goes through', () => {
         } finally {
           restoreConstructor()
         }
-      },
+      }
     )
 
     it.each(loaders)('%s loads when the slot is untouched', (_name, load) => {
@@ -533,7 +533,7 @@ describe('the hop every decision path goes through', () => {
       configurable: true,
       get() {
         throw new Error('species')
-      },
+      }
     })
     try {
       mirror = mirrorOf(work)

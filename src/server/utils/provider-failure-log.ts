@@ -87,7 +87,7 @@ export function projectProviderFailure(err: unknown): ProviderFailureView {
     ...(awsCode !== undefined ? { awsCode } : {}),
     ...(typeof status === 'number' ? { httpStatus: status } : {}),
     ...(requestId !== undefined ? { requestId } : {}),
-    message: escapeForLog(cutText(message, MAX_MESSAGE_LENGTH)),
+    message: escapeForLog(cutText(message, MAX_MESSAGE_LENGTH))
   }
 }
 
@@ -107,7 +107,7 @@ export function failureError(err: unknown): Error {
     Object.defineProperty(error, 'awsCode', {
       __proto__: null,
       value: view.awsCode,
-      enumerable: true,
+      enumerable: true
     } as PropertyDescriptor)
   return error
 }
@@ -124,7 +124,7 @@ export function failureError(err: unknown): Error {
 export function logProviderFailure(
   err: unknown,
   context?: Record<string, unknown>,
-  label = 'Provider call failed',
+  label = 'Provider call failed'
 ): void {
   if (readOrUndefined(() => (err as { name?: unknown } | null)?.name) === 'AbortError') {
     return
@@ -138,6 +138,6 @@ export function logProviderFailure(
     ...(view.httpStatus !== undefined ? { httpStatus: view.httpStatus } : {}),
     ...(view.requestId !== undefined ? { requestId: view.requestId } : {}),
     reason: readOrUndefined(() => providerFailureReason(err)) ?? 'rejected',
-    err: failureError(err),
+    err: failureError(err)
   })
 }

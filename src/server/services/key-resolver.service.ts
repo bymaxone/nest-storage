@@ -11,7 +11,9 @@ import { StorageException } from '../errors/storage-exception'
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 
 function keyInvalid(reason: string): StorageException {
-  return new StorageException(STORAGE_ERROR_CODES.STORAGE_KEY_INVALID, HttpStatus.BAD_REQUEST, { reason })
+  return new StorageException(STORAGE_ERROR_CODES.STORAGE_KEY_INVALID, HttpStatus.BAD_REQUEST, {
+    reason
+  })
 }
 
 @Injectable()

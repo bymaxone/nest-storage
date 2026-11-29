@@ -9,13 +9,13 @@ import { Test, type TestingModule } from '@nestjs/testing'
 import {
   GetBucketLifecycleConfigurationCommand,
   PutBucketLifecycleConfigurationCommand,
-  S3Client,
+  S3Client
 } from '@aws-sdk/client-s3'
 import {
   BYMAX_STORAGE_S3_CLIENT,
   BucketLifecycleService,
   providerRecipes,
-  BymaxStorageModule,
+  BymaxStorageModule
 } from '@bymax-one/nest-storage'
 import { startMinio, type MinioHandle } from './fixtures/minio-container'
 
@@ -34,10 +34,10 @@ describe('Storage E2E — bucket lifecycle', () => {
             endpoint: minio.endpoint,
             bucket: minio.bucket,
             accessKeyId: minio.accessKeyId,
-            secretAccessKey: minio.secretAccessKey,
-          }),
-        ),
-      ],
+            secretAccessKey: minio.secretAccessKey
+          })
+        )
+      ]
     }).compile()
     await moduleRef.init()
     lifecycle = moduleRef.get(BucketLifecycleService)
@@ -60,17 +60,17 @@ describe('Storage E2E — bucket lifecycle', () => {
               ID: 'keep-reports',
               Status: 'Enabled',
               Filter: { Prefix: 'reports/' },
-              Expiration: { Days: 365 },
+              Expiration: { Days: 365 }
             },
             {
               ID: 'keep-tagged',
               Status: 'Enabled',
               Filter: { Tag: { Key: 'tier', Value: 'tmp' } },
-              Expiration: { Days: 30 },
-            },
-          ],
-        },
-      }),
+              Expiration: { Days: 30 }
+            }
+          ]
+        }
+      })
     )
   }
 
@@ -92,14 +92,14 @@ describe('Storage E2E — bucket lifecycle', () => {
     expect(afterUpsert.map((r) => r.ID).sort()).toEqual([
       'expire-tmp',
       'keep-reports',
-      'keep-tagged',
+      'keep-tagged'
     ])
     for (const rule of seeded) {
       expect(afterUpsert.find((r) => r.ID === rule.ID)).toEqual(rule)
     }
     expect(afterUpsert.find((r) => r.ID === 'expire-tmp')).toMatchObject({
       Status: 'Enabled',
-      Expiration: { Days: 7 },
+      Expiration: { Days: 7 }
     })
 
     // Changing the days replaces the same rule.
@@ -120,7 +120,7 @@ describe('Storage E2E — bucket lifecycle', () => {
     await expect(lifecycle.remove('keep-tagged')).resolves.toBe(true)
     await expect(lifecycle.get()).resolves.toEqual([])
     await expect(
-      rawClient.send(new GetBucketLifecycleConfigurationCommand({ Bucket: minio.bucket })),
+      rawClient.send(new GetBucketLifecycleConfigurationCommand({ Bucket: minio.bucket }))
     ).rejects.toMatchObject({ name: 'NoSuchLifecycleConfiguration' })
   })
 
@@ -136,7 +136,7 @@ describe('Storage E2E — bucket lifecycle', () => {
 
     expect(error).toMatchObject({ code: 'STORAGE_LIFECYCLE_REJECTED', status: 422 })
     expect(JSON.stringify((error as { getResponse(): unknown }).getResponse())).toContain(
-      'InvalidArgument',
+      'InvalidArgument'
     )
     await expect(lifecycle.get()).resolves.toEqual(before)
     await lifecycle.remove('expire-kept')
@@ -145,7 +145,7 @@ describe('Storage E2E — bucket lifecycle', () => {
   it('rejects an invalid rule before reaching the server', async () => {
     const sent = jest.spyOn(S3Client.prototype, 'send')
     await expect(
-      lifecycle.upsert({ id: 'bad', prefix: 'p/', expirationDays: 0 }),
+      lifecycle.upsert({ id: 'bad', prefix: 'p/', expirationDays: 0 })
     ).rejects.toMatchObject({ code: 'STORAGE_LIFECYCLE_RULE_INVALID' })
     expect(sent).not.toHaveBeenCalled()
     sent.mockRestore()

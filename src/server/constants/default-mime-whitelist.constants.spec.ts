@@ -6,12 +6,12 @@
 import {
   DEFAULT_DOC_MIME_WHITELIST as SERVER_DOC,
   DEFAULT_IMAGE_MIME_WHITELIST as SERVER_IMAGE,
-  DEFAULT_VIDEO_MIME_WHITELIST as SERVER_VIDEO,
+  DEFAULT_VIDEO_MIME_WHITELIST as SERVER_VIDEO
 } from './default-mime-whitelist.constants'
 import {
   DEFAULT_DOC_MIME_WHITELIST as SHARED_DOC,
   DEFAULT_IMAGE_MIME_WHITELIST as SHARED_IMAGE,
-  DEFAULT_VIDEO_MIME_WHITELIST as SHARED_VIDEO,
+  DEFAULT_VIDEO_MIME_WHITELIST as SHARED_VIDEO
 } from '../../shared/constants/mime-types.constants'
 
 describe('default-mime-whitelist re-export', () => {

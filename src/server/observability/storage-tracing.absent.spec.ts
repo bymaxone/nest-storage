@@ -17,7 +17,7 @@ describe('StorageTracing without @opentelemetry/api', () => {
     await expect(tracing.onModuleInit()).resolves.toBeUndefined()
     await expect(tracing.span('storage.upload', {}, run)).resolves.toBe('bare')
     await expect(tracing.span('storage.upload', {}, () => Promise.reject(failure))).rejects.toBe(
-      failure,
+      failure
     )
 
     expect(run).toHaveBeenCalledTimes(1)

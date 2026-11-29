@@ -26,7 +26,7 @@ function countedBody(chunks: number, chunkBytes: number): { body: Readable; pull
       }
       pulled += 1
       this.push(Buffer.alloc(chunkBytes, 9))
-    },
+    }
   })
   return { body, pulled: () => pulled }
 }
@@ -37,13 +37,13 @@ function makeService(bodyIdleTimeoutMs = 0): { service: StorageService; send: je
     region: 'us-east-1',
     bucket: 'b',
     credentials: { accessKeyId: 'k', secretAccessKey: 's' },
-    bodyIdleTimeoutMs,
+    bodyIdleTimeoutMs
   })
   // Real collaborators. Replaced: the client's `send` (the network call) and the provider's `getClient`
   // and `isConfigured`, which would otherwise need an initialised module; everything else is real.
   const client = new S3Client({
     region: 'us-east-1',
-    credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+    credentials: { accessKeyId: 'k', secretAccessKey: 's' }
   })
   const send = jest.spyOn(client, 'send')
   const s3Provider = new S3ClientProvider(resolved)
@@ -55,7 +55,7 @@ function makeService(bodyIdleTimeoutMs = 0): { service: StorageService; send: je
     new KeyResolverService(resolved),
     new IdempotencyCache(10, 1000, () => 0),
     new ValidationService(resolved, []),
-    new FileScannerService(resolved, null),
+    new FileScannerService(resolved, null)
   )
   return { service, send }
 }
@@ -92,7 +92,7 @@ describe('downloadBuffer maxBytes', () => {
     expect(detailsOf(error)).toMatchObject({
       maxSize: 4096,
       contentLength: 100 * 1024,
-      key: 'big.bin',
+      key: 'big.bin'
     })
     expect(pulled()).toBe(0)
     expect(body.destroyed).toBe(true)
@@ -139,7 +139,7 @@ describe('downloadBuffer maxBytes', () => {
       const { buffer } = await service.downloadBuffer({ key: 'ok.bin', maxBytes: limit })
 
       expect(buffer.length).toBe(4096)
-    },
+    }
   )
 
   it('buffers without a limit when maxBytes is not given', async () => {
@@ -166,16 +166,16 @@ describe('downloadBuffer maxBytes', () => {
       }
 
       const error: unknown = await callUntyped({ key: 'a.bin', maxBytes }).catch(
-        (err: unknown) => err,
+        (err: unknown) => err
       )
 
       expect(error).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED' })
       expect(error).toBeInstanceOf(StorageException)
       expect(
-        JSON.stringify(error instanceof StorageException ? error.getResponse() : {}),
+        JSON.stringify(error instanceof StorageException ? error.getResponse() : {})
       ).toContain('maxBytes')
       expect(send).not.toHaveBeenCalled()
-    },
+    }
   )
 
   it('returns a body of exactly maxBytes when no Content-Length was sent', async () => {
@@ -202,7 +202,7 @@ describe('downloadBuffer maxBytes', () => {
           return
         }
         this.destroy(failure)
-      },
+      }
     })
     send.mockResolvedValue({ Body: body })
 
@@ -226,7 +226,7 @@ describe('downloadBuffer maxBytes', () => {
           sent = true
           this.push(Buffer.alloc(10))
         }
-      },
+      }
     })
     send.mockResolvedValue({ Body: body, ContentLength: 20 })
 

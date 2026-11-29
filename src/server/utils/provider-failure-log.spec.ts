@@ -14,14 +14,14 @@ describe('projectProviderFailure', () => {
         name: 'AccessDenied',
         Code: 'AccessDenied',
         message: 'denied',
-        $metadata: { httpStatusCode: 403, requestId: 'req-1' },
-      }),
+        $metadata: { httpStatusCode: 403, requestId: 'req-1' }
+      })
     ).toEqual({
       name: 'AccessDenied',
       awsCode: 'AccessDenied',
       httpStatus: 403,
       requestId: 'req-1',
-      message: 'denied',
+      message: 'denied'
     })
   })
 
@@ -36,9 +36,9 @@ describe('projectProviderFailure', () => {
     expect(projectProviderFailure(null)).toEqual({ message: 'null' })
     expect(projectProviderFailure('boom')).toEqual({ message: 'boom' })
     expect(
-      projectProviderFailure({ name: 7, Code: {}, $metadata: { httpStatusCode: 'x' } }),
+      projectProviderFailure({ name: 7, Code: {}, $metadata: { httpStatusCode: 'x' } })
     ).toEqual({
-      message: '[object Object]',
+      message: '[object Object]'
     })
   })
 
@@ -49,7 +49,7 @@ describe('projectProviderFailure', () => {
       $response: { statusCode: 500, headers: { 'x-amz-id-2': 'SECRET-HEADER' }, body: 'BODY' },
       $metadata: { httpStatusCode: 500, requestId: 'r', extendedRequestId: 'SECRET-EXT' },
       $fault: 'server',
-      vendor: 'SECRET-VENDOR',
+      vendor: 'SECRET-VENDOR'
     })
 
     expect(JSON.stringify(view)).not.toMatch(/SECRET|BODY|\$response|headers|vendor|\$fault/)
@@ -60,7 +60,7 @@ describe('projectProviderFailure', () => {
     ['x-amz-credential=AKIA/2026/s3&y', 'x-amz-credential=[redacted]&y'],
     ['X-Amz-Security-Token=tok123', 'X-Amz-Security-Token=[redacted]'],
     ['AWSAccessKeyId=AKIAEXAMPLE ok', 'AWSAccessKeyId=[redacted] ok'],
-    ['Signature=zzz"', 'Signature=[redacted]"'],
+    ['Signature=zzz"', 'Signature=[redacted]"']
   ])('masks a secret in the message (%s)', (message, masked) => {
     expect(projectProviderFailure({ message }).message).toBe(masked)
   })
@@ -77,7 +77,7 @@ describe('projectProviderFailure', () => {
   it('masks the credential scope of an Authorization header, whole', () => {
     const text = projectProviderFailure({
       message:
-        'AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20261117/us-east-1/s3/aws4_request, SignedHeaders=host;x-amz-date, Signature=abc123def',
+        'AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20261117/us-east-1/s3/aws4_request, SignedHeaders=host;x-amz-date, Signature=abc123def'
     }).message
 
     expect(text).not.toMatch(/AKIA|abc123def|20261117|aws4_request/)
@@ -87,7 +87,7 @@ describe('projectProviderFailure', () => {
 
   it.each([
     ['an AKIA key', 'The key AKIAIOSFODNN7EXAMPLE does not exist'],
-    ['a temporary ASIA key', 'The key ASIAIOSFODNN7EXAMPLE has expired'],
+    ['a temporary ASIA key', 'The key ASIAIOSFODNN7EXAMPLE has expired']
   ])('masks a bare access key id (%s)', (_label, message) => {
     const text = projectProviderFailure({ message }).message
 
@@ -97,7 +97,7 @@ describe('projectProviderFailure', () => {
 
   it('leaves a word that only looks like a key id', () => {
     expect(
-      projectProviderFailure({ message: 'AKIA is a prefix, and AKIAshort stays' }).message,
+      projectProviderFailure({ message: 'AKIA is a prefix, and AKIAshort stays' }).message
     ).toBe('AKIA is a prefix, and AKIAshort stays')
   })
 
@@ -105,12 +105,12 @@ describe('projectProviderFailure', () => {
     [
       'a credential scope',
       'Credential=AKIAIOSFODNN7EXAMPLE/20261117/us-east-1/s3/aws4_request',
-      280,
+      280
     ],
-    ['a bare key id', ' AKIAIOSFODNN7EXAMPLE', 289],
+    ['a bare key id', ' AKIAIOSFODNN7EXAMPLE', 289]
   ])('leaves no part of %s when the cut falls inside it', (_label, secret, padding) => {
     expect(
-      projectProviderFailure({ message: `${'a'.repeat(padding)}${secret}&tail` }).message,
+      projectProviderFailure({ message: `${'a'.repeat(padding)}${secret}&tail` }).message
     ).not.toMatch(/AKIA|IOSFOD|20261117/)
   })
 
@@ -133,7 +133,7 @@ function throwingGetter(field: string): object {
     get: () => {
       throw new Error('getter')
     },
-    enumerable: true,
+    enumerable: true
   })
 }
 
@@ -167,7 +167,7 @@ describe('failureError', () => {
       Code: 'AccessDenied',
       $response: { headers: { 'x-amz-id-2': 'SECRET-HEADER' } },
       $metadata: { httpStatusCode: 403, requestId: 'r', extendedRequestId: 'SECRET-EXT' },
-      cause: new Error('SECRET-CAUSE'),
+      cause: new Error('SECRET-CAUSE')
     })
 
     const error = failureError(sdk)
@@ -177,7 +177,7 @@ describe('failureError', () => {
     expect(error.name).toBe('AccessDenied')
     expect(error.message).toBe('denied X-Amz-Signature=[redacted]')
     expect(Object.getOwnPropertyNames(error).sort()).toEqual(
-      ['awsCode', 'message', 'name', 'stack'].sort(),
+      ['awsCode', 'message', 'name', 'stack'].sort()
     )
     expect(error).not.toHaveProperty('cause')
     expect(inspect(error, { depth: 6 })).not.toMatch(/SECRET|\$response|\$metadata/)
@@ -211,9 +211,9 @@ describe('logProviderFailure', () => {
         name: 'E',
         Code: 'SlowDown',
         message: 'm',
-        $metadata: { httpStatusCode: 503, requestId: 'req-1' },
+        $metadata: { httpStatusCode: 503, requestId: 'req-1' }
       },
-      { op: 'head', key: 'a/b.bin', bucket: 'SECRET-BUCKET' },
+      { op: 'head', key: 'a/b.bin', bucket: 'SECRET-BUCKET' }
     )
 
     expect(warn).toHaveBeenCalledTimes(1)
@@ -225,7 +225,7 @@ describe('logProviderFailure', () => {
       awsCode: 'SlowDown',
       httpStatus: 503,
       requestId: 'req-1',
-      reason: 'provider-error',
+      reason: 'provider-error'
     })
     expect((entry.err as Error).message).toBe('m')
     expect(Object.keys(entry).sort()).toEqual(
@@ -237,8 +237,8 @@ describe('logProviderFailure', () => {
         'message',
         'operation',
         'reason',
-        'requestId',
-      ].sort(),
+        'requestId'
+      ].sort()
     )
   })
 
@@ -258,7 +258,7 @@ describe('logProviderFailure', () => {
 
     logProviderFailure(
       { message: 'SENTINEL-PROVIDER-TEXT us-east-1 s3.example.com' },
-      { op: 'head', key: 'k', bucket: 'b' },
+      { op: 'head', key: 'k', bucket: 'b' }
     )
 
     const entry = warn.mock.calls[0]?.[0] as { message: string; err: Error }
@@ -273,7 +273,7 @@ describe('logProviderFailure', () => {
 
     logProviderFailure(
       { name: 'AbortError', message: 'The operation was aborted' },
-      { op: 'download' },
+      { op: 'download' }
     )
 
     expect(warn).not.toHaveBeenCalled()
@@ -285,7 +285,7 @@ describe('logProviderFailure', () => {
     logProviderFailure({ message: 'm' }, { op: 'upload-multipart' }, 'Multipart upload failed')
 
     expect(warn).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'Multipart upload failed' }),
+      expect.objectContaining({ message: 'Multipart upload failed' })
     )
   })
 
@@ -306,7 +306,7 @@ describe('logProviderFailure', () => {
 
     expect(warn).toHaveBeenCalledWith(
       expect.objectContaining({ event: 'STORAGE_PROVIDER_CALL_FAILED' }),
-      'StorageProvider',
+      'StorageProvider'
     )
   })
 

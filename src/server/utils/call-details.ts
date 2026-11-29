@@ -36,7 +36,7 @@ export function callerFields(given: Readonly<Record<string, unknown>>): Record<s
 export function callDetails(
   op: string,
   given: Readonly<Record<string, unknown>>,
-  extra: Readonly<Record<string, unknown>> = {},
+  extra: Readonly<Record<string, unknown>> = {}
 ): Record<string, unknown> {
   return { ...callerFields(given), op, ...extra }
 }

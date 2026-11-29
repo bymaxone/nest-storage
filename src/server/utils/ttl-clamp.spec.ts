@@ -32,11 +32,15 @@ describe('clampTtl', () => {
     try {
       clampTtl(0, DEFAULT_TTL, MAX_TTL)
     } catch (err) {
-      expect((err as StorageException).code).toBe(STORAGE_ERROR_CODES.STORAGE_SIGNED_URL_TTL_INVALID)
+      expect((err as StorageException).code).toBe(
+        STORAGE_ERROR_CODES.STORAGE_SIGNED_URL_TTL_INVALID
+      )
       // The exception must carry the exact reason and the offending value in details.
-      const details = ((err as StorageException).getResponse() as {
-        error: { details: { reason: string; provided: number } }
-      }).error.details
+      const details = (
+        (err as StorageException).getResponse() as {
+          error: { details: { reason: string; provided: number } }
+        }
+      ).error.details
       expect(details.reason).toBe('TTL must be > 0')
       expect(details.provided).toBe(0)
     }
@@ -48,11 +52,15 @@ describe('clampTtl', () => {
     try {
       clampTtl(-10, DEFAULT_TTL, MAX_TTL)
     } catch (err) {
-      expect((err as StorageException).code).toBe(STORAGE_ERROR_CODES.STORAGE_SIGNED_URL_TTL_INVALID)
+      expect((err as StorageException).code).toBe(
+        STORAGE_ERROR_CODES.STORAGE_SIGNED_URL_TTL_INVALID
+      )
       // Details must reflect the exact rejected TTL, not a blank object.
-      const details = ((err as StorageException).getResponse() as {
-        error: { details: { reason: string; provided: number } }
-      }).error.details
+      const details = (
+        (err as StorageException).getResponse() as {
+          error: { details: { reason: string; provided: number } }
+        }
+      ).error.details
       expect(details.reason).toBe('TTL must be > 0')
       expect(details.provided).toBe(-10)
     }
@@ -87,11 +95,13 @@ describe('clampTtl', () => {
         thrown = error
       }
       expect(thrown).toMatchObject({ code: STORAGE_ERROR_CODES.STORAGE_SIGNED_URL_TTL_INVALID })
-    },
+    }
   )
 
   it('refuses a null ttlSeconds instead of reading it as absent', () => {
-    expect(() => clampTtl(null as unknown as number, DEFAULT_TTL, MAX_TTL)).toThrow(StorageException)
+    expect(() => clampTtl(null as unknown as number, DEFAULT_TTL, MAX_TTL)).toThrow(
+      StorageException
+    )
   })
 
   it('checks the default TTL as well, so a NaN default is refused at the call', () => {
@@ -103,7 +113,9 @@ describe('clampTtl', () => {
       try {
         clampTtl(value, DEFAULT_TTL, MAX_TTL)
       } catch (error) {
-        return ((error as StorageException).getResponse() as { error: { details: { reason: string } } }).error.details.reason
+        return (
+          (error as StorageException).getResponse() as { error: { details: { reason: string } } }
+        ).error.details.reason
       }
       return ''
     }
@@ -124,10 +136,12 @@ describe('clampTtl: what a refusal carries', () => {
     try {
       clampTtl(value as number, DEFAULT_TTL, MAX_TTL)
     } catch (error) {
-      const response = (error as StorageException).getResponse() as { error: { details: Record<string, unknown> } }
+      const response = (error as StorageException).getResponse() as {
+        error: { details: Record<string, unknown> }
+      }
       return {
         details: response.error.details,
-        text: `${JSON.stringify(response)} ${inspect(error, { depth: 5 })} ${(error as Error).message}`,
+        text: `${JSON.stringify(response)} ${inspect(error, { depth: 5 })} ${(error as Error).message}`
       }
     }
     throw new Error('expected clampTtl to throw')
@@ -137,7 +151,7 @@ describe('clampTtl: what a refusal carries', () => {
     ['a string', SENTINEL],
     ['a Symbol', Symbol(SENTINEL)],
     ['a function', Object.defineProperty(() => 1, 'name', { value: SENTINEL })],
-    ['an object', { toString: () => SENTINEL }],
+    ['an object', { toString: () => SENTINEL }]
   ])('echoes nothing of %s', (_label, value) => {
     const { details, text } = bodyOf(value)
 

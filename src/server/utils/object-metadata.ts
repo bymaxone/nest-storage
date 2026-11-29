@@ -29,7 +29,7 @@ export interface S3ObjectResponse {
 export function toObjectMetadata(
   response: S3ObjectResponse,
   key: string,
-  bucket: string,
+  bucket: string
 ): ObjectMetadata {
   return {
     key,
@@ -44,6 +44,6 @@ export function toObjectMetadata(
       ? { contentDisposition: response.ContentDisposition }
       : {}),
     ...(response.StorageClass !== undefined ? { storageClass: response.StorageClass } : {}),
-    ...(response.VersionId !== undefined ? { versionId: response.VersionId } : {}),
+    ...(response.VersionId !== undefined ? { versionId: response.VersionId } : {})
   }
 }

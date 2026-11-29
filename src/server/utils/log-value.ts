@@ -21,7 +21,7 @@ const SHORT_ESCAPES: Readonly<Record<string, string>> = {
   '\f': '\\f',
   '\n': '\\n',
   '\r': '\\r',
-  '\t': '\\t',
+  '\t': '\\t'
 }
 
 /** One control, format or separator character as an escape: JSON's short form where it has one, else `\uXXXX`. */

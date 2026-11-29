@@ -6,7 +6,7 @@
 import { HttpStatus } from '@nestjs/common'
 import {
   STORAGE_ERROR_CODES,
-  type StorageErrorCode,
+  type StorageErrorCode
 } from '../../shared/constants/error-codes.constants'
 
 /** 499 Client Closed Request (nginx): the caller ended the call, which no standard status says. */
@@ -43,5 +43,5 @@ export const STORAGE_ERROR_STATUS: Record<StorageErrorCode, number> = {
   [STORAGE_ERROR_CODES.STORAGE_BUCKET_NOT_FOUND]: HttpStatus.NOT_FOUND,
   [STORAGE_ERROR_CODES.STORAGE_BUCKET_ACCESS_DENIED]: HttpStatus.FORBIDDEN,
   [STORAGE_ERROR_CODES.STORAGE_BUCKET_REGION_MISMATCH]: HttpStatus.INTERNAL_SERVER_ERROR,
-  [STORAGE_ERROR_CODES.STORAGE_REQUEST_ABORTED]: CLIENT_CLOSED_REQUEST,
+  [STORAGE_ERROR_CODES.STORAGE_REQUEST_ABORTED]: CLIENT_CLOSED_REQUEST
 }

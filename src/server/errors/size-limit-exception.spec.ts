@@ -7,8 +7,12 @@
 import { SizeLimitError, SizeShortfallError } from '../utils/size-limit'
 import { declaredSizeMismatch, mapSizeLimitError } from './size-limit-exception'
 
-function bodyOf(error: { getResponse(): unknown } | undefined): { error: { code: string; details: Record<string, unknown> } } {
-  return (error as { getResponse(): unknown }).getResponse() as { error: { code: string; details: Record<string, unknown> } }
+function bodyOf(error: { getResponse(): unknown } | undefined): {
+  error: { code: string; details: Record<string, unknown> }
+} {
+  return (error as { getResponse(): unknown }).getResponse() as {
+    error: { code: string; details: Record<string, unknown> }
+  }
 }
 
 describe('mapSizeLimitError', () => {
@@ -17,7 +21,7 @@ describe('mapSizeLimitError', () => {
 
     expect(bodyOf(mapped).error).toMatchObject({
       code: 'STORAGE_SIZE_EXCEEDED',
-      details: { key: 'k', bucket: 'b', declaredSize: 500 },
+      details: { key: 'k', bucket: 'b', declaredSize: 500 }
     })
   })
 
@@ -33,8 +37,8 @@ describe('mapSizeLimitError', () => {
         field: 'size',
         reason: 'The body is shorter than the declared size',
         declaredSize: 500,
-        receivedSize: 120,
-      },
+        receivedSize: 120
+      }
     })
   })
 
@@ -47,14 +51,14 @@ describe('declaredSizeMismatch', () => {
   it('is STORAGE_SIZE_EXCEEDED with the declared size when the body is longer', () => {
     expect(bodyOf(declaredSizeMismatch(500, 501, { key: 'k' })).error).toMatchObject({
       code: 'STORAGE_SIZE_EXCEEDED',
-      details: { key: 'k', declaredSize: 500 },
+      details: { key: 'k', declaredSize: 500 }
     })
   })
 
   it('is STORAGE_VALIDATION_FAILED naming size and both lengths when the body is shorter', () => {
     expect(bodyOf(declaredSizeMismatch(500, 499, { key: 'k' })).error).toMatchObject({
       code: 'STORAGE_VALIDATION_FAILED',
-      details: { key: 'k', field: 'size', declaredSize: 500, receivedSize: 499 },
+      details: { key: 'k', field: 'size', declaredSize: 500, receivedSize: 499 }
     })
   })
 
@@ -63,7 +67,7 @@ describe('declaredSizeMismatch', () => {
   it('takes the longer-body branch when the two lengths are equal', () => {
     expect(bodyOf(declaredSizeMismatch(500, 500, { key: 'k' })).error).toMatchObject({
       code: 'STORAGE_SIZE_EXCEEDED',
-      details: { key: 'k', declaredSize: 500 },
+      details: { key: 'k', declaredSize: 500 }
     })
   })
 })

@@ -14,12 +14,12 @@ const base: BymaxStorageModuleOptions = {
   endpoint: 'http://localhost',
   region: 'us-east-1',
   bucket: 'b',
-  credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+  credentials: { accessKeyId: 'k', secretAccessKey: 's' }
 }
 
 const validator: IUploadValidator = { name: 'v', validate: () => Promise.resolve({ ok: true }) }
 const scanner: IFileScanner = {
-  scan: () => Promise.resolve({ status: 'clean', engine: 'noop' }),
+  scan: () => Promise.resolve({ status: 'clean', engine: 'noop' })
 }
 
 const full: BymaxStorageModuleOptions = {
@@ -43,7 +43,7 @@ const full: BymaxStorageModuleOptions = {
   requestChecksumCalculation: 'WHEN_REQUIRED',
   responseChecksumValidation: 'WHEN_REQUIRED',
   maxAttempts: 5,
-  requestTimeoutMs: 60_000,
+  requestTimeoutMs: 60_000
 }
 
 describe('applyDefaults', () => {
@@ -85,12 +85,12 @@ describe('applyDefaults', () => {
     expect(r.signedUrls).toEqual({
       defaultGetTtlSeconds: 300,
       defaultPutTtlSeconds: 300,
-      maxTtlSeconds: 604_800,
+      maxTtlSeconds: 604_800
     })
     expect(r.multipart).toEqual({
       thresholdBytes: 5_242_880,
       partSizeBytes: 5_242_880,
-      queueSize: 4,
+      queueSize: 4
     })
     expect(r.requestChecksumCalculation).toBe('WHEN_SUPPORTED')
     expect(r.responseChecksumValidation).toBe('WHEN_SUPPORTED')
@@ -118,7 +118,7 @@ describe('applyDefaults', () => {
     // multiple trailing slashes must all collapse, and the replacement must be '' —
     // never a single-slash strip and never an injected sentinel string.
     expect(applyDefaults({ ...base, endpoint: 'http://localhost///' }).publicBaseUrl).toBe(
-      'http://localhost/b',
+      'http://localhost/b'
     )
   })
 
@@ -133,12 +133,12 @@ describe('applyDefaults', () => {
     expect(r.signedUrls).toEqual({
       defaultGetTtlSeconds: 60,
       defaultPutTtlSeconds: 120,
-      maxTtlSeconds: 1000,
+      maxTtlSeconds: 1000
     })
     expect(r.multipart).toEqual({
       thresholdBytes: 10_000_000,
       partSizeBytes: 6_000_000,
-      queueSize: 8,
+      queueSize: 8
     })
     expect(r.requestChecksumCalculation).toBe('WHEN_REQUIRED')
     expect(r.responseChecksumValidation).toBe('WHEN_REQUIRED')
@@ -164,7 +164,7 @@ describe('applyDefaults', () => {
     const secret = 'wJalrXUtnFEMI-canary'
     const r = applyDefaults({
       ...base,
-      credentials: { accessKeyId: 'AKIA', secretAccessKey: secret },
+      credentials: { accessKeyId: 'AKIA', secretAccessKey: secret }
     })
 
     const safeStringify = (value: unknown): string => {
@@ -204,7 +204,7 @@ describe('applyDefaults', () => {
     // serialization must not hide it from property access.
     const r = applyDefaults({
       ...base,
-      credentials: { accessKeyId: 'AKIA', secretAccessKey: 's3cret', sessionToken: 'tok' },
+      credentials: { accessKeyId: 'AKIA', secretAccessKey: 's3cret', sessionToken: 'tok' }
     })
 
     expect(r.credentials.accessKeyId).toBe('AKIA')
@@ -224,25 +224,25 @@ describe('applyDefaults', () => {
     ['below the SigV4 limit', 3600, 3600],
     ['exactly the SigV4 limit', 604_800, 604_800],
     ['one second above the SigV4 limit', 604_801, 604_800],
-    ['thirty days', 2_592_000, 604_800],
+    ['thirty days', 2_592_000, 604_800]
   ])(
     'should resolve a configured maxTtlSeconds %s to the effective ceiling',
     (_label, configured, effective) => {
       // The signer rejects any presign longer than 7 days, so a larger ceiling is capped at init.
       const r = applyDefaults({ ...base, signedUrls: { maxTtlSeconds: configured } })
       expect(r.signedUrls.maxTtlSeconds).toBe(effective)
-    },
+    }
   )
 
   it('should cap only maxTtlSeconds and leave the other signed-URL options as configured', () => {
     const r = applyDefaults({
       ...base,
-      signedUrls: { defaultGetTtlSeconds: 90, defaultPutTtlSeconds: 120, maxTtlSeconds: 9_999_999 },
+      signedUrls: { defaultGetTtlSeconds: 90, defaultPutTtlSeconds: 120, maxTtlSeconds: 9_999_999 }
     })
     expect(r.signedUrls).toEqual({
       defaultGetTtlSeconds: 90,
       defaultPutTtlSeconds: 120,
-      maxTtlSeconds: 604_800,
+      maxTtlSeconds: 604_800
     })
   })
 
@@ -272,24 +272,24 @@ describe('applyDefaults: an option group key that holds undefined or null', () =
         signedUrls: {
           defaultGetTtlSeconds: value,
           defaultPutTtlSeconds: value,
-          maxTtlSeconds: value,
+          maxTtlSeconds: value
         },
         multipart: { thresholdBytes: value, partSizeBytes: value, queueSize: value },
-        validation: { maxSizeBytes: value },
+        validation: { maxSizeBytes: value }
       } as unknown as BymaxStorageModuleOptions)
 
       expect(resolved.signedUrls).toEqual({
         defaultGetTtlSeconds: 300,
         defaultPutTtlSeconds: 300,
-        maxTtlSeconds: 604_800,
+        maxTtlSeconds: 604_800
       })
       expect(resolved.multipart).toEqual({
         thresholdBytes: 5_242_880,
         partSizeBytes: 5_242_880,
-        queueSize: 4,
+        queueSize: 4
       })
       expect(resolved.validation?.maxSizeBytes).toBeUndefined()
-    },
+    }
   )
 
   it.each([undefined, null])(
@@ -297,12 +297,12 @@ describe('applyDefaults: an option group key that holds undefined or null', () =
     (value) => {
       const resolved = applyDefaults({
         ...base,
-        scanner: { impl: scanner, timeoutMs: value },
+        scanner: { impl: scanner, timeoutMs: value }
       } as unknown as BymaxStorageModuleOptions)
 
       expect(resolved.scanner?.timeoutMs).toBeUndefined()
       expect(resolved.scanner?.impl).toBe(scanner)
-    },
+    }
   )
 
   it('keeps every value that is set, including a falsy one that is not nullish', () => {
@@ -311,7 +311,7 @@ describe('applyDefaults: an option group key that holds undefined or null', () =
       validation: { maxSizeBytes: 1000 },
       multipart: { queueSize: 7 },
       signedUrls: { defaultGetTtlSeconds: 60 },
-      scanner: { impl: scanner, rejectOnUnknown: false },
+      scanner: { impl: scanner, rejectOnUnknown: false }
     })
 
     expect(resolved.scanner?.rejectOnUnknown).toBe(false)
@@ -325,7 +325,7 @@ describe('applyDefaults: an option group key that holds undefined or null', () =
 describe('applyDefaults: a scanner of null', () => {
   it('is no scanner, as undefined is', () => {
     expect(
-      applyDefaults({ ...base, scanner: null } as unknown as BymaxStorageModuleOptions),
+      applyDefaults({ ...base, scanner: null } as unknown as BymaxStorageModuleOptions)
     ).not.toHaveProperty('scanner')
   })
 })
@@ -374,7 +374,7 @@ describe('applyDefaults: a group that is a class instance', () => {
       scanner: new ScannerConfig(),
       validation: new SizeConfig(),
       signedUrls: new TtlConfig(),
-      multipart: new MultipartConfig(),
+      multipart: new MultipartConfig()
     })
 
     expect(resolved.scanner?.impl).toBe(scanner)
@@ -387,12 +387,12 @@ describe('applyDefaults: a group that is a class instance', () => {
   it('still carries the validators and the whitelist of the validation group', () => {
     const resolved = applyDefaults({
       ...base,
-      validation: { mimeWhitelist: ['image/png'], customValidators: [validator] },
+      validation: { mimeWhitelist: ['image/png'], customValidators: [validator] }
     })
 
     expect(resolved.validation).toEqual({
       mimeWhitelist: ['image/png'],
-      customValidators: [validator],
+      customValidators: [validator]
     })
   })
 })

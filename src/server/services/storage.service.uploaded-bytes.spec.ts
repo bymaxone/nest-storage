@@ -41,7 +41,7 @@ function uploaderSending(steps: (number | undefined)[], outcome: 'done' | 'fail'
         : Promise.reject(new Error('refused'))
     }),
     abort: jest.fn(() => Promise.resolve()),
-    uploadId: 'u-1',
+    uploadId: 'u-1'
   }
   UploadMock.mockImplementation(() => uploader)
 }
@@ -52,16 +52,16 @@ function serviceWithTally(): { service: StorageService; tally: StorageMetricsTal
     endpoint: 'https://s3.example.com',
     region: 'us-east-1',
     bucket: 'test-bucket',
-    credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+    credentials: { accessKeyId: 'k', secretAccessKey: 's' }
   })
   const client = { send: jest.fn().mockResolvedValue({}) } as unknown as S3Client
   const provider = {
     isConfigured: (): boolean => true,
-    getClient: (): S3Client => client,
+    getClient: (): S3Client => client
   } as unknown as S3ClientProvider
   const validation = {
     validate: jest.fn((input: { body: unknown }) => Promise.resolve({ body: input.body })),
-    checkHeaders: jest.fn(),
+    checkHeaders: jest.fn()
   } as unknown as ValidationService
   const scanner = { isEnabled: jest.fn().mockReturnValue(false) } as unknown as FileScannerService
   const tally = new StorageMetricsTally()
@@ -72,7 +72,7 @@ function serviceWithTally(): { service: StorageService; tally: StorageMetricsTal
     new IdempotencyCache(100, 60_000, () => 0),
     validation,
     scanner,
-    new StorageObserver(tally, new StorageTracing()),
+    new StorageObserver(tally, new StorageTracing())
   )
   return { service, tally }
 }
@@ -89,7 +89,7 @@ describe('bytes uploaded by a multipart upload', () => {
     const result = await service.upload({
       key: 'a',
       body: Readable.from([Buffer.alloc(500)]),
-      contentType: 'x/y',
+      contentType: 'x/y'
     })
 
     expect(result.multipart).toBe(true)
@@ -124,7 +124,7 @@ describe('bytes uploaded by a multipart upload', () => {
       key: 'a',
       body: Readable.from([Buffer.alloc(1)]),
       contentType: 'x/y',
-      size: 10 * MIB,
+      size: 10 * MIB
     })
 
     expect(tally.snapshot().bytesUploaded).toBe(6 * MIB)
@@ -149,7 +149,7 @@ describe('bytes uploaded by a multipart upload', () => {
       key: 'a',
       body: Readable.from([Buffer.alloc(1)]),
       contentType: 'x/y',
-      size: 10 * 1024 * 1024,
+      size: 10 * 1024 * 1024
     })
 
     expect(tally.snapshot().bytesUploaded).toBe(0)
@@ -161,7 +161,7 @@ describe('bytes uploaded by a multipart upload', () => {
     const result = await service.upload({
       key: 'a',
       body: Buffer.from('hello'),
-      contentType: 'x/y',
+      contentType: 'x/y'
     })
 
     expect(result.multipart).toBe(false)

@@ -28,7 +28,7 @@ describe('conditional and ranged download', () => {
         res.statusCode = 412
         res.setHeader('Content-Type', 'application/xml')
         res.end(
-          '<Error><Code>PreconditionFailed</Code><Message>At least one of the preconditions you specified did not hold.</Message></Error>',
+          '<Error><Code>PreconditionFailed</Code><Message>At least one of the preconditions you specified did not hold.</Message></Error>'
         )
       } else if (req.headers.range !== undefined) {
         res.statusCode = 206
@@ -70,9 +70,9 @@ describe('conditional and ranged download', () => {
           credentials: { accessKeyId: 'k', secretAccessKey: 's' },
           requestChecksumCalculation: 'WHEN_REQUIRED',
           responseChecksumValidation: 'WHEN_REQUIRED',
-          maxAttempts: 1,
-        }),
-      ],
+          maxAttempts: 1
+        })
+      ]
     }).compile()
     await moduleRef.init()
     return moduleRef.get(StorageService)
@@ -104,7 +104,7 @@ describe('conditional and ranged download', () => {
     expect(details).toMatchObject({ httpStatus: 304, op: 'download', key: 'a.txt' })
     // What a client reads must not carry the provider's text.
     expect(JSON.stringify((error as { getResponse(): unknown }).getResponse())).not.toContain(
-      'UnknownError',
+      'UnknownError'
     )
     expect((error as { cause?: unknown }).cause).toBeUndefined()
   })

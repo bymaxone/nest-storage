@@ -36,14 +36,14 @@ function takeSample(startedAt: number): Sample {
     at: Math.round((Date.now() - startedAt) / 1000),
     heapMb: Math.round(mem.heapUsed / MB),
     rssMb: Math.round(mem.rss / MB),
-    sockets: openSockets(),
+    sockets: openSockets()
   }
 }
 
 /** Written straight to stderr, so the table is printed when the test ends. */
 function reportSamples(iterations: number, samples: Sample[]): void {
   process.stderr.write(
-    `SOAK iterations=${String(iterations)} samples=\n${samples.map((s) => JSON.stringify(s)).join('\n')}\n`,
+    `SOAK iterations=${String(iterations)} samples=\n${samples.map((s) => JSON.stringify(s)).join('\n')}\n`
   )
 }
 
@@ -51,13 +51,13 @@ function reportSamples(iterations: number, samples: Sample[]): void {
 async function transferOnce(
   storage: StorageService,
   signed: SignedUrlService,
-  iteration: number,
+  iteration: number
 ): Promise<void> {
   const key = `soak/${String(iteration % 20)}.bin`
   await storage.upload({
     key,
     body: Buffer.alloc(2 * MB, iteration % 256),
-    contentType: 'application/octet-stream',
+    contentType: 'application/octet-stream'
   })
   const full = await storage.download({ key })
   for await (const chunk of full.stream) {
@@ -70,7 +70,7 @@ async function transferOnce(
   await storage.upload({
     key: `soak/multi-${String(iteration % 5)}.bin`,
     body: Readable.from(Array.from({ length: 6 }, () => Buffer.alloc(MB))),
-    contentType: 'application/octet-stream',
+    contentType: 'application/octet-stream'
   })
 }
 
@@ -91,9 +91,9 @@ async function bootSoakModule(): Promise<{ minio: MinioHandle; moduleRef: Testin
         forcePathStyle: true,
         credentials: { accessKeyId: minio.accessKeyId, secretAccessKey: minio.secretAccessKey },
         requestChecksumCalculation: 'WHEN_REQUIRED',
-        responseChecksumValidation: 'WHEN_REQUIRED',
-      }),
-    ],
+        responseChecksumValidation: 'WHEN_REQUIRED'
+      })
+    ]
   }).compile()
   await moduleRef.init()
   return { minio, moduleRef }
@@ -144,12 +144,12 @@ describeSoak('Storage E2E — soak', () => {
       const head = steady.slice(0, 5)
       const tail = steady.slice(-5)
       expect(median(tail.map((s) => s.heapMb))).toBeLessThanOrEqual(
-        median(head.map((s) => s.heapMb)) * 1.25 + 10,
+        median(head.map((s) => s.heapMb)) * 1.25 + 10
       )
       expect(median(tail.map((s) => s.sockets))).toBeLessThanOrEqual(
-        median(head.map((s) => s.sockets)) + 2,
+        median(head.map((s) => s.sockets)) + 2
       )
     },
-    SOAK_MS + 120_000,
+    SOAK_MS + 120_000
   )
 })

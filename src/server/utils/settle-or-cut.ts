@@ -16,7 +16,7 @@ import {
   INTRINSIC_PROMISE,
   markHandled,
   markOwnHandled,
-  tagged,
+  tagged
 } from './prototype-guard'
 
 /** The engine's `Promise` constructor, captured at load, so a replaced global is not read. */
@@ -58,7 +58,7 @@ function settled<T>(work: T | PromiseLike<T>): Promise<Box<T>> {
       (value) => {
         resolve(boxed(value))
       },
-      reject,
+      reject
     )
   })
 }
@@ -99,7 +99,7 @@ export function mirrorOf(work: PromiseLike<unknown> | undefined): Promise<undefi
       () => {
         resolve(undefined)
       },
-      reject,
+      reject
     )
   })
   markOwnHandled(mirror)
@@ -169,7 +169,7 @@ function joined<T>(items: readonly (T | PromiseLike<T>)[]): Promise<Box<T[]>> {
           left -= 1
           if (left === 0) resolve(boxed(answers))
         },
-        reject,
+        reject
       )
       markHandled(item as PromiseLike<unknown>)
     }
@@ -213,14 +213,14 @@ async function waitForVerdict<T, W>(work: W, make: (work: W) => Promise<Box<T>>)
  */
 export function settleOrCut<T, U = never>(
   work: PromiseLike<T>,
-  arm: (cut: Cut<T | U>) => () => void,
+  arm: (cut: Cut<T | U>) => () => void
 ): Promise<T | U> {
   return tagged(waitOrCut(work, arm))
 }
 
 async function waitOrCut<T, U>(
   work: PromiseLike<T>,
-  arm: (cut: Cut<T | U>) => () => void,
+  arm: (cut: Cut<T | U>) => () => void
 ): Promise<T | U> {
   markHandled(work)
   let release = disarmed
@@ -236,7 +236,7 @@ async function waitOrCut<T, U>(
         resolve: (value: T | U) => {
           resolve(boxed(value))
         },
-        reject,
+        reject
       }
       release = arm(cut)
       follow(
@@ -246,7 +246,7 @@ async function waitOrCut<T, U>(
         },
         (error) => {
           cut.reject(error)
-        },
+        }
       )
     })
     markOwnHandled(wait)

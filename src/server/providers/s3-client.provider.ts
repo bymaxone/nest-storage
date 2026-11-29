@@ -10,7 +10,7 @@ import {
   Injectable,
   Logger,
   type OnApplicationShutdown,
-  type OnModuleInit,
+  type OnModuleInit
 } from '@nestjs/common'
 import { S3Client, type S3ClientConfig } from '@aws-sdk/client-s3'
 import { BYMAX_STORAGE_OPTIONS } from '../bymax-storage.constants'
@@ -30,7 +30,7 @@ export class S3ClientProvider implements OnModuleInit, OnApplicationShutdown {
   private client: S3Client | undefined
 
   constructor(
-    @Inject(BYMAX_STORAGE_OPTIONS) private readonly options: ResolvedBymaxStorageOptions,
+    @Inject(BYMAX_STORAGE_OPTIONS) private readonly options: ResolvedBymaxStorageOptions
   ) {}
 
   onModuleInit(): void {
@@ -38,7 +38,7 @@ export class S3ClientProvider implements OnModuleInit, OnApplicationShutdown {
       emit(this.logger, 'warn', {
         event: STORAGE_LOG_EVENTS.credentialsMissing,
         message:
-          'Storage credentials are missing — module is registered but operations will throw STORAGE_NOT_CONFIGURED.',
+          'Storage credentials are missing — module is registered but operations will throw STORAGE_NOT_CONFIGURED.'
       })
       return
     }
@@ -107,19 +107,19 @@ export class S3ClientProvider implements OnModuleInit, OnApplicationShutdown {
       // `STORAGE_TIMEOUT`) when `throwOnRequestTimeout` is set, otherwise it logs a warning.
       requestHandler: {
         requestTimeout: this.options.requestTimeoutMs,
-        throwOnRequestTimeout: true,
+        throwOnRequestTimeout: true
       },
       // Data-integrity checksums: AWS SDK v3 defaults to 'WHEN_SUPPORTED' (CRC32
       // headers), which non-AWS S3-compatible providers reject. Provider recipes
       // pass 'WHEN_REQUIRED'.
       requestChecksumCalculation: this.options.requestChecksumCalculation,
-      responseChecksumValidation: this.options.responseChecksumValidation,
+      responseChecksumValidation: this.options.responseChecksumValidation
     }
 
     // No endpoint and no region: both are the host's configuration and are not repeated.
     emit(this.logger, 'log', {
       event: STORAGE_LOG_EVENTS.clientReady,
-      message: 'S3Client initialized',
+      message: 'S3Client initialized'
     })
     const client = new S3Client(config)
     // Runs once per attempt, after the retry step, so a retry is refused too.
@@ -133,7 +133,7 @@ export class S3ClientProvider implements OnModuleInit, OnApplicationShutdown {
     return Object.assign(Object.create(null) as object, {
       accessKeyId,
       secretAccessKey,
-      sessionToken: sessionToken === undefined || sessionToken === '' ? undefined : sessionToken,
+      sessionToken: sessionToken === undefined || sessionToken === '' ? undefined : sessionToken
     }) as NonNullable<S3ClientConfig['credentials']>
   }
 }
@@ -149,6 +149,6 @@ function guardClient(client: S3Client): void {
   client.middlewareStack.addRelativeTo(guard, {
     name: 'rootPrototypeGuard',
     relation: 'after',
-    toMiddleware: 'retryMiddleware',
+    toMiddleware: 'retryMiddleware'
   })
 }

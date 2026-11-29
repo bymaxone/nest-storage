@@ -31,7 +31,7 @@ const KEY_REASON =
 function refuse(field: string, reason: string): never {
   throw new StorageException(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED, undefined, {
     field,
-    reason,
+    reason
   })
 }
 
@@ -117,7 +117,7 @@ function metadataUnreadable(cause: unknown): StorageException {
     undefined,
     { field: 'metadata', reason: 'could not be read' },
     undefined,
-    cause,
+    cause
   )
 }
 

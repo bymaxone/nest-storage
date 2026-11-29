@@ -76,7 +76,7 @@ describe('silent failures', () => {
     xml(
       res,
       200,
-      '<InitiateMultipartUploadResult><UploadId>u1</UploadId></InitiateMultipartUploadResult>',
+      '<InitiateMultipartUploadResult><UploadId>u1</UploadId></InitiateMultipartUploadResult>'
     )
   }
   const putPart = ({ res }: Exchange): void => {
@@ -89,7 +89,7 @@ describe('silent failures', () => {
       xml(
         res,
         200,
-        '<CompleteMultipartUploadResult><ETag>"e"</ETag></CompleteMultipartUploadResult>',
+        '<CompleteMultipartUploadResult><ETag>"e"</ETag></CompleteMultipartUploadResult>'
       )
   }
   const abortUpload = ({ res }: Exchange): void => {
@@ -119,7 +119,7 @@ describe('silent failures', () => {
     [(x) => x.method === 'DELETE' && has(x, 'uploadId'), abortUpload],
     [(x) => x.method === 'DELETE', deleteObject],
     [(x) => x.method === 'PUT', putObject],
-    [(x) => x.method === 'HEAD', headObject],
+    [(x) => x.method === 'HEAD', headObject]
   ]
 
   const respond = (x: Exchange): void => {
@@ -162,7 +162,7 @@ describe('silent failures', () => {
   })
 
   async function storageWith(
-    extra: Partial<BymaxStorageModuleOptions> = {},
+    extra: Partial<BymaxStorageModuleOptions> = {}
   ): Promise<StorageService> {
     moduleRef = await Test.createTestingModule({
       imports: [
@@ -176,9 +176,9 @@ describe('silent failures', () => {
           responseChecksumValidation: 'WHEN_REQUIRED',
           maxAttempts: 1,
           requestTimeoutMs: 5000,
-          ...extra,
-        }),
-      ],
+          ...extra
+        })
+      ]
     }).compile()
     await moduleRef.init()
     return moduleRef.get(StorageService)
@@ -194,14 +194,14 @@ describe('silent failures', () => {
   describe('a post-upload scan that rejects the object', () => {
     const postUploadScan = {
       mode: 'post-upload' as const,
-      impl: { scan: () => Promise.resolve(infected) },
+      impl: { scan: () => Promise.resolve(infected) }
     }
 
     it('keeps the verdict as the error and says the object was removed when the delete worked', async () => {
       const storage = await storageWith({ scanner: postUploadScan })
 
       const error = await rejection(
-        storage.upload({ key: 'bad.bin', body: Buffer.from('x'), contentType: 'x/y' }),
+        storage.upload({ key: 'bad.bin', body: Buffer.from('x'), contentType: 'x/y' })
       )
 
       expect(error).toMatchObject({ code: 'STORAGE_SCAN_INFECTED' })
@@ -213,24 +213,26 @@ describe('silent failures', () => {
       const never = { scan: () => new Promise<never>(() => undefined) }
       const storage = await storageWith({
         keyPrefix: 'tenant-x',
-        scanner: { mode: 'post-upload', impl: never, timeoutMs: 20 },
+        scanner: { mode: 'post-upload', impl: never, timeoutMs: 20 }
       })
 
       const error = await rejection(
-        storage.upload({ key: 'slow.bin', body: Buffer.from('x'), contentType: 'x/y' }),
+        storage.upload({ key: 'slow.bin', body: Buffer.from('x'), contentType: 'x/y' })
       )
 
       expect(error).toMatchObject({ code: 'STORAGE_TIMEOUT' })
       expect(detailsOf(error)).toMatchObject({ phase: 'scan', key: 'slow.bin', timeoutMs: 20 })
       expect(detailsOf(error)).not.toHaveProperty('bucket')
-      expect(JSON.stringify((error as { getResponse(): unknown }).getResponse())).not.toContain('tenant-x')
+      expect(JSON.stringify((error as { getResponse(): unknown }).getResponse())).not.toContain(
+        'tenant-x'
+      )
     })
 
     it('removes the rejected object from under the key prefix', async () => {
       const storage = await storageWith({ keyPrefix: 'tenant-x', scanner: postUploadScan })
 
       const error = await rejection(
-        storage.upload({ key: 'bad.bin', body: Buffer.from('x'), contentType: 'x/y' }),
+        storage.upload({ key: 'bad.bin', body: Buffer.from('x'), contentType: 'x/y' })
       )
 
       expect(error).toMatchObject({ code: 'STORAGE_SCAN_INFECTED' })
@@ -245,7 +247,7 @@ describe('silent failures', () => {
       const storage = await storageWith({ scanner: postUploadScan })
 
       const error = await rejection(
-        storage.upload({ key: 'bad.bin', body: Buffer.from('x'), contentType: 'x/y' }),
+        storage.upload({ key: 'bad.bin', body: Buffer.from('x'), contentType: 'x/y' })
       )
 
       expect(error).toMatchObject({ code: 'STORAGE_SCAN_INFECTED' })
@@ -253,18 +255,18 @@ describe('silent failures', () => {
         cleanup: 'failed',
         key: 'bad.bin',
         // The body names the code, and the provider's text is logged.
-        cleanupError: 'STORAGE_PROVIDER_ERROR',
+        cleanupError: 'STORAGE_PROVIDER_ERROR'
       })
       expect(detailsOf(error)).not.toHaveProperty('storedKey')
       expect(JSON.stringify((error as { getResponse(): unknown }).getResponse())).not.toContain(
-        'UnknownError',
+        'UnknownError'
       )
       expect(await storage.exists('bad.bin')).toBe(true)
       expect(logged).toHaveBeenCalledWith(
         expect.objectContaining({
           event: 'STORAGE_SCAN_CLEANUP_FAILED',
-          cleanupFailure: expect.stringContaining('STORAGE_PROVIDER_ERROR') as string,
-        }),
+          cleanupFailure: expect.stringContaining('STORAGE_PROVIDER_ERROR') as string
+        })
       )
     })
 
@@ -274,15 +276,21 @@ describe('silent failures', () => {
       const storage = await storageWith({ keyPrefix: 'tenant-x', scanner: postUploadScan })
 
       const error = await rejection(
-        storage.upload({ key: 'bad.bin', body: Buffer.from('x'), contentType: 'x/y' }),
+        storage.upload({ key: 'bad.bin', body: Buffer.from('x'), contentType: 'x/y' })
       )
 
       // The client is told the key it passed; an operator audits by listing the bucket, so the log holds the
       // key as stored, in a field of its own and never in the message.
       expect(detailsOf(error)).toMatchObject({ cleanup: 'failed', key: 'bad.bin' })
-      expect(JSON.stringify((error as { getResponse(): unknown }).getResponse())).not.toContain('tenant-x')
+      expect(JSON.stringify((error as { getResponse(): unknown }).getResponse())).not.toContain(
+        'tenant-x'
+      )
       expect(logged).toHaveBeenCalledTimes(1)
-      const entry = logged.mock.calls[0]?.[0] as { event: string; message: string; storedKey: string }
+      const entry = logged.mock.calls[0]?.[0] as {
+        event: string
+        message: string
+        storedKey: string
+      }
       expect(entry.event).toBe('STORAGE_SCAN_CLEANUP_FAILED')
       expect(entry.storedKey).toContain('tenant-x/bad.bin')
       expect(entry.message).toBe('The rejected object is still stored')
@@ -295,7 +303,7 @@ describe('silent failures', () => {
       const storage = await storageWith()
 
       const error = await rejection(
-        storage.upload({ key: 'a', body: bigStream(), contentType: 'x/y' }),
+        storage.upload({ key: 'a', body: bigStream(), contentType: 'x/y' })
       )
       await settle()
 
@@ -311,7 +319,7 @@ describe('silent failures', () => {
       const storage = await storageWith()
 
       const error = await rejection(
-        storage.upload({ key: 'a', body: bigStream(), contentType: 'x/y' }),
+        storage.upload({ key: 'a', body: bigStream(), contentType: 'x/y' })
       )
       await settle()
 
@@ -323,15 +331,15 @@ describe('silent failures', () => {
         expect.objectContaining({
           event: 'STORAGE_MULTIPART_ABORT_FAILED',
           message: expect.stringContaining('Multipart abort failed') as string,
-          err: expect.any(Error) as Error,
-        }),
+          err: expect.any(Error) as Error
+        })
       )
       // The message must not claim an abort the provider never carried out.
       expect(messageOf(error)).toBe('Multipart upload failed and could not be aborted')
       // The original failure is the part upload, not the abort that came after it.
       expect(detailsOf(error)).not.toHaveProperty('awsMessage')
       expect(JSON.stringify((error as { getResponse(): unknown }).getResponse())).not.toContain(
-        'UnknownError',
+        'UnknownError'
       )
       expect((error as { cause?: unknown }).cause).toBeUndefined()
       // The part's failure was logged when it was mapped, with the provider's error under `err`.
@@ -339,11 +347,14 @@ describe('silent failures', () => {
         .map((call) => call[0] as { event: string; message: string; err: Error })
         .find((entry) => entry.event === 'STORAGE_PROVIDER_CALL_FAILED')
       expect(failure).toEqual(
-        expect.objectContaining({ message: 'Multipart upload failed', operation: 'upload-multipart' }),
+        expect.objectContaining({
+          message: 'Multipart upload failed',
+          operation: 'upload-multipart'
+        })
       )
       expect(failure?.err.message).toBe('UnknownError')
       expect(
-        calls.filter((c) => c.startsWith('PUT') && c.endsWith('?uploadId')).length,
+        calls.filter((c) => c.startsWith('PUT') && c.endsWith('?uploadId')).length
       ).toBeGreaterThan(0)
     })
 
@@ -352,7 +363,7 @@ describe('silent failures', () => {
       const storage = await storageWith()
 
       const error = await rejection(
-        storage.upload({ key: 'a', body: bigStream(), contentType: 'x/y' }),
+        storage.upload({ key: 'a', body: bigStream(), contentType: 'x/y' })
       )
 
       expect(detailsOf(error)).toMatchObject({ abort: 'completed' })
@@ -368,7 +379,7 @@ describe('silent failures', () => {
             sent += 1
             this.push(Buffer.alloc(MIB, 1))
           }
-        },
+        }
       })
 
       const error = await rejection(storage.upload({ key: 'a', body: stalled, contentType: 'x/y' }))
@@ -382,7 +393,7 @@ describe('silent failures', () => {
       const storage = await storageWith({ validation: { mimeWhitelist: ['image/png'] } })
 
       const error = await rejection(
-        storage.upload({ key: 'a', body: bigStream(), contentType: 'text/plain' }),
+        storage.upload({ key: 'a', body: bigStream(), contentType: 'text/plain' })
       )
 
       expect(error).toMatchObject({ code: 'STORAGE_MIME_NOT_ALLOWED' })
@@ -395,7 +406,7 @@ describe('silent failures', () => {
     const upload = (
       storage: StorageService,
       key: string,
-      idem: string,
+      idem: string
     ): Promise<{ fromIdempotencyCache: boolean }> =>
       storage.upload({ key, body: Buffer.from('x'), contentType: 'x/y', idempotencyKey: idem })
 

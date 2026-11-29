@@ -45,11 +45,11 @@ function reasonName(signal: AbortSignal): string {
  */
 export function requestAborted(
   signal: AbortSignal,
-  context: Record<string, unknown>,
+  context: Record<string, unknown>
 ): StorageException {
   return new StorageException(STORAGE_ERROR_CODES.STORAGE_REQUEST_ABORTED, undefined, {
     ...context,
-    reason: reasonName(signal),
+    reason: reasonName(signal)
   })
 }
 
@@ -63,7 +63,7 @@ export function requestAborted(
  */
 export function throwIfAborted(
   signal: AbortSignal | undefined,
-  context: Record<string, unknown>,
+  context: Record<string, unknown>
 ): void {
   assertAbortSignal(signal)
   if (signal?.aborted) {
@@ -78,7 +78,7 @@ export function throwIfAborted(
  * @returns `{ abortSignal }`, or `undefined`.
  */
 export function sendOptions(
-  signal: AbortSignal | undefined,
+  signal: AbortSignal | undefined
 ): { abortSignal: AbortSignal } | undefined {
   return signal ? { abortSignal: signal } : undefined
 }
@@ -95,7 +95,7 @@ export function sendOptions(
 export function failureOrAbort(
   signal: AbortSignal | undefined,
   context: Record<string, unknown>,
-  mapped: StorageException,
+  mapped: StorageException
 ): StorageException {
   return signal?.aborted ? requestAborted(signal, context) : mapped
 }
@@ -109,7 +109,7 @@ export interface SignalBoundClient {
 
 /** The upload id a `CreateMultipartUpload` answered with, or `undefined` if it failed; never rejects. */
 async function uploadIdOf(
-  sent: Promise<{ UploadId?: string | undefined }>,
+  sent: Promise<{ UploadId?: string | undefined }>
 ): Promise<string | undefined> {
   try {
     return (await verdictOf(sent)).UploadId
@@ -145,7 +145,7 @@ export function bindToSignal(client: S3Client, signal: AbortSignal): SignalBound
         }
         return target.send(command, { ...options, abortSignal: signal })
       }
-    },
+    }
   })
   return { client: bound, createdUploadId: () => created }
 }
@@ -183,7 +183,7 @@ export async function within<T>(promise: Promise<T>, ms: number): Promise<T | un
 export function abortable<T>(
   work: Promise<T>,
   signal: AbortSignal | undefined,
-  context: Record<string, unknown>,
+  context: Record<string, unknown>
 ): Promise<T> {
   return tagged(waitUnlessAborted(work, signal, context))
 }
@@ -191,7 +191,7 @@ export function abortable<T>(
 async function waitUnlessAborted<T>(
   work: Promise<T>,
   signal: AbortSignal | undefined,
-  context: Record<string, unknown>,
+  context: Record<string, unknown>
 ): Promise<T> {
   if (!signal) {
     return await verdictOf(work)
@@ -209,7 +209,7 @@ async function waitUnlessAborted<T>(
         cut.reject(requestAborted(signal, context))
       },
       // Stryker disable next-line BooleanLiteral: `release.abort()` removes the listener, and a signal aborts once, so `once` is not observable (equivalent).
-      { once: true, signal: release.signal },
+      { once: true, signal: release.signal }
     )
     return () => {
       release.abort()
@@ -233,7 +233,7 @@ async function waitUnlessAborted<T>(
  */
 export function abortOnBodyFailure<T>(
   body: T,
-  signal: AbortSignal | undefined,
+  signal: AbortSignal | undefined
 ): { body: T | PassThrough; signal: AbortSignal | undefined; failure: () => unknown } {
   const stream = body as Partial<Readable> | null | undefined
   if (typeof stream?.once !== 'function') {
@@ -259,6 +259,6 @@ export function abortOnBodyFailure<T>(
   return {
     body: relay,
     signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
-    failure: () => failure,
+    failure: () => failure
   }
 }

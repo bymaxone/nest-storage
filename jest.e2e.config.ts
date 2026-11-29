@@ -24,8 +24,8 @@ const config: Config = {
   forceExit: true,
   moduleNameMapper: {
     '^@bymax-one/nest-storage/shared$': '<rootDir>/src/shared/index.ts',
-    '^@bymax-one/nest-storage$': '<rootDir>/src/server/index.ts',
-  },
+    '^@bymax-one/nest-storage$': '<rootDir>/src/server/index.ts'
+  }
 }
 
 export default config

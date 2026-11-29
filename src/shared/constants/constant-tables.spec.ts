@@ -6,12 +6,12 @@
  */
 import {
   DEFAULT_SIGNED_URLS,
-  DEFAULT_MULTIPART,
+  DEFAULT_MULTIPART
 } from '../../server/constants/default-options.constants'
 import {
   DEFAULT_DOC_MIME_WHITELIST,
   DEFAULT_IMAGE_MIME_WHITELIST,
-  DEFAULT_VIDEO_MIME_WHITELIST,
+  DEFAULT_VIDEO_MIME_WHITELIST
 } from './mime-types.constants'
 import { STORAGE_ERROR_CODES } from './error-codes.constants'
 
@@ -45,7 +45,7 @@ describe('constant tables', () => {
       STORAGE_BUCKET_NOT_FOUND: 'STORAGE_BUCKET_NOT_FOUND',
       STORAGE_BUCKET_ACCESS_DENIED: 'STORAGE_BUCKET_ACCESS_DENIED',
       STORAGE_BUCKET_REGION_MISMATCH: 'STORAGE_BUCKET_REGION_MISMATCH',
-      STORAGE_REQUEST_ABORTED: 'STORAGE_REQUEST_ABORTED',
+      STORAGE_REQUEST_ABORTED: 'STORAGE_REQUEST_ABORTED'
     })
   })
 
@@ -57,12 +57,12 @@ describe('constant tables', () => {
       'image/webp',
       'image/gif',
       'image/svg+xml',
-      'image/avif',
+      'image/avif'
     ])
     expect(DEFAULT_VIDEO_MIME_WHITELIST).toStrictEqual([
       'video/mp4',
       'video/webm',
-      'video/quicktime',
+      'video/quicktime'
     ])
     expect(DEFAULT_DOC_MIME_WHITELIST).toStrictEqual([
       'application/pdf',
@@ -70,7 +70,7 @@ describe('constant tables', () => {
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'text/csv',
-      'text/plain',
+      'text/plain'
     ])
   })
 
@@ -79,12 +79,12 @@ describe('constant tables', () => {
     expect(DEFAULT_SIGNED_URLS).toStrictEqual({
       defaultGetTtlSeconds: 300,
       defaultPutTtlSeconds: 300,
-      maxTtlSeconds: 604_800,
+      maxTtlSeconds: 604_800
     })
     expect(DEFAULT_MULTIPART).toStrictEqual({
       thresholdBytes: 5_242_880,
       partSizeBytes: 5_242_880,
-      queueSize: 4,
+      queueSize: 4
     })
   })
 })

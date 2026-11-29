@@ -10,7 +10,7 @@ describe('mapBucketCheckError', () => {
   it('keeps the status and name in details, with a fixed reason', () => {
     const e = mapBucketCheckError(
       { name: 'Forbidden', $metadata: { httpStatusCode: 403 } },
-      context,
+      context
     )
 
     const details = (e.getResponse() as { error: { details: Record<string, unknown> } }).error
@@ -20,16 +20,16 @@ describe('mapBucketCheckError', () => {
       op: 'checkBucket',
       httpStatus: 403,
       awsCode: 'Forbidden',
-      reason: 'rejected',
+      reason: 'rejected'
     })
   })
 
   it.each([
     [
       'a redirect to another region',
-      { name: 'PermanentRedirect', $metadata: { httpStatusCode: 301 } },
+      { name: 'PermanentRedirect', $metadata: { httpStatusCode: 301 } }
     ],
-    ['a missing bucket', { name: 'NotFound', $metadata: { httpStatusCode: 404 } }],
+    ['a missing bucket', { name: 'NotFound', $metadata: { httpStatusCode: 404 } }]
   ])('carries the fixed reason on %s too', (_label, failure) => {
     const e = mapBucketCheckError(failure, context)
 
@@ -45,7 +45,7 @@ describe('mapBucketCheckError', () => {
 
   it('maps NoSuchBucket without a status to STORAGE_BUCKET_NOT_FOUND', () => {
     expect(mapBucketCheckError({ name: 'NoSuchBucket' }, context).code).toBe(
-      'STORAGE_BUCKET_NOT_FOUND',
+      'STORAGE_BUCKET_NOT_FOUND'
     )
   })
 })

@@ -32,7 +32,7 @@ const UNREACHABLE_CODES: ReadonlySet<string> = new Set([
   'EHOSTUNREACH',
   'ENETUNREACH',
   'EPIPE',
-  'ETIMEDOUT',
+  'ETIMEDOUT'
 ])
 
 /**
@@ -43,7 +43,7 @@ const UNREACHABLE_CODES: ReadonlySet<string> = new Set([
  * when there is no HTTP answer: a message the provider wrote belongs to an answer, and may say anything.
  */
 const UNREACHABLE_IN_MESSAGE = new RegExp(
-  `^(?:AWS SDK error wrapper for \\w+: )?(?:(?:connect|read|write|getaddrinfo) (?:${[...UNREACHABLE_CODES].join('|')})\\b|socket hang up)`,
+  `^(?:AWS SDK error wrapper for \\w+: )?(?:(?:connect|read|write|getaddrinfo) (?:${[...UNREACHABLE_CODES].join('|')})\\b|socket hang up)`
 )
 
 /** The SDK's wrapper for the error a dual-stack connection ends with when every address fails. */
@@ -52,7 +52,7 @@ const ADDRESSES_FAILED = 'AWS SDK error wrapper for AggregateError'
 /** The provider answers with these when the access key or the signature is wrong. */
 const CREDENTIAL_CODES: ReadonlySet<string> = new Set([
   'InvalidAccessKeyId',
-  'SignatureDoesNotMatch',
+  'SignatureDoesNotMatch'
 ])
 
 /** Whether the failure is a connection that could not be made or was cut, however the SDK reports it. */

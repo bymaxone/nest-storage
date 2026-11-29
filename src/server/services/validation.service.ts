@@ -36,7 +36,7 @@ export class ValidationService {
   constructor(
     @Inject(BYMAX_STORAGE_OPTIONS) private readonly options: ResolvedBymaxStorageOptions,
     @Inject(BYMAX_STORAGE_UPLOAD_VALIDATORS)
-    private readonly validators: readonly IUploadValidator[],
+    private readonly validators: readonly IUploadValidator[]
   ) {}
 
   /**
@@ -72,14 +72,14 @@ export class ValidationService {
     input: Pick<
       ValidationInput,
       'contentType' | 'cacheControl' | 'contentDisposition' | 'kmsKeyId' | 'metadata'
-    >,
+    >
   ): void {
     assertMimeAllowed(this.options.validation?.mimeWhitelist, input.contentType)
     assertHeaderValues({
       contentType: input.contentType,
       cacheControl: input.cacheControl,
       contentDisposition: input.contentDisposition,
-      kmsKeyId: input.kmsKeyId,
+      kmsKeyId: input.kmsKeyId
     })
     assertMetadata(input.metadata)
   }
@@ -94,7 +94,7 @@ export class ValidationService {
     if (size > maxSizeBytes) {
       throw new StorageException(STORAGE_ERROR_CODES.STORAGE_SIZE_EXCEEDED, undefined, {
         size,
-        maxSize: maxSizeBytes,
+        maxSize: maxSizeBytes
       })
     }
   }
@@ -109,7 +109,7 @@ export class ValidationService {
     for (const validator of this.validators) {
       const readBytes = async (maxBytes: number): Promise<Buffer> => {
         const { head, replacementBody } = await verdictOf(
-          peekFirstBytes(body, maxBytes, this.options.uploadIdleTimeoutMs),
+          peekFirstBytes(body, maxBytes, this.options.uploadIdleTimeoutMs)
         )
         body = replacementBody
         return settles(head)
@@ -120,15 +120,15 @@ export class ValidationService {
           contentType: input.contentType,
           ...(input.size !== undefined ? { size: input.size } : {}),
           ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
-          readBytes,
-        }),
+          readBytes
+        })
       )
       // Each field once, and not one that only the root prototype supplies: a result without `ok` is not an `ok`.
       const ok = readOptionalField(result, 'ok')
       if (!ok) {
         throw new StorageException(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED, undefined, {
           validator: validator.name,
-          reason: readOptionalField(result, 'reason'),
+          reason: readOptionalField(result, 'reason')
         })
       }
     }

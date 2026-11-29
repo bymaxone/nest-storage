@@ -12,7 +12,7 @@ import type { IFileScanner, FileScanResult } from '../interfaces/file-scanner.in
 import type { ResolvedBymaxStorageOptions } from '../config/resolved-options'
 
 function buildOptions(
-  scanner?: ResolvedBymaxStorageOptions['scanner'],
+  scanner?: ResolvedBymaxStorageOptions['scanner']
 ): ResolvedBymaxStorageOptions {
   return {
     endpoint: 'https://s3.amazonaws.com',
@@ -34,7 +34,7 @@ function buildOptions(
     uploadIdleTimeoutMs: 30000,
     bodyIdleTimeoutMs: 30000,
     hasCredentials: true,
-    scanner,
+    scanner
   }
 }
 
@@ -42,19 +42,19 @@ const SCAN_INPUT = {
   mode: 'pre-upload' as const,
   key: 'test/file.png',
   bucket: 'test-bucket',
-  contentType: 'image/png',
+  contentType: 'image/png'
 }
 
 async function buildService(
   opts: ResolvedBymaxStorageOptions,
-  scanner: IFileScanner | null,
+  scanner: IFileScanner | null
 ): Promise<FileScannerService> {
   const mod: TestingModule = await Test.createTestingModule({
     providers: [
       FileScannerService,
       { provide: BYMAX_STORAGE_OPTIONS, useValue: opts },
-      { provide: BYMAX_STORAGE_FILE_SCANNER, useValue: scanner },
-    ],
+      { provide: BYMAX_STORAGE_FILE_SCANNER, useValue: scanner }
+    ]
   }).compile()
   return mod.get(FileScannerService)
 }
@@ -77,7 +77,7 @@ describe('FileScannerService', () => {
           scan: jest.fn((input: { signal?: AbortSignal }) => {
             if (input.signal) seen.push(input.signal)
             return new Promise<FileScanResult>(() => undefined)
-          }),
+          })
         }
         return { impl, seen }
       }
@@ -94,8 +94,8 @@ describe('FileScannerService', () => {
         expect((err as StorageException).getStatus()).toBe(503)
         expect((err as StorageException).getResponse()).toEqual({
           error: expect.objectContaining({
-            details: { key: 'file.png', bucket: 'asked', phase: 'scan', timeoutMs: 30 },
-          }) as unknown,
+            details: { key: 'file.png', bucket: 'asked', phase: 'scan', timeoutMs: 30 }
+          }) as unknown
         })
         expect(seen).toHaveLength(1)
         expect(seen[0]?.aborted).toBe(true)
@@ -120,7 +120,7 @@ describe('FileScannerService', () => {
               input.signal?.addEventListener('abort', () => {
                 resolve({ status: 'unknown', engine: 't' })
               })
-            }),
+            })
         ],
         [
           'rejects',
@@ -129,8 +129,8 @@ describe('FileScannerService', () => {
               input.signal?.addEventListener('abort', () => {
                 reject(new Error('scanner gave up'))
               })
-            }),
-        ],
+            })
+        ]
       ])(
         'still fails STORAGE_TIMEOUT when the scanner %s as soon as its signal aborts',
         async (_label, scan) => {
@@ -141,7 +141,7 @@ describe('FileScannerService', () => {
           const err = await service.scan(SCAN_INPUT).catch((e: unknown) => e)
 
           expect((err as StorageException).code).toBe(STORAGE_ERROR_CODES.STORAGE_TIMEOUT)
-        },
+        }
       )
 
       it('waits 60 s when scanner.timeoutMs is not set, and no longer', async () => {
@@ -163,9 +163,9 @@ describe('FileScannerService', () => {
       it.each([
         [
           'a scan that settles',
-          () => Promise.resolve<FileScanResult>({ status: 'clean', engine: 'clamav' }),
+          () => Promise.resolve<FileScanResult>({ status: 'clean', engine: 'clamav' })
         ],
-        ['a scan that fails', () => Promise.reject(new Error('engine down'))],
+        ['a scan that fails', () => Promise.reject(new Error('engine down'))]
       ])('leaves no timer behind after %s', async (_label, run) => {
         jest.useFakeTimers()
         const impl: IFileScanner = { scan: jest.fn(run) }
@@ -182,7 +182,7 @@ describe('FileScannerService', () => {
           scan: jest.fn((input: { signal?: AbortSignal }) => {
             seen.push(input.signal)
             return Promise.resolve<FileScanResult>({ status: 'clean', engine: 'clamav' })
-          }),
+          })
         }
         const service = await buildService(buildOptions({ impl, timeoutMs: 5000 }), impl)
 
@@ -198,8 +198,8 @@ describe('FileScannerService', () => {
             () =>
               new Promise<FileScanResult>((_r, reject) => {
                 fail = reject
-              }),
-          ),
+              })
+          )
         }
         const service = await buildService(buildOptions({ impl, timeoutMs: 10 }), impl)
         const unhandled = jest.fn()
@@ -217,7 +217,7 @@ describe('FileScannerService', () => {
     describe('a scan that outlasts its deadline', () => {
       it('is logged once, naming the limit and nothing the scanner holds, and no key', async () => {
         const impl: IFileScanner = {
-          scan: jest.fn(() => new Promise<FileScanResult>(() => undefined)),
+          scan: jest.fn(() => new Promise<FileScanResult>(() => undefined))
         }
         const service = await buildService(buildOptions({ impl, timeoutMs: 20 }), impl)
         const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
@@ -228,7 +228,7 @@ describe('FileScannerService', () => {
         expect(entryAt(warnSpy)).toEqual({
           event: 'STORAGE_SCAN_TIMEOUT',
           message: 'Scan timed out',
-          timeoutMs: 20,
+          timeoutMs: 20
         })
         warnSpy.mockRestore()
       })

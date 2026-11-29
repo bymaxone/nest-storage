@@ -14,7 +14,7 @@ import {
   StorageException,
   StorageService,
   SignedUrlService,
-  type BymaxStorageModuleOptions,
+  type BymaxStorageModuleOptions
 } from '@bymax-one/nest-storage'
 import { destroyStream } from '../../src/server/utils/stream-utils'
 import { startMinio, type MinioHandle } from './fixtures/minio-container'
@@ -41,7 +41,7 @@ describe('Storage E2E — store failure', () => {
     minio = await startMinio('faults')
     proxy = await startFaultProxy({
       host: '127.0.0.1',
-      port: minio.container.getMappedPort(9000),
+      port: minio.container.getMappedPort(9000)
     })
   })
 
@@ -54,7 +54,9 @@ describe('Storage E2E — store failure', () => {
     logged = []
     for (const level of ['log', 'warn', 'error', 'debug', 'verbose'] as const) {
       jest.spyOn(Logger.prototype, level).mockImplementation((...args: unknown[]) => {
-        logged.push(args.map((arg) => (typeof arg === 'string' ? arg : inspect(arg, { depth: 6 }))).join(' '))
+        logged.push(
+          args.map((arg) => (typeof arg === 'string' ? arg : inspect(arg, { depth: 6 }))).join(' ')
+        )
       })
     }
     proxy.setMode('pass')
@@ -83,9 +85,9 @@ describe('Storage E2E — store failure', () => {
           responseChecksumValidation: 'WHEN_REQUIRED',
           maxAttempts: MAX_ATTEMPTS,
           requestTimeoutMs: REQUEST_TIMEOUT_MS,
-          ...extra,
-        }),
-      ],
+          ...extra
+        })
+      ]
     }).compile()
     await moduleRef.init()
     return { storage: moduleRef.get(StorageService), signed: moduleRef.get(SignedUrlService) }
@@ -97,7 +99,7 @@ describe('Storage E2E — store failure', () => {
       JSON.stringify((error as StorageException).getResponse()),
       (error as Error).message,
       String((error as Error).stack),
-      ...logged,
+      ...logged
     ].join('\n')
     expect(text).not.toContain(minio.secretAccessKey)
     expect(text).not.toMatch(/X-Amz-Signature/i)
@@ -152,7 +154,7 @@ describe('Storage E2E — store failure', () => {
     await storage.upload({
       key: 'stall.bin',
       body: Buffer.alloc(4 * MB, 1),
-      contentType: 'application/octet-stream',
+      contentType: 'application/octet-stream'
     })
     proxy.setMode('stall-response', { stallAfterBytes: 64 * 1024 })
     const { stream } = await storage.download({ key: 'stall.bin' })
@@ -173,7 +175,7 @@ describe('Storage E2E — store failure', () => {
         timer.id = setTimeout(() => {
           resolve('STILL_HANGING')
         }, 8000)
-      }),
+      })
     ]).finally(() => {
       clearTimeout(timer.id)
     })

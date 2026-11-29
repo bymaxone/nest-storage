@@ -51,20 +51,16 @@ export function describeCleanupFailure(error: unknown): string {
 export function withCleanupFailure(
   scanError: unknown,
   keys: { key: string },
-  cleanupError: unknown,
+  cleanupError: unknown
 ): unknown {
   if (!(scanError instanceof StorageException)) {
     return scanError
   }
   const body = scanError.getResponse() as { error?: { details?: Record<string, unknown> } }
-  return new StorageException(
-    scanError.code,
-    knownStatus(scanError),
-    {
-      ...(body.error?.details ?? {}),
-      key: keys.key,
-      cleanup: 'failed',
-      cleanupError: cleanupErrorCode(cleanupError),
-    },
-  )
+  return new StorageException(scanError.code, knownStatus(scanError), {
+    ...(body.error?.details ?? {}),
+    key: keys.key,
+    cleanup: 'failed',
+    cleanupError: cleanupErrorCode(cleanupError)
+  })
 }

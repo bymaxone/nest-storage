@@ -34,7 +34,7 @@ const oldStyle = (then: 'close' | 'error' | undefined, onDestroy: string[]): Str
         source.emit('data', CHUNK)
         if (then) setTimeout(raise, 30, then)
       })
-    },
+    }
   })
 }
 
@@ -64,9 +64,9 @@ describe('an old-style source under the default checksum settings', () => {
           bucket: 'test-bucket',
           forcePathStyle: true,
           credentials: { accessKeyId: 'k', secretAccessKey: 's' },
-          maxAttempts: 1,
-        }),
-      ],
+          maxAttempts: 1
+        })
+      ]
     }).compile()
     await moduleRef.init()
     storage = moduleRef.get(StorageService)
@@ -87,15 +87,15 @@ describe('an old-style source under the default checksum settings', () => {
     ['released with a close', true, undefined, ['close']],
     ['released with an error', true, undefined, ['error']],
     ['that errors before its end', false, 'error' as const, []],
-    ['that closes before its end', false, 'close' as const, []],
+    ['that closes before its end', false, 'close' as const, []]
   ])('fails the upload of a source %s, raising nothing else', async (_n, refused, then, raised) => {
     refuses = refused
     const body = oldStyle(then, raised) as unknown as NodeJS.ReadableStream
 
     await expect(
-      storage.upload({ key: 'k', body, contentType: 'text/plain', size: 2 * CHUNK.length }),
+      storage.upload({ key: 'k', body, contentType: 'text/plain', size: 2 * CHUNK.length })
     ).rejects.toMatchObject({
-      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR } },
+      response: { error: { code: STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR } }
     })
     await new Promise((resolve) => setTimeout(resolve, 100))
   })

@@ -66,7 +66,7 @@ export function readOptionalField(source: unknown, key: string): unknown {
 export function readOnce<T extends object, K extends keyof T>(
   request: T,
   keys: readonly K[],
-  into: Partial<Pick<T, K>> = Object.create(null) as Partial<Pick<T, K>>,
+  into: Partial<Pick<T, K>> = Object.create(null) as Partial<Pick<T, K>>
 ): Pick<T, K> {
   const copy = into as Pick<T, K>
   try {
@@ -80,7 +80,7 @@ export function readOnce<T extends object, K extends keyof T>(
       undefined,
       { reason: 'the request could not be read' },
       undefined,
-      error,
+      error
     )
   }
   return copy

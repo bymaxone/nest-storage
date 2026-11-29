@@ -42,7 +42,7 @@ function detailsOf(error: unknown): Record<string, unknown> | undefined {
 function pacedSource(
   chunks: number,
   everyMs: number,
-  end: boolean,
+  end: boolean
 ): { stream: Readable; sent: () => number } {
   let sent = 0
   const stream = new Readable({
@@ -60,7 +60,7 @@ function pacedSource(
           this.push(null)
         }
       }, everyMs)
-    },
+    }
   })
   return { stream, sent: () => sent }
 }
@@ -80,12 +80,12 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
         req.resume()
         req.on('end', () => {
           calls.push(
-            `${req.method ?? ''} ${url.searchParams.has('uploads') ? 'uploads' : (url.search.split('&')[0] ?? '')}`,
+            `${req.method ?? ''} ${url.searchParams.has('uploads') ? 'uploads' : (url.search.split('&')[0] ?? '')}`
           )
           if (req.method === 'POST' && url.searchParams.has('uploads')) {
             res.setHeader('content-type', 'application/xml')
             res.end(
-              '<InitiateMultipartUploadResult><Bucket>b</Bucket><Key>k</Key><UploadId>u1</UploadId></InitiateMultipartUploadResult>',
+              '<InitiateMultipartUploadResult><Bucket>b</Bucket><Key>k</Key><UploadId>u1</UploadId></InitiateMultipartUploadResult>'
             )
           } else if (req.method === 'PUT' && url.searchParams.has('partNumber')) {
             res.setHeader('ETag', '"p"')
@@ -99,7 +99,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
           } else {
             res.setHeader('content-type', 'application/xml')
             res.end(
-              '<CompleteMultipartUploadResult><ETag>"done"</ETag></CompleteMultipartUploadResult>',
+              '<CompleteMultipartUploadResult><ETag>"done"</ETag></CompleteMultipartUploadResult>'
             )
           }
         })
@@ -131,7 +131,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
     })
 
     async function storageWith(
-      extra: Partial<BymaxStorageModuleOptions> = {},
+      extra: Partial<BymaxStorageModuleOptions> = {}
     ): Promise<StorageService> {
       moduleRef = await Test.createTestingModule({
         imports: [
@@ -145,9 +145,9 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
             responseChecksumValidation: checksumMode,
             maxAttempts: 1,
             requestTimeoutMs: 5000,
-            ...extra,
-          }),
-        ],
+            ...extra
+          })
+        ]
       }).compile()
       await moduleRef.init()
       return moduleRef.get(StorageService)
@@ -159,7 +159,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
      * client) and the event loop has turned enough times for what that queued to have run.
      */
     async function settle(
-      attempt: () => Promise<unknown>,
+      attempt: () => Promise<unknown>
     ): Promise<{ outcome: unknown; escaped: unknown[] }> {
       const escaped: unknown[] = []
       const onEscape = (err: unknown): void => {
@@ -168,7 +168,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
       process.on('uncaughtException', onEscape)
       const outcome = await attempt().then(
         (value) => value,
-        (err: unknown) => err,
+        (err: unknown) => err
       )
       await moduleRef?.close()
       moduleRef = undefined
@@ -188,7 +188,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
       const { stream } = pacedSource(6, 0, false)
 
       const { outcome, escaped } = await settle(() =>
-        storage.upload({ key: 'a', body: stream, contentType: 'application/octet-stream' }),
+        storage.upload({ key: 'a', body: stream, contentType: 'application/octet-stream' })
       )
 
       expect(outcome).toMatchObject({ code: 'STORAGE_TIMEOUT' })
@@ -206,7 +206,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
       const result = await storage.upload({
         key: 'a',
         body: stream,
-        contentType: 'application/octet-stream',
+        contentType: 'application/octet-stream'
       })
 
       expect(result.multipart).toBe(true)
@@ -216,13 +216,13 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
     it('does not wrap a single-shot body, so a stalled one is left to requestTimeoutMs', async () => {
       const storage = await storageWith({
         uploadIdleTimeoutMs: IDLE_MS / 2,
-        requestTimeoutMs: IDLE_MS * 2 + 50,
+        requestTimeoutMs: IDLE_MS * 2 + 50
       })
       const guard = jest.spyOn(idleTimeout, 'withIdleTimeout')
       const { stream } = pacedSource(0, 0, false)
 
       const { outcome } = await settle(() =>
-        storage.upload({ key: 'a', body: stream, contentType: 'text/plain', size: 10 }),
+        storage.upload({ key: 'a', body: stream, contentType: 'text/plain', size: 10 })
       )
 
       expect(guard).not.toHaveBeenCalled()
@@ -239,7 +239,7 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
         const result = await storage.upload({
           key: 'a',
           body: stream,
-          contentType: 'application/octet-stream',
+          contentType: 'application/octet-stream'
         })
 
         expect(result.multipart).toBe(true)
@@ -253,18 +253,18 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
         const pending = storage.upload({
           key: 'a',
           body: stream,
-          contentType: 'application/octet-stream',
+          contentType: 'application/octet-stream'
         })
         const winner = await Promise.race([
           pending.then(
             () => 'settled',
-            () => 'settled',
+            () => 'settled'
           ),
           new Promise<string>((resolve) => {
             setTimeout(() => {
               resolve('still pending')
             }, QUIET_MS)
-          }),
+          })
         ])
 
         expect(winner).toBe('still pending')
@@ -278,12 +278,12 @@ describe.each(['WHEN_REQUIRED', 'WHEN_SUPPORTED'] as const)(
         const { stream } = pacedSource(6, 0, false)
 
         const { outcome } = await settle(() =>
-          storage.upload({ key: 'a', body: stream, contentType: 'application/octet-stream' }),
+          storage.upload({ key: 'a', body: stream, contentType: 'application/octet-stream' })
         )
 
         expect(outcome).toMatchObject({ code: 'STORAGE_TIMEOUT' })
         expect(detailsOf(outcome)).toMatchObject({ phase: 'source-idle', idleMs: IDLE_MS })
       })
     }
-  },
+  }
 )

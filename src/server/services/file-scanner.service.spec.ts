@@ -13,7 +13,7 @@ import type { IFileScanner, FileScanResult } from '../interfaces/file-scanner.in
 import type { ResolvedBymaxStorageOptions } from '../config/resolved-options'
 
 function buildOptions(
-  scanner?: ResolvedBymaxStorageOptions['scanner'],
+  scanner?: ResolvedBymaxStorageOptions['scanner']
 ): ResolvedBymaxStorageOptions {
   return {
     endpoint: 'https://s3.amazonaws.com',
@@ -35,7 +35,7 @@ function buildOptions(
     uploadIdleTimeoutMs: 30000,
     bodyIdleTimeoutMs: 30000,
     hasCredentials: true,
-    scanner,
+    scanner
   }
 }
 
@@ -43,19 +43,19 @@ const SCAN_INPUT = {
   mode: 'pre-upload' as const,
   key: 'test/file.png',
   bucket: 'test-bucket',
-  contentType: 'image/png',
+  contentType: 'image/png'
 }
 
 async function buildService(
   opts: ResolvedBymaxStorageOptions,
-  scanner: IFileScanner | null,
+  scanner: IFileScanner | null
 ): Promise<FileScannerService> {
   const mod: TestingModule = await Test.createTestingModule({
     providers: [
       FileScannerService,
       { provide: BYMAX_STORAGE_OPTIONS, useValue: opts },
-      { provide: BYMAX_STORAGE_FILE_SCANNER, useValue: scanner },
-    ],
+      { provide: BYMAX_STORAGE_FILE_SCANNER, useValue: scanner }
+    ]
   }).compile()
   return mod.get(FileScannerService)
 }
@@ -72,7 +72,7 @@ function entryAt(spy: { mock: { calls: unknown[][] } }, index = 0): Record<strin
 /** The entry as text, without the `err` object: the library's own text and fields, which the host's logger writes as they are. */
 function textWithoutErr(entry: Record<string, unknown>): string {
   return JSON.stringify(
-    Object.fromEntries(Object.entries(entry).filter(([field]) => field !== 'err')),
+    Object.fromEntries(Object.entries(entry).filter(([field]) => field !== 'err'))
   )
 }
 
@@ -88,7 +88,7 @@ describe('FileScannerService', () => {
       // scanner implementation provided but no options config → disabled
       const service = await buildService(
         buildOptions(undefined),
-        makeMockScanner({ status: 'clean', engine: 'test' }),
+        makeMockScanner({ status: 'clean', engine: 'test' })
       )
       expect(service.isEnabled()).toBe(false)
     })
@@ -98,7 +98,7 @@ describe('FileScannerService', () => {
       // disabled. Forcing the `scanner !== null` operand to `true` would wrongly enable it.
       const service = await buildService(
         buildOptions({ impl: makeMockScanner({ status: 'clean', engine: 'test' }) }),
-        null,
+        null
       )
       expect(service.isEnabled()).toBe(false)
     })
@@ -107,7 +107,7 @@ describe('FileScannerService', () => {
       // both scanner and options config present → enabled
       const service = await buildService(
         buildOptions({ impl: makeMockScanner({ status: 'clean', engine: 'test' }) }),
-        makeMockScanner({ status: 'clean', engine: 'test' }),
+        makeMockScanner({ status: 'clean', engine: 'test' })
       )
       expect(service.isEnabled()).toBe(true)
     })
@@ -150,7 +150,7 @@ describe('FileScannerService', () => {
         status: 'infected',
         engine: 'clamav',
         threat: 'Trojan.X',
-        details: { extra: 1 },
+        details: { extra: 1 }
       })
       const service = await buildService(buildOptions({ impl }), impl)
 
@@ -176,9 +176,9 @@ describe('FileScannerService', () => {
         [
           'infected',
           { status: 'infected', engine: 'clamav', threat: 'Trojan.X', details: { note: SECRET } },
-          false,
+          false
         ],
-        ['unknown', { status: 'unknown', engine: 'clamav', details: { note: SECRET } }, true],
+        ['unknown', { status: 'unknown', engine: 'clamav', details: { note: SECRET } }, true]
       ] as const)(
         'keeps it out of the body of a %s rejection and logs it once',
         async (_label, result, rejectOnUnknown) => {
@@ -190,19 +190,19 @@ describe('FileScannerService', () => {
 
           expect(bodyOf(err)).not.toContain('SECRETEXAMPLE')
           expect((err as StorageException).getResponse()).toMatchObject({
-            error: { details: { engine: 'clamav' } },
+            error: { details: { engine: 'clamav' } }
           })
           expect(warnSpy).toHaveBeenCalledTimes(1)
           expect(entryAt(warnSpy)).toEqual(
             expect.objectContaining({
               event: expect.stringMatching(
-                /^STORAGE_SCAN_(INFECTED|INCONCLUSIVE_REJECTED)$/,
+                /^STORAGE_SCAN_(INFECTED|INCONCLUSIVE_REJECTED)$/
               ) as unknown,
-              details: expect.stringContaining('SECRETEXAMPLE') as unknown,
-            }),
+              details: expect.stringContaining('SECRETEXAMPLE') as unknown
+            })
           )
           warnSpy.mockRestore()
-        },
+        }
       )
 
       it('keeps the threat name in the body of an infected rejection', async () => {
@@ -210,14 +210,14 @@ describe('FileScannerService', () => {
           status: 'infected',
           engine: 'clamav',
           threat: 'Trojan.X',
-          details: { note: SECRET },
+          details: { note: SECRET }
         })
         const service = await buildService(buildOptions({ impl }), impl)
 
         const err = await service.scan(SCAN_INPUT).catch((e: unknown) => e)
 
         expect((err as StorageException).getResponse()).toMatchObject({
-          error: { details: { threat: 'Trojan.X' } },
+          error: { details: { threat: 'Trojan.X' } }
         })
       })
 
@@ -225,7 +225,7 @@ describe('FileScannerService', () => {
         const impl = makeMockScanner({
           status: 'infected',
           engine: 'clamav',
-          details: { note: `a\nb${'x'.repeat(400)}` },
+          details: { note: `a\nb${'x'.repeat(400)}` }
         })
         const service = await buildService(buildOptions({ impl }), impl)
         const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
@@ -254,7 +254,7 @@ describe('FileScannerService', () => {
 
         expect((err as StorageException).code).toBe(STORAGE_ERROR_CODES.STORAGE_SCAN_INFECTED)
         expect(warnSpy).toHaveBeenCalledWith(
-          expect.objectContaining({ event: 'STORAGE_SCAN_INFECTED', details: '[unserialisable]' }),
+          expect.objectContaining({ event: 'STORAGE_SCAN_INFECTED', details: '[unserialisable]' })
         )
         warnSpy.mockRestore()
       })
@@ -264,7 +264,7 @@ describe('FileScannerService', () => {
         const impl = makeMockScanner({
           status: 'infected',
           engine: 'clamav',
-          details: { toJSON: () => undefined },
+          details: { toJSON: () => undefined }
         })
         const service = await buildService(buildOptions({ impl }), impl)
         const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
@@ -273,7 +273,7 @@ describe('FileScannerService', () => {
 
         expect((err as StorageException).code).toBe(STORAGE_ERROR_CODES.STORAGE_SCAN_INFECTED)
         expect(warnSpy).toHaveBeenCalledWith(
-          expect.objectContaining({ event: 'STORAGE_SCAN_INFECTED', details: '[unserialisable]' }),
+          expect.objectContaining({ event: 'STORAGE_SCAN_INFECTED', details: '[unserialisable]' })
         )
         warnSpy.mockRestore()
       })
@@ -289,7 +289,7 @@ describe('FileScannerService', () => {
           event: 'STORAGE_SCAN_INFECTED',
           message: 'Infected file detected',
           engine: 'clamav',
-          threat: 'Trojan.X',
+          threat: 'Trojan.X'
         })
         expect(textWithoutErr(entryAt(warnSpy))).not.toContain('test/file.png')
         warnSpy.mockRestore()
@@ -315,8 +315,8 @@ describe('FileScannerService', () => {
           expect.objectContaining({
             event: 'STORAGE_SCAN_INFECTED',
             engine: 'x'.repeat(200),
-            threat: 'x'.repeat(200),
-          }),
+            threat: 'x'.repeat(200)
+          })
         )
         warnSpy.mockRestore()
       })
@@ -329,7 +329,7 @@ describe('FileScannerService', () => {
         const err = await service.scan(SCAN_INPUT).catch((e: unknown) => e)
 
         expect((err as StorageException).getResponse()).toMatchObject({
-          error: { details: { engine: name, threat: name } },
+          error: { details: { engine: name, threat: name } }
         })
       })
 
@@ -337,7 +337,7 @@ describe('FileScannerService', () => {
         const impl: IFileScanner = {
           scan: jest
             .fn()
-            .mockResolvedValue({ status: 'infected', engine: 'clamav', threat: { secret: 'x' } }),
+            .mockResolvedValue({ status: 'infected', engine: 'clamav', threat: { secret: 'x' } })
         }
         const service = await buildService(buildOptions({ impl }), impl)
 
@@ -345,7 +345,7 @@ describe('FileScannerService', () => {
 
         expect(JSON.stringify((err as StorageException).getResponse())).not.toContain('secret')
         expect((err as StorageException).getResponse()).toMatchObject({
-          error: { details: { engine: 'clamav' } },
+          error: { details: { engine: 'clamav' } }
         })
       })
     })
@@ -363,7 +363,7 @@ describe('FileScannerService', () => {
         expect(warnSpy).toHaveBeenCalledTimes(1)
         const entry = entryAt(warnSpy)
         expect(entry).toEqual(
-          expect.objectContaining({ event: 'STORAGE_SCAN_FAILED', message: 'Scanner failed' }),
+          expect.objectContaining({ event: 'STORAGE_SCAN_FAILED', message: 'Scanner failed' })
         )
         const message = (entry.err as Error).message
         expect(message).toMatch(/^engine down z+$/)
@@ -394,7 +394,7 @@ describe('FileScannerService', () => {
           scan: jest.fn(async (): Promise<FileScanResult> => {
             root.zzPlantedDuringScan = 'x'
             return await Promise.resolve({ status: 'clean', engine: 'clamav' })
-          }),
+          })
         }
         const service = await buildService(buildOptions({ impl }), impl)
         const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
@@ -410,14 +410,14 @@ describe('FileScannerService', () => {
         expect(warnSpy).toHaveBeenCalledTimes(1)
         expect(entryAt(warnSpy)).toEqual({
           event: 'STORAGE_ROOT_GUARD_REFUSED',
-          message: 'The runtime differs from the one the library loaded in; the scan was refused',
+          message: 'The runtime differs from the one the library loaded in; the scan was refused'
         })
         warnSpy.mockRestore()
       })
 
       it('does not log the deadline as a scanner failure: it has its own line, and only that one', async () => {
         const impl: IFileScanner = {
-          scan: jest.fn(() => new Promise<FileScanResult>(() => undefined)),
+          scan: jest.fn(() => new Promise<FileScanResult>(() => undefined))
         }
         const service = await buildService(buildOptions({ impl, timeoutMs: 10 }), impl)
         const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
@@ -445,7 +445,7 @@ describe('FileScannerService', () => {
         ['a status with a trailing newline', { status: 'clean\n', engine: 'clamav' }],
         ['an object status', { status: {}, engine: 'clamav' }],
         ['a numeric status', { status: 1, engine: 'clamav' }],
-        ['a made-up status', { status: 'ok', engine: 'clamav' }],
+        ['a made-up status', { status: 'ok', engine: 'clamav' }]
       ]
 
       it.each(outside)(
@@ -459,26 +459,26 @@ describe('FileScannerService', () => {
             const err = await service.scan(SCAN_INPUT).catch((e: unknown) => e)
 
             expect((err as StorageException).code).toBe(
-              STORAGE_ERROR_CODES.STORAGE_SCAN_INCONCLUSIVE,
+              STORAGE_ERROR_CODES.STORAGE_SCAN_INCONCLUSIVE
             )
             expect((err as StorageException).getResponse()).toMatchObject({
-              error: { details: { reason: 'unrecognised scanner status' } },
+              error: { details: { reason: 'unrecognised scanner status' } }
             })
             expect(warnSpy).toHaveBeenCalledTimes(1)
             expect(warnSpy).toHaveBeenCalledWith(
               expect.objectContaining({
                 event: 'STORAGE_SCAN_INCONCLUSIVE_REJECTED',
-                message: 'Inconclusive scan result rejected',
-              }),
+                message: 'Inconclusive scan result rejected'
+              })
             )
             warnSpy.mockRestore()
           }
-        },
+        }
       )
 
       it('names the unrecognised status, escaped, in its log entry and gives the reason in the body', async () => {
         const impl: IFileScanner = {
-          scan: jest.fn().mockResolvedValue({ status: 'CLEAN\n', engine: 'clamav' }),
+          scan: jest.fn().mockResolvedValue({ status: 'CLEAN\n', engine: 'clamav' })
         }
         const service = await buildService(buildOptions({ impl }), impl)
         const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
@@ -488,11 +488,11 @@ describe('FileScannerService', () => {
         expect(entryAt(warnSpy)).toEqual(
           expect.objectContaining({
             event: 'STORAGE_SCAN_INCONCLUSIVE_REJECTED',
-            status: 'CLEAN\\n',
-          }),
+            status: 'CLEAN\\n'
+          })
         )
         expect(JSON.stringify((err as StorageException).getResponse())).toContain(
-          'unrecognised scanner status',
+          'unrecognised scanner status'
         )
         warnSpy.mockRestore()
       })
@@ -500,10 +500,10 @@ describe('FileScannerService', () => {
       it('names an unrecognised status that is not a string by its type only, and runs none of its code', async () => {
         const hostile = {
           toString: jest.fn(() => 'HOSTILE-text'),
-          valueOf: jest.fn(() => 'HOSTILE-value'),
+          valueOf: jest.fn(() => 'HOSTILE-value')
         }
         const impl: IFileScanner = {
-          scan: jest.fn().mockResolvedValue({ status: hostile, engine: 'clamav' }),
+          scan: jest.fn().mockResolvedValue({ status: hostile, engine: 'clamav' })
         }
         const service = await buildService(buildOptions({ impl }), impl)
         const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
@@ -514,7 +514,7 @@ describe('FileScannerService', () => {
           event: 'STORAGE_SCAN_INCONCLUSIVE_REJECTED',
           message: 'Inconclusive scan result rejected',
           engine: 'clamav',
-          status: '<object>',
+          status: '<object>'
         })
         expect(textWithoutErr(entryAt(warnSpy))).not.toContain('HOSTILE')
         expect(hostile.toString).not.toHaveBeenCalled()
@@ -524,7 +524,7 @@ describe('FileScannerService', () => {
 
       it('cuts a long unrecognised status to 40 characters in the log entry', async () => {
         const impl: IFileScanner = {
-          scan: jest.fn().mockResolvedValue({ status: 'x'.repeat(100), engine: 'clamav' }),
+          scan: jest.fn().mockResolvedValue({ status: 'x'.repeat(100), engine: 'clamav' })
         }
         const service = await buildService(buildOptions({ impl }), impl)
         const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
@@ -534,8 +534,8 @@ describe('FileScannerService', () => {
         expect(entryAt(warnSpy)).toEqual(
           expect.objectContaining({
             event: 'STORAGE_SCAN_INCONCLUSIVE_REJECTED',
-            status: 'x'.repeat(40),
-          }),
+            status: 'x'.repeat(40)
+          })
         )
         warnSpy.mockRestore()
       })
@@ -551,7 +551,7 @@ describe('FileScannerService', () => {
         expect(entry).toEqual({
           event: 'STORAGE_SCAN_INCONCLUSIVE_REJECTED',
           message: 'Inconclusive scan result rejected',
-          engine: 'clamav',
+          engine: 'clamav'
         })
         expect(entry).not.toHaveProperty('status')
         expect(JSON.stringify((err as StorageException).getResponse())).not.toContain('reason')
@@ -560,10 +560,10 @@ describe('FileScannerService', () => {
 
       it('names the engine only when it is a string', async () => {
         const named: IFileScanner = {
-          scan: jest.fn().mockResolvedValue({ status: 'ok', engine: 'clamav' }),
+          scan: jest.fn().mockResolvedValue({ status: 'ok', engine: 'clamav' })
         }
         const unnamed: IFileScanner = {
-          scan: jest.fn().mockResolvedValue({ status: 'ok', engine: { secret: 'x' } }),
+          scan: jest.fn().mockResolvedValue({ status: 'ok', engine: { secret: 'x' } })
         }
 
         const withEngine = await (
@@ -578,10 +578,10 @@ describe('FileScannerService', () => {
           .catch((e: unknown) => e)
 
         expect((withEngine as StorageException).getResponse()).toMatchObject({
-          error: { details: { engine: 'clamav' } },
+          error: { details: { engine: 'clamav' } }
         })
         expect(JSON.stringify((withoutEngine as StorageException).getResponse())).not.toContain(
-          'secret',
+          'secret'
         )
       })
 
@@ -591,12 +591,11 @@ describe('FileScannerService', () => {
         jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
 
         expect(
-          (await (await buildService(buildOptions({ impl: clean }), clean)).scan(SCAN_INPUT))
-            .status,
+          (await (await buildService(buildOptions({ impl: clean }), clean)).scan(SCAN_INPUT)).status
         ).toBe('clean')
         expect(
           (await (await buildService(buildOptions({ impl: unknown }), unknown)).scan(SCAN_INPUT))
-            .status,
+            .status
         ).toBe('unknown')
       })
     })
@@ -622,8 +621,8 @@ describe('FileScannerService', () => {
         expect.objectContaining({
           event: 'STORAGE_SCAN_INFECTED',
           engine: 'clamav',
-          threat: 'unknown',
-        }),
+          threat: 'unknown'
+        })
       )
       warnSpy.mockRestore()
     })
@@ -640,8 +639,8 @@ describe('FileScannerService', () => {
         expect.objectContaining({
           event: 'STORAGE_SCAN_INFECTED',
           engine: 'clamav',
-          threat: 'Virus.Y',
-        }),
+          threat: 'Virus.Y'
+        })
       )
       warnSpy.mockRestore()
     })
@@ -674,7 +673,7 @@ describe('FileScannerService', () => {
       expect(entryAt(warnSpy)).toEqual({
         event: 'STORAGE_SCAN_INCONCLUSIVE_ACCEPTED',
         message: 'Inconclusive scan result accepted',
-        engine: 'clamav',
+        engine: 'clamav'
       })
       warnSpy.mockRestore()
     })
@@ -712,14 +711,14 @@ describe('FileScannerService', () => {
           'an unrecognised status, at 40',
           { status: `${'a'.repeat(39)}${EMOJI}b`, engine: 'clamav' },
           'status',
-          'a'.repeat(39),
+          'a'.repeat(39)
         ],
         [
           'the details of a scanner, at 300',
           { status: 'infected', engine: 'clamav', details: { n: `${'a'.repeat(293)}${EMOJI}b` } },
           'details',
-          'a'.repeat(293),
-        ],
+          'a'.repeat(293)
+        ]
       ])('in the log entry: %s', async (_what, result, field, kept) => {
         const impl: IFileScanner = { scan: jest.fn().mockResolvedValue(result) }
         const service = await buildService(buildOptions({ impl }), impl)
@@ -735,7 +734,7 @@ describe('FileScannerService', () => {
 
       it('in the message of a scanner that throws, at 300', async () => {
         const impl: IFileScanner = {
-          scan: jest.fn().mockRejectedValue(new Error(`${'a'.repeat(299)}${EMOJI}b`)),
+          scan: jest.fn().mockRejectedValue(new Error(`${'a'.repeat(299)}${EMOJI}b`))
         }
         const service = await buildService(buildOptions({ impl }), impl)
         const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)

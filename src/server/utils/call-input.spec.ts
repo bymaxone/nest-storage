@@ -16,10 +16,16 @@ const hostile: [string, unknown][] = [
   ['an array', [SENTINEL]],
   ['an object', { toString: (): string => SENTINEL }],
   ['a BigInt', 5n],
-  ['a Date', new Date(0)],
+  ['a Date', new Date(0)]
 ]
 
-function refusal(run: () => unknown): { code: unknown; status: unknown; response: string; field: unknown; reason: unknown } {
+function refusal(run: () => unknown): {
+  code: unknown
+  status: unknown
+  response: string
+  field: unknown
+  reason: unknown
+} {
   let thrown: unknown
   try {
     run()
@@ -27,13 +33,14 @@ function refusal(run: () => unknown): { code: unknown; status: unknown; response
     thrown = error
   }
   const exception = thrown as { code?: unknown; status?: unknown; getResponse?: () => unknown }
-  const response = exception.getResponse?.() as { error?: { details?: { field?: unknown; reason?: unknown } } } | undefined
+  const response = exception.getResponse?.() as
+    { error?: { details?: { field?: unknown; reason?: unknown } } } | undefined
   return {
     code: exception.code,
     status: exception.status,
     response: JSON.stringify(response),
     field: response?.error?.details?.field,
-    reason: response?.error?.details?.reason,
+    reason: response?.error?.details?.reason
   }
 }
 
@@ -45,17 +52,29 @@ describe('resolveBucket', () => {
   })
 
   it('reports an undefined bucket when neither the call nor the module names one', () => {
-    expect(refusal(() => resolveBucket(undefined, ''))).toMatchObject({ code: 'STORAGE_BUCKET_UNDEFINED' })
-    expect(refusal(() => resolveBucket('', 'default'))).toMatchObject({ code: 'STORAGE_BUCKET_UNDEFINED' })
+    expect(refusal(() => resolveBucket(undefined, ''))).toMatchObject({
+      code: 'STORAGE_BUCKET_UNDEFINED'
+    })
+    expect(refusal(() => resolveBucket('', 'default'))).toMatchObject({
+      code: 'STORAGE_BUCKET_UNDEFINED'
+    })
   })
 
-  it.each(hostile)('refuses %s as a validation error that names the bucket and echoes nothing', (_what, value) => {
-    const result = refusal(() => resolveBucket(value, 'default'))
+  it.each(hostile)(
+    'refuses %s as a validation error that names the bucket and echoes nothing',
+    (_what, value) => {
+      const result = refusal(() => resolveBucket(value, 'default'))
 
-    expect(result).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED', status: 400, field: 'bucket', reason: 'bucket must be a string' })
-    expect(result.response).not.toContain('SENTINEL')
-    expect(result.response).not.toContain('12345')
-  })
+      expect(result).toMatchObject({
+        code: 'STORAGE_VALIDATION_FAILED',
+        status: 400,
+        field: 'bucket',
+        reason: 'bucket must be a string'
+      })
+      expect(result.response).not.toContain('SENTINEL')
+      expect(result.response).not.toContain('12345')
+    }
+  )
 
   it('does not read a getter on the value it refuses', () => {
     const reads: string[] = []
@@ -63,7 +82,7 @@ describe('resolveBucket', () => {
       get secret(): string {
         reads.push('secret')
         return SENTINEL
-      },
+      }
     }
 
     refusal(() => resolveBucket(value, 'default'))
@@ -85,16 +104,35 @@ describe('assertAbortSignal', () => {
     }).not.toThrow()
   })
 
-  it('refuses an object whose property getter throws, as a validation error, not as the getter\'s own error', () => {
-    const throwing = { get aborted(): boolean { throw new Error('getter ran') }, addEventListener: (): void => undefined }
-    const throwingListener = { aborted: false, get addEventListener(): () => void { throw new Error('getter ran') } }
+  it("refuses an object whose property getter throws, as a validation error, not as the getter's own error", () => {
+    const throwing = {
+      get aborted(): boolean {
+        throw new Error('getter ran')
+      },
+      addEventListener: (): void => undefined
+    }
+    const throwingListener = {
+      aborted: false,
+      get addEventListener(): () => void {
+        throw new Error('getter ran')
+      }
+    }
 
     for (const value of [throwing, throwingListener]) {
-      expect(refusal(() => { assertAbortSignal(value) })).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED', status: 400, field: 'abortSignal' })
+      expect(
+        refusal(() => {
+          assertAbortSignal(value)
+        })
+      ).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED', status: 400, field: 'abortSignal' })
     }
   })
 
-  it.each([...hostile, ['a string', SENTINEL], ['an empty object', {}], ['an object with only aborted', { aborted: false }]] as [string, unknown][])(
+  it.each([
+    ...hostile,
+    ['a string', SENTINEL],
+    ['an empty object', {}],
+    ['an object with only aborted', { aborted: false }]
+  ] as [string, unknown][])(
     'refuses %s as a validation error that names the abort signal and echoes nothing',
     (_what, value) => {
       const result = refusal(() => {
@@ -105,15 +143,22 @@ describe('assertAbortSignal', () => {
         code: 'STORAGE_VALIDATION_FAILED',
         status: 400,
         field: 'abortSignal',
-        reason: 'abortSignal must be an AbortSignal',
+        reason: 'abortSignal must be an AbortSignal'
       })
       expect(result.response).not.toContain('SENTINEL')
-    },
+    }
   )
 
   it('refuses a function that carries the signal surface: a signal is an object', () => {
-    const lookalike = Object.assign((): void => undefined, { aborted: false, addEventListener: (): void => undefined })
+    const lookalike = Object.assign((): void => undefined, {
+      aborted: false,
+      addEventListener: (): void => undefined
+    })
 
-    expect(refusal(() => { assertAbortSignal(lookalike) })).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED', field: 'abortSignal' })
+    expect(
+      refusal(() => {
+        assertAbortSignal(lookalike)
+      })
+    ).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED', field: 'abortSignal' })
   })
 })

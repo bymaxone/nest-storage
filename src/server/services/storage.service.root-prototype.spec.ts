@@ -53,9 +53,9 @@ describe('a planted root prototype key reaches the caller as the refusal', () =>
           credentials: { accessKeyId: 'k', secretAccessKey: 's' },
           requestChecksumCalculation: 'WHEN_REQUIRED',
           responseChecksumValidation: 'WHEN_REQUIRED',
-          maxAttempts: 1,
-        }),
-      ],
+          maxAttempts: 1
+        })
+      ]
     }).compile()
     await moduleRef.init()
     return moduleRef.get(StorageService)
@@ -66,7 +66,7 @@ describe('a planted root prototype key reaches the caller as the refusal', () =>
       value: 'public-read',
       configurable: true,
       enumerable: false,
-      writable: true,
+      writable: true
     })
   }
 
@@ -91,7 +91,7 @@ describe('a planted root prototype key reaches the caller as the refusal', () =>
     const storage = await setup()
     plant()
     await expect(storage.deleteMany(['a', 'b'])).rejects.toMatchObject({
-      code: 'STORAGE_VALIDATION_FAILED',
+      code: 'STORAGE_VALIDATION_FAILED'
     })
     expect(requests).toBe(0)
   })

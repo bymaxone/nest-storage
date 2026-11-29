@@ -67,7 +67,7 @@ const resolved = applyDefaults({
   endpoint: 'https://s3.example.com',
   region: 'us-east-1',
   bucket: 'b',
-  credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+  credentials: { accessKeyId: 'k', secretAccessKey: 's' }
 })
 
 /** Options whose default the code assigns, which the table must therefore document. */
@@ -84,7 +84,7 @@ const DEFAULTED_OPTIONS = [
   'multipart.queueSize',
   'maxAttempts',
   'requestTimeoutMs',
-  'uploadIdleTimeoutMs',
+  'uploadIdleTimeoutMs'
 ]
 
 describe('README configuration table', () => {
@@ -108,7 +108,7 @@ describe('README configuration table', () => {
 
   it('documents the real default of scanner.timeoutMs, which the scanner service applies and applyDefaults does not', () => {
     expect(parseDefault(code(documented.get('scanner.timeoutMs')) ?? '')).toBe(
-      DEFAULT_SCANNER_TIMEOUT_MS,
+      DEFAULT_SCANNER_TIMEOUT_MS
     )
   })
 
@@ -126,14 +126,14 @@ describe('README configuration table', () => {
       'scanner.rejectOnUnknown',
       'scanner.timeoutMs',
       'serverSideEncryption',
-      'kmsKeyId',
+      'kmsKeyId'
     ]
     const known = new Set([
       ...Object.keys(resolved),
       ...Object.keys(resolved.signedUrls).map((key) => `signedUrls.${key}`),
       ...Object.keys(resolved.multipart).map((key) => `multipart.${key}`),
       ...withoutDefault,
-      'cdnBaseUrl',
+      'cdnBaseUrl'
     ])
     const unknown = rows.map((cells) => code(cells[0]) ?? '').filter((name) => !known.has(name))
     expect(unknown).toEqual([])
@@ -159,7 +159,7 @@ describe('README error-code table', () => {
 
   it.each(Object.keys(STORAGE_ERROR_CODES))('documents the real HTTP status of %s', (name) => {
     expect(documented.get(name)).toBe(
-      STORAGE_ERROR_STATUS[name as keyof typeof STORAGE_ERROR_STATUS],
+      STORAGE_ERROR_STATUS[name as keyof typeof STORAGE_ERROR_STATUS]
     )
   })
 })

@@ -36,7 +36,7 @@ export async function closeMultipartUpload(
   bucket: string,
   key: string,
   uploadId: string | undefined,
-  onFailure?: (err: unknown) => void,
+  onFailure?: (err: unknown) => void
 ): Promise<AbortOutcome> {
   if (uploadId === undefined) {
     return {}
@@ -47,8 +47,8 @@ export async function closeMultipartUpload(
     await verdictOf(
       client.send(
         new AbortMultipartUploadCommand({ Bucket: bucket, Key: key, UploadId: uploadId }),
-        { abortSignal: AbortSignal.timeout(CLEANUP_DEADLINE_MS) },
-      ),
+        { abortSignal: AbortSignal.timeout(CLEANUP_DEADLINE_MS) }
+      )
     )
     return { abort: 'completed' }
   } catch (err) {
@@ -77,7 +77,7 @@ export function closeWhenCreated(
   bucket: string,
   key: string,
   created: Promise<string | undefined>,
-  onFailure?: (err: unknown) => void,
+  onFailure?: (err: unknown) => void
 ): void {
   void closeAfter(client, bucket, key, created, onFailure)
 }
@@ -91,7 +91,7 @@ async function closeAfter(
   bucket: string,
   key: string,
   created: Promise<string | undefined>,
-  onFailure: ((err: unknown) => void) | undefined,
+  onFailure: ((err: unknown) => void) | undefined
 ): Promise<void> {
   try {
     await verdictOf(closeMultipartUpload(client, bucket, key, await verdictOf(created), onFailure))
@@ -118,7 +118,7 @@ export function abortFailureLogger(logger: LogSink): (err: unknown) => void {
     emit(logger, 'warn', {
       event: STORAGE_LOG_EVENTS.multipartAbortFailed,
       message: 'Multipart abort failed, the upload stays open on the provider',
-      err: failureError(err),
+      err: failureError(err)
     })
   }
 }

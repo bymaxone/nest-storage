@@ -33,7 +33,7 @@ function project(mutators, { installed = true } = {}) {
   mkdirSync(join(root, 'src'))
   writeFileSync(
     join(root, 'src', 'probe.ts'),
-    `// Stryker disable next-line ${mutators}: a reason\nexport const probe = 1\n`,
+    `// Stryker disable next-line ${mutators}: a reason\nexport const probe = 1\n`
   )
   return root
 }
@@ -47,7 +47,7 @@ function projectWithStubStryker(mutators) {
   for (const [name, file, source] of [
     ['core', 'index.js', ''],
     ['instrumenter', 'index.js', ''],
-    ['instrumenter', 'mutators/index.js', mutators],
+    ['instrumenter', 'mutators/index.js', mutators]
   ]) {
     const dir = join(root, 'node_modules', '@stryker-mutator', name)
     mkdirSync(join(dir, 'mutators'), { recursive: true })
@@ -93,7 +93,7 @@ test('fails when the mutator names cannot be loaded', () => {
 
 for (const [shape, source] of [
   ['an empty list', 'export const allMutators = []\n'],
-  ['no list', 'export const other = 1\n'],
+  ['no list', 'export const other = 1\n']
 ]) {
   // Scenario: an instrumenter that yields no names would let every directive through unchecked.
   test(`fails when the instrumenter exports ${shape} of mutators`, () => {

@@ -23,10 +23,10 @@ describe('Storage E2E — basic ops', () => {
             endpoint: minio.endpoint,
             bucket: minio.bucket,
             accessKeyId: minio.accessKeyId,
-            secretAccessKey: minio.secretAccessKey,
-          }),
-        ),
-      ],
+            secretAccessKey: minio.secretAccessKey
+          })
+        )
+      ]
     }).compile()
     await moduleRef.init()
     storage = moduleRef.get(StorageService)
@@ -60,7 +60,7 @@ describe('Storage E2E — basic ops', () => {
     const sent = jest.spyOn(S3Client.prototype, 'send')
     // The KeyResolver guard blocks `..` segments with STORAGE_KEY_INVALID.
     await expect(
-      storage.upload({ key: '../etc/passwd', body: Buffer.from('x'), contentType: 'text/plain' }),
+      storage.upload({ key: '../etc/passwd', body: Buffer.from('x'), contentType: 'text/plain' })
     ).rejects.toMatchObject({ code: 'STORAGE_KEY_INVALID' })
     expect(sent).not.toHaveBeenCalled()
     sent.mockRestore()
@@ -72,7 +72,7 @@ describe('Storage E2E — basic ops', () => {
       key: 'e2e/meta.txt',
       body: Buffer.from('x'),
       contentType: 'text/plain',
-      metadata: { author: 'tester' },
+      metadata: { author: 'tester' }
     })
     const head = await storage.head('e2e/meta.txt')
     expect(head.metadata['author']).toBe('tester')

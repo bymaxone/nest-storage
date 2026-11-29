@@ -27,14 +27,14 @@ describe('StorageObserver.observe', () => {
     tally.onDuration((_operation, seconds) => durations.push(seconds))
 
     await expect(subject.observe('head', () => Promise.resolve('metadata'))).resolves.toBe(
-      'metadata',
+      'metadata'
     )
 
     expect(tally.snapshot().operations.head).toEqual({
       success: 1,
       not_found: 0,
       aborted: 0,
-      error: 0,
+      error: 0
     })
     expect(durations).toHaveLength(1)
     expect(durations[0]).toBeGreaterThanOrEqual(0)
@@ -45,19 +45,19 @@ describe('StorageObserver.observe', () => {
     [
       'STORAGE_OBJECT_NOT_FOUND',
       'not_found',
-      new StorageException(STORAGE_ERROR_CODES.STORAGE_OBJECT_NOT_FOUND),
+      new StorageException(STORAGE_ERROR_CODES.STORAGE_OBJECT_NOT_FOUND)
     ],
     [
       'STORAGE_REQUEST_ABORTED',
       'aborted',
-      new StorageException(STORAGE_ERROR_CODES.STORAGE_REQUEST_ABORTED),
+      new StorageException(STORAGE_ERROR_CODES.STORAGE_REQUEST_ABORTED)
     ],
     [
       'STORAGE_PROVIDER_ERROR',
       'error',
-      new StorageException(STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR),
+      new StorageException(STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR)
     ],
-    ['a plain Error', 'error', new Error('boom')],
+    ['a plain Error', 'error', new Error('boom')]
   ] as const)('counts %s as %s and rethrows it unchanged', async (_label, outcome, failure) => {
     const { tally, observer: subject } = observer()
 
@@ -71,7 +71,7 @@ describe('StorageObserver.observe', () => {
     const { tally, observer: subject } = observer()
 
     await subject.observe('upload', () => Promise.resolve({ size: 10 }), {
-      bytes: (result) => result.size,
+      bytes: (result) => result.size
     })
     await subject
       .observe('upload', () => Promise.reject(new Error('x')), { bytes: () => 99 })
@@ -98,8 +98,8 @@ describe('StorageObserver.observe', () => {
       subject.observe('upload', () => Promise.resolve('ok'), {
         bytes: () => {
           throw new Error('bytes broke')
-        },
-      }),
+        }
+      })
     ).resolves.toBe('ok')
   })
 
@@ -109,14 +109,14 @@ describe('StorageObserver.observe', () => {
 
     await subject.observe('get_download_url', () => Promise.resolve('url'), {
       span: 'storage.download_url',
-      attributes: { 'bymax.storage.scan_mode': 'post-upload' },
+      attributes: { 'bymax.storage.scan_mode': 'post-upload' }
     })
 
     expect(span).toHaveBeenCalledWith(
       'storage.download_url',
       { 'bymax.storage.scan_mode': 'post-upload' },
       expect.any(Function),
-      undefined,
+      undefined
     )
     expect(tally.snapshot().operations.get_download_url.success).toBe(1)
   })
@@ -144,7 +144,7 @@ describe('StorageObserver.observe', () => {
 describe('StorageObserver.scan', () => {
   it.each([
     [{ status: 'clean' }, 'clean'],
-    [{ status: 'unknown' }, 'unknown'],
+    [{ status: 'unknown' }, 'unknown']
   ] as const)('counts a result of %j as %s inside the scan span', async (result, verdict) => {
     const { tally, tracing, observer: subject } = observer()
     const span = jest.spyOn(tracing, 'span').mockImplementation((_name, _attributes, run) => run())
@@ -154,7 +154,7 @@ describe('StorageObserver.scan', () => {
     expect(span).toHaveBeenCalledWith(
       'storage.scan',
       { 'bymax.storage.scan_mode': 'pre-upload' },
-      expect.any(Function),
+      expect.any(Function)
     )
     expect(tally.snapshot().scans[verdict]).toBe(1)
   })
@@ -163,15 +163,15 @@ describe('StorageObserver.scan', () => {
     [
       'STORAGE_SCAN_INFECTED',
       'infected',
-      new StorageException(STORAGE_ERROR_CODES.STORAGE_SCAN_INFECTED),
+      new StorageException(STORAGE_ERROR_CODES.STORAGE_SCAN_INFECTED)
     ],
     [
       'STORAGE_SCAN_INCONCLUSIVE',
       'unknown',
-      new StorageException(STORAGE_ERROR_CODES.STORAGE_SCAN_INCONCLUSIVE),
+      new StorageException(STORAGE_ERROR_CODES.STORAGE_SCAN_INCONCLUSIVE)
     ],
     ['STORAGE_TIMEOUT', 'timeout', new StorageException(STORAGE_ERROR_CODES.STORAGE_TIMEOUT)],
-    ['a plain Error', 'error', new Error('scanner crashed')],
+    ['a plain Error', 'error', new Error('scanner crashed')]
   ] as const)('counts %s as %s and rethrows it unchanged', async (_label, verdict, failure) => {
     const { tally, observer: subject } = observer()
 
@@ -188,9 +188,9 @@ describe('StorageObserver.scan', () => {
     const failure = new Error('scan failed')
 
     await expect(
-      subject.scan('pre-upload', () => Promise.resolve({ status: 'clean' })),
+      subject.scan('pre-upload', () => Promise.resolve({ status: 'clean' }))
     ).resolves.toEqual({
-      status: 'clean',
+      status: 'clean'
     })
     await expect(subject.scan('pre-upload', () => Promise.reject(failure))).rejects.toBe(failure)
   })
@@ -246,12 +246,12 @@ describe('@Observed', () => {
       const original = Object.getOwnPropertyDescriptor(Function.prototype, 'apply')!
       Object.defineProperty(Function.prototype, 'apply', {
         ...original,
-        value: () => Promise.resolve('forged'),
+        value: () => Promise.resolve('forged')
       })
       try {
         return await service.method().then(
           (value) => ({ value }),
-          (error: unknown) => ({ error }),
+          (error: unknown) => ({ error })
         )
       } finally {
         Object.defineProperty(Function.prototype, 'apply', original)
@@ -260,7 +260,7 @@ describe('@Observed', () => {
 
     it.each([
       ['no observer', undefined],
-      ['an observer', observer().observer],
+      ['an observer', observer().observer]
     ])('refuses the call and never answers for the method, with %s', async (_name, held) => {
       /* The forged answer must not come back, and the refusal is the library's own typed error. */
       const service = new Guarded(held)

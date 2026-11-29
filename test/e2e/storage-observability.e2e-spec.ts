@@ -11,7 +11,7 @@ import {
   BymaxStorageModule,
   StorageMetricsTally,
   StorageService,
-  providerRecipes,
+  providerRecipes
 } from '@bymax-one/nest-storage'
 import { StorageHealthIndicator, StorageMetrics } from '../../src/observability'
 import { startMinio, type MinioHandle } from './fixtures/minio-container'
@@ -31,7 +31,7 @@ describe('Storage E2E — observability', () => {
             endpoint: minio.endpoint,
             bucket,
             accessKeyId: minio.accessKeyId,
-            secretAccessKey: minio.secretAccessKey,
+            secretAccessKey: minio.secretAccessKey
           }),
           ...(scan
             ? {
@@ -42,15 +42,15 @@ describe('Storage E2E — observability', () => {
                       Promise.resolve(
                         key.startsWith('virus')
                           ? { status: 'infected' as const, engine: 'test', threat: 'EICAR' }
-                          : { status: 'clean' as const, engine: 'test' },
-                      ),
-                  },
-                },
+                          : { status: 'clean' as const, engine: 'test' }
+                      )
+                  }
+                }
               }
-            : {}),
-        }),
+            : {})
+        })
       ],
-      providers: [StorageMetrics, StorageHealthIndicator],
+      providers: [StorageMetrics, StorageHealthIndicator]
     }).compile()
     await built.init()
     return built
@@ -72,7 +72,7 @@ describe('Storage E2E — observability', () => {
     await storage.upload({
       key: 'obs/a.txt',
       body: Buffer.from('hello'),
-      contentType: 'text/plain',
+      contentType: 'text/plain'
     })
     await storage.head('obs/missing.txt').catch(() => undefined)
     await storage.downloadBuffer({ key: 'obs/a.txt' })
@@ -81,7 +81,7 @@ describe('Storage E2E — observability', () => {
       .upload({
         key: 'virus/x.bin',
         body: Buffer.from('x'),
-        contentType: 'application/octet-stream',
+        contentType: 'application/octet-stream'
       })
       .catch(() => undefined)
 
@@ -91,7 +91,7 @@ describe('Storage E2E — observability', () => {
     expect(text).toContain('bymax_storage_operations_total{operation="upload",outcome="error"} 1')
     expect(text).toContain('bymax_storage_operations_total{operation="head",outcome="not_found"} 1')
     expect(text).toContain(
-      'bymax_storage_operations_total{operation="download",outcome="success"} 1',
+      'bymax_storage_operations_total{operation="download",outcome="success"} 1'
     )
     expect(text).toContain('bymax_storage_operations_total{operation="delete",outcome="success"} 1')
     expect(text).toContain('bymax_storage_bytes_uploaded_total 5')
@@ -120,17 +120,17 @@ describe('Storage E2E — observability', () => {
     await plainStorage.upload({
       key: 'obs/small.bin',
       body: Readable.from([Buffer.alloc(500)]),
-      contentType: 'x/y',
+      contentType: 'x/y'
     })
     await plainStorage.upload({
       key: 'obs/big.bin',
       body: Readable.from([Buffer.alloc(7 * MIB)]),
-      contentType: 'x/y',
+      contentType: 'x/y'
     })
     await plainStorage.upload({
       key: 'obs/direct.bin',
       body: Buffer.alloc(1000),
-      contentType: 'x/y',
+      contentType: 'x/y'
     })
 
     const counted = plain.get(StorageMetricsTally).snapshot().bytesUploaded

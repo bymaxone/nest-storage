@@ -33,8 +33,11 @@ describe('assertIntegerInput', () => {
       })
 
       expect(error.code).toBe('STORAGE_VALIDATION_FAILED')
-      expect(error.details).toEqual({ field: 'size', reason: 'size must be an integer of at least 0' })
-    },
+      expect(error.details).toEqual({
+        field: 'size',
+        reason: 'size must be an integer of at least 0'
+      })
+    }
   )
 
   it('refuses a value below a minimum of 1 and names that minimum', () => {
@@ -42,6 +45,9 @@ describe('assertIntegerInput', () => {
       assertIntegerInput(0, 'maxKeys', 1)
     })
 
-    expect(error.details).toEqual({ field: 'maxKeys', reason: 'maxKeys must be an integer of at least 1' })
+    expect(error.details).toEqual({
+      field: 'maxKeys',
+      reason: 'maxKeys must be an integer of at least 1'
+    })
   })
 })

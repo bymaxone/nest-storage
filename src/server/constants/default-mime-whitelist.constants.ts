@@ -7,5 +7,5 @@
 export {
   DEFAULT_IMAGE_MIME_WHITELIST,
   DEFAULT_VIDEO_MIME_WHITELIST,
-  DEFAULT_DOC_MIME_WHITELIST,
+  DEFAULT_DOC_MIME_WHITELIST
 } from '../../shared/constants/mime-types.constants'

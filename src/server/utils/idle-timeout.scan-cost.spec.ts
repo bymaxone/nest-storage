@@ -17,7 +17,7 @@ jest.mock('./prototype-guard', () => {
     assertCleanRoot: (): void => {
       scans()
       actual.assertCleanRoot()
-    },
+    }
   }
 })
 
@@ -27,7 +27,7 @@ function chunked(count: number): Readable {
   return Readable.from(
     (function* () {
       for (let i = 0; i < count; i++) yield chunk
-    })(),
+    })()
   )
 }
 
@@ -74,10 +74,10 @@ describe('the root scans of the idle guard', () => {
           return Promise.resolve(
             steps <= 2
               ? { done: false, value: Buffer.alloc(8, steps) }
-              : { done: true, value: undefined },
+              : { done: true, value: undefined }
           )
-        },
-      }),
+        }
+      })
     } as unknown as NodeJS.ReadableStream
     let outcome: { bytes: number; failure: unknown }
     try {

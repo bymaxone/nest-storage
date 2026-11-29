@@ -25,7 +25,7 @@ interface HeadBucketFailure {
  */
 export function mapBucketCheckError(
   err: unknown,
-  context: Record<string, unknown>,
+  context: Record<string, unknown>
 ): StorageException {
   const failure = (err ?? {}) as HeadBucketFailure
   const status = failure.$metadata?.httpStatusCode
@@ -33,27 +33,27 @@ export function mapBucketCheckError(
     ...context,
     httpStatus: status,
     awsCode: failure.name,
-    reason: providerFailureReason(err),
+    reason: providerFailureReason(err)
   }
   if (status === 301 || failure.name === 'PermanentRedirect') {
     return new StorageException(
       STORAGE_ERROR_CODES.STORAGE_BUCKET_REGION_MISMATCH,
       undefined,
-      details,
+      details
     )
   }
   if (status === 403) {
     return new StorageException(
       STORAGE_ERROR_CODES.STORAGE_BUCKET_ACCESS_DENIED,
       undefined,
-      details,
+      details
     )
   }
   if (status === 404) {
     return new StorageException(
       STORAGE_ERROR_CODES.STORAGE_BUCKET_NOT_FOUND,
       HttpStatus.NOT_FOUND,
-      details,
+      details
     )
   }
   return mapAwsError(err, context)

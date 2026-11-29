@@ -133,7 +133,9 @@ export interface BymaxStorageModuleOptions {
  * standard NestJS async dynamic-module options shape.
  */
 export interface BymaxStorageModuleAsyncOptions extends Pick<ModuleMetadata, 'imports'> {
-  useFactory?: (...args: unknown[]) => BymaxStorageModuleOptions | Promise<BymaxStorageModuleOptions>
+  useFactory?: (
+    ...args: unknown[]
+  ) => BymaxStorageModuleOptions | Promise<BymaxStorageModuleOptions>
   inject?: readonly (string | symbol | Type<unknown>)[]
   useExisting?: Type<BymaxStorageModuleOptionsFactory>
   useClass?: Type<BymaxStorageModuleOptionsFactory>

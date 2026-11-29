@@ -29,12 +29,12 @@ describe('Storage E2E — declared size of a stream', () => {
             endpoint: minio.endpoint,
             bucket: minio.bucket,
             accessKeyId: minio.accessKeyId,
-            secretAccessKey: minio.secretAccessKey,
+            secretAccessKey: minio.secretAccessKey
           }),
           requestTimeoutMs: 60_000,
-          maxAttempts: 1,
-        }),
-      ],
+          maxAttempts: 1
+        })
+      ]
     }).compile()
     await moduleRef.init()
     storage = moduleRef.get(StorageService)
@@ -46,7 +46,11 @@ describe('Storage E2E — declared size of a stream', () => {
   })
 
   /** Runs the upload and returns what it rejected with and how long it took. */
-  async function refusal(key: string, body: Readable, size: number): Promise<{ error: unknown; ms: number }> {
+  async function refusal(
+    key: string,
+    body: Readable,
+    size: number
+  ): Promise<{ error: unknown; ms: number }> {
     const started = Date.now()
     const error: unknown = await storage
       .upload({ key, body, contentType: 'application/octet-stream', size })
@@ -58,7 +62,7 @@ describe('Storage E2E — declared size of a stream', () => {
     const { error, ms } = await refusal(
       'longer.bin',
       Readable.from([Buffer.alloc(3000, 1), Buffer.alloc(2000, 1)]),
-      500,
+      500
     )
 
     expect(error).toMatchObject({ code: 'STORAGE_SIZE_EXCEEDED', status: 413 })
@@ -80,12 +84,12 @@ describe('Storage E2E — declared size of a stream', () => {
     const { error, ms } = await refusal(
       'shorter-multipart.bin',
       Readable.from([Buffer.alloc(6 * mib, 3)]),
-      12 * mib,
+      12 * mib
     )
 
     expect(error).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED', status: 400 })
     expect((error as HttpException).getResponse()).toMatchObject({
-      error: { details: { abort: 'completed' } },
+      error: { details: { abort: 'completed' } }
     })
     expect(ms).toBeLessThan(REFUSAL_BOUND_MS)
     await expect(storage.exists('shorter-multipart.bin')).resolves.toBe(false)
@@ -96,7 +100,7 @@ describe('Storage E2E — declared size of a stream', () => {
       key: 'exact.bin',
       body: Readable.from([Buffer.alloc(300, 7), Buffer.alloc(200, 8)]),
       contentType: 'application/octet-stream',
-      size: 500,
+      size: 500
     })
 
     const { buffer } = await storage.downloadBuffer({ key: 'exact.bin' })

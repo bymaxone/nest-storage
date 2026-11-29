@@ -19,7 +19,7 @@ interface AwsLikeError {
 const UNSUPPORTED_NAMES = new Set<string | undefined>([
   'NotImplemented',
   'XNotImplemented',
-  'MethodNotAllowed',
+  'MethodNotAllowed'
 ])
 
 /** Error names that mean the provider refused the configuration it was sent. */
@@ -27,7 +27,7 @@ const REJECTED_NAMES = new Set<string | undefined>([
   'MalformedXML',
   'InvalidArgument',
   'InvalidRequest',
-  'BadRequest',
+  'BadRequest'
 ])
 
 const UNSUPPORTED_STATUSES = new Set([405, 501])
@@ -56,7 +56,7 @@ export function isNoLifecycleConfiguration(err: unknown): boolean {
  */
 export function mapLifecycleError(
   err: unknown,
-  context: Record<string, unknown>,
+  context: Record<string, unknown>
 ): StorageException {
   const mapped = mapAwsError(err, context)
   const e = (err ?? {}) as AwsLikeError
@@ -68,15 +68,11 @@ export function mapLifecycleError(
     return new StorageException(
       STORAGE_ERROR_CODES.STORAGE_LIFECYCLE_UNSUPPORTED,
       undefined,
-      details,
+      details
     )
   }
   if (REJECTED_NAMES.has(name)) {
-    return new StorageException(
-      STORAGE_ERROR_CODES.STORAGE_LIFECYCLE_REJECTED,
-      undefined,
-      details,
-    )
+    return new StorageException(STORAGE_ERROR_CODES.STORAGE_LIFECYCLE_REJECTED, undefined, details)
   }
   return mapped
 }

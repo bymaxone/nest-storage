@@ -48,7 +48,7 @@ describe('the body of a failed call', () => {
   let nextAnswer: { status: number; code: string; message: string } = {
     status: 500,
     code: '',
-    message: '',
+    message: ''
   }
 
   beforeAll(async () => {
@@ -59,7 +59,7 @@ describe('the body of a failed call', () => {
         res.setHeader('content-type', 'application/xml')
         res.setHeader('x-amz-request-id', 'REQ-123')
         res.end(
-          `<?xml version="1.0" encoding="UTF-8"?><Error><Code>${nextAnswer.code}</Code><Message>${nextAnswer.message}</Message></Error>`,
+          `<?xml version="1.0" encoding="UTF-8"?><Error><Code>${nextAnswer.code}</Code><Message>${nextAnswer.message}</Message></Error>`
         )
       })
     })
@@ -76,7 +76,7 @@ describe('the body of a failed call', () => {
     await new Promise<void>((resolve) =>
       probe.close(() => {
         resolve()
-      }),
+      })
     )
   })
 
@@ -88,9 +88,9 @@ describe('the body of a failed call', () => {
           new Promise<void>((resolve) =>
             server.close(() => {
               resolve()
-            }),
-          ),
-      ),
+            })
+          )
+      )
     )
   })
 
@@ -120,8 +120,8 @@ describe('the body of a failed call', () => {
   function outsideErr(): string {
     return JSON.stringify(
       entries().map((entry) =>
-        Object.fromEntries(Object.entries(entry).filter(([k]) => k !== 'err')),
-      ),
+        Object.fromEntries(Object.entries(entry).filter(([k]) => k !== 'err'))
+      )
     )
   }
 
@@ -137,9 +137,9 @@ describe('the body of a failed call', () => {
           requestChecksumCalculation: 'WHEN_REQUIRED',
           responseChecksumValidation: 'WHEN_REQUIRED',
           maxAttempts: 1,
-          requestTimeoutMs: 300,
-        }),
-      ],
+          requestTimeoutMs: 300
+        })
+      ]
     }).compile()
     await moduleRef.init()
     const error: unknown = await moduleRef
@@ -181,7 +181,7 @@ describe('the body of a failed call', () => {
     expect(detailsOf(error)).toMatchObject({
       reason: 'provider-error',
       awsCode: 'SlowDown',
-      httpStatus: 500,
+      httpStatus: 500
     })
     expect(clientText(error)).not.toContain('bucket-internal-7')
     expect(clientText(error)).not.toContain('reduce')
@@ -196,7 +196,7 @@ describe('the body of a failed call', () => {
     expect(detailsOf(error)).toMatchObject({
       reason: 'rejected',
       awsCode: 'AccessDenied',
-      httpStatus: 403,
+      httpStatus: 403
     })
     expect(clientText(error)).not.toContain('arn:aws')
     expect(clientText(error)).not.toContain('internal-svc')
@@ -230,7 +230,7 @@ describe('the body of a failed call', () => {
     nextAnswer = {
       status: 403,
       code: 'AccessDenied',
-      message: 'Denied for X-Amz-Signature=abc123def&other AWSAccessKeyId=AKIASECRET99',
+      message: 'Denied for X-Amz-Signature=abc123def&other AWSAccessKeyId=AKIASECRET99'
     }
     const error = await failureOf(answeringPort)
     const [entry] = entries()
@@ -242,13 +242,13 @@ describe('the body of a failed call', () => {
       event: 'STORAGE_PROVIDER_CALL_FAILED',
       awsCode: 'AccessDenied',
       httpStatus: 403,
-      requestId: 'REQ-123',
+      requestId: 'REQ-123'
     })
     expect((entry?.err as Error & { awsCode?: string }).awsCode).toBe('AccessDenied')
     expect((entry?.err as Error).message).toContain('X-Amz-Signature=[redacted]')
     expect(whole).not.toMatch(/abc123def|AKIASECRET99/)
     expect(whole).not.toMatch(
-      /\$response|\$metadata|x-amz-request-id|content-type|application\/xml|headers/i,
+      /\$response|\$metadata|x-amz-request-id|content-type|application\/xml|headers/i
     )
     expect(whole).not.toMatch(/'k'|bucket/i)
   })

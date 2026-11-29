@@ -29,7 +29,7 @@ function ignore(): void {
  */
 export function releaseAnswer<T>(
   work: PromiseLike<T> | undefined,
-  streamOf: (answer: T) => unknown,
+  streamOf: (answer: T) => unknown
 ): void {
   // A client that threw before answering left nothing to wait for.
   if (work === undefined) {
@@ -41,7 +41,7 @@ export function releaseAnswer<T>(
     (answer) => {
       absorb(() => release(streamOf(answer)))
     },
-    ignore,
+    ignore
   )
 }
 

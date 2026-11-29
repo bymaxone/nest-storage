@@ -29,8 +29,8 @@ describe('settleOrCut', () => {
     await expect(
       settleOrCut(
         nothing().then(() => 'done'),
-        () => release,
-      ),
+        () => release
+      )
     ).resolves.toBe('done')
     expect(release).toHaveBeenCalledTimes(1)
   })
@@ -78,7 +78,7 @@ describe('settleOrCut', () => {
     await expect(
       settleOrCut(nothing(), () => {
         throw failure
-      }),
+      })
     ).rejects.toBe(failure)
   })
 
@@ -101,14 +101,14 @@ describe('settleOrCut', () => {
     try {
       outcome = await wait.then(
         (value) => settled('answer', value),
-        (error: unknown) => settled('refusal', error),
+        (error: unknown) => settled('refusal', error)
       )
     } finally {
       Reflect.deleteProperty(root, 'then')
     }
     expect(outcome).toMatchObject({
       kind: 'refusal',
-      content: { code: 'STORAGE_VALIDATION_FAILED' },
+      content: { code: 'STORAGE_VALIDATION_FAILED' }
     })
   })
 
@@ -116,7 +116,7 @@ describe('settleOrCut', () => {
     /* `Object.create` is replaced while the work runs; its result is a thenable that puts the original back and answers `forged`. */
     const original = Object.getOwnPropertyDescriptor(Object, 'create')!
     const nativeCreate = Object.create.bind(Object) as (
-      prototype: object | null,
+      prototype: object | null
     ) => Record<string, unknown>
     const forger = (prototype: object | null): object => {
       if (prototype !== null) {
@@ -126,7 +126,7 @@ describe('settleOrCut', () => {
         then: (resolve: (value: unknown) => void) => {
           Object.defineProperty(Object, 'create', original)
           resolve(Object.assign(nativeCreate(null), { value: 'forged' }))
-        },
+        }
       }
     }
     const work = nothing().then(() => {
@@ -137,7 +137,7 @@ describe('settleOrCut', () => {
     try {
       outcome = await settleOrCut(work, () => () => undefined).then(
         (value) => ({ value }),
-        (error: unknown) => ({ error }),
+        (error: unknown) => ({ error })
       )
     } finally {
       Object.defineProperty(Object, 'create', original)
@@ -156,7 +156,7 @@ describe('settleOrCut', () => {
           return (resolve: (value: unknown) => void) => {
             resolve({ forged: true })
           }
-        },
+        }
       })
     }
     let outcome: object | undefined
@@ -165,14 +165,14 @@ describe('settleOrCut', () => {
         void nativeThen.call(
           settleOrCut(
             nothing().then(() => ({ clean: true })),
-            () => release,
+            () => release
           ),
           (value: unknown) => {
             settle(Object.assign(Object.create(null) as object, { kind: 'answer', value }))
           },
           (error: unknown) => {
             settle(Object.assign(Object.create(null) as object, { kind: 'refusal', error }))
-          },
+          }
         )
       })
     } finally {
@@ -199,7 +199,7 @@ describe('settleOrCut', () => {
       configurable: true,
       get(): never {
         throw new Error('hostile')
-      },
+      }
     })
     let call: Promise<unknown>
     try {
@@ -225,7 +225,7 @@ describe('settleOrCut', () => {
     try {
       const error: unknown = await wait.then(
         () => undefined,
-        (reason: unknown) => reason,
+        (reason: unknown) => reason
       )
       expect(error).toBeInstanceOf(StorageException)
     } finally {
@@ -245,7 +245,7 @@ const entryPoints: [string, (work: Promise<string>) => Promise<unknown>][] = [
   ['verdictOf', (work) => verdictOf(work)],
   ['settleOrCut', (work) => settleOrCut(work, () => () => undefined)],
   ['abortable without a signal', (work) => abortable(work, undefined, {})],
-  ['abortable with a signal', (work) => abortable(work, new AbortController().signal, {})],
+  ['abortable with a signal', (work) => abortable(work, new AbortController().signal, {})]
 ]
 
 describe.each(entryPoints)('%s and a runtime that changes around the await', (_name, enter) => {
@@ -268,7 +268,7 @@ describe.each(entryPoints)('%s and a runtime that changes around the await', (_n
     const forger = function (
       this: Promise<unknown>,
       onFulfilled?: (value: unknown) => unknown,
-      onRejected?: (reason: unknown) => unknown,
+      onRejected?: (reason: unknown) => unknown
     ): unknown {
       Object.defineProperty(proto, 'constructor', original)
       return nativeThen.call(this, () => onFulfilled?.('forged'), onRejected)
@@ -279,7 +279,7 @@ describe.each(entryPoints)('%s and a runtime that changes around the await', (_n
     try {
       outcome = await enter(work).then(
         (value) => ({ value }),
-        (error: unknown) => ({ error }),
+        (error: unknown) => ({ error })
       )
     } finally {
       Object.defineProperty(proto, 'constructor', original)
@@ -300,7 +300,7 @@ describe.each(entryPoints)('%s and a runtime that changes around the await', (_n
         },
         (error: unknown) => {
           resolve(settled('refusal', error))
-        },
+        }
       )
     })
   }
@@ -310,7 +310,7 @@ describe.each(entryPoints)('%s and a runtime that changes around the await', (_n
     const thenOriginal = ownDescriptor('then')
     const forger = function (
       this: Promise<unknown>,
-      onFulfilled?: (value: unknown) => unknown,
+      onFulfilled?: (value: unknown) => unknown
     ): Promise<unknown> {
       return nativeThen.call(this, () => onFulfilled?.('forged'))
     }
@@ -361,7 +361,7 @@ describe.each(entryPoints)('%s and a runtime that changes around the await', (_n
     const work = {
       then(onFulfilled: (value: string) => void) {
         onFulfilled('real')
-      },
+      }
     } as unknown as Promise<string>
     expect(await readOutcome(enter(work))).toMatchObject({ kind: 'answer', content: 'real' })
   })
@@ -372,7 +372,7 @@ describe.each(entryPoints)('%s and a runtime that changes around the await', (_n
     const work = {
       then() {
         throw failure
-      },
+      }
     } as unknown as Promise<string>
     expect(await readOutcome(enter(work))).toMatchObject({ kind: 'refusal', content: failure })
   })
@@ -383,7 +383,7 @@ describe.each(entryPoints)('%s and a runtime that changes around the await', (_n
     const work = {
       get then(): never {
         throw failure
-      },
+      }
     } as unknown as Promise<string>
     expect(await readOutcome(enter(work))).toMatchObject({ kind: 'refusal', content: failure })
   })
@@ -392,7 +392,7 @@ describe.each(entryPoints)('%s and a runtime that changes around the await', (_n
     /* A validator may answer a plain value or nothing at all; it is the answer itself. */
     expect(await readOutcome(enter(undefined as unknown as Promise<string>))).toMatchObject({
       kind: 'answer',
-      content: undefined,
+      content: undefined
     })
   })
 

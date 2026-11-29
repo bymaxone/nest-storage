@@ -25,7 +25,7 @@ const STANDARD_NAMES = [
   'toString',
   'valueOf',
   '__proto__',
-  'toLocaleString',
+  'toLocaleString'
 ]
 /** The Buffer functions the library calls live. */
 const BUFFER_CALLS = ['from', 'alloc', 'concat', 'byteLength', 'isBuffer']
@@ -46,7 +46,7 @@ const REFLECT_CALLS = [
   'ownKeys',
   'preventExtensions',
   'set',
-  'setPrototypeOf',
+  'setPrototypeOf'
 ]
 const FIELDS = ['value', 'get', 'set', 'writable', 'enumerable', 'configurable']
 /** Global bindings compared by the value they resolve to. */
@@ -72,7 +72,7 @@ const GLOBALS = [
   'ArrayBuffer',
   'Buffer',
   'process',
-  'URL',
+  'URL'
 ]
 
 /** Every built-in below is read from the realm once, here, and bound; a later replacement is not seen. */
@@ -92,13 +92,13 @@ const isProxy: (target: unknown) => boolean = types.isProxy.bind(types)
 const bufferPrototypes: readonly object[] = [
   Buffer.prototype as object,
   Uint8Array.prototype,
-  getPrototype(Uint8Array.prototype),
+  getPrototype(Uint8Array.prototype)
 ]
 const same = Object.is.bind(Object) as (left: unknown, right: unknown) => boolean
 const defineOwn = Object.defineProperty.bind(Object) as (
   target: object,
   key: PropertyKey,
-  descriptor: PropertyDescriptor,
+  descriptor: PropertyDescriptor
 ) => unknown
 const create = Object.create.bind(Object) as (prototype: null) => Record<string, unknown>
 const symbolFor = reflectGet(Symbol, 'for') as (key: string) => symbol
@@ -134,7 +134,7 @@ function checkedPromise(prototype: object): PromiseConstructor {
 const intrinsicPromisePrototype = getPrototype(
   (async (): Promise<void> => {
     // Nothing to await: only the promise this function returns is read.
-  })(),
+  })()
 )
 /** The `Promise` constructor of the engine, as {@link intrinsicPromisePrototype} names it. */
 export const INTRINSIC_PROMISE = checkedPromise(intrinsicPromisePrototype)
@@ -142,7 +142,7 @@ export const INTRINSIC_PROMISE = checkedPromise(intrinsicPromisePrototype)
 const intrinsicThen = reflectGet(intrinsicPromisePrototype, 'then') as (
   this: Promise<unknown>,
   onFulfilled: () => void,
-  onRejected: () => void,
+  onRejected: () => void
 ) => unknown
 function ignore(): void {
   // A settlement nobody reads: the promise is only being marked as handled.
@@ -303,7 +303,7 @@ export function rejectedWith<T>(reason: unknown): Promise<T> {
 export function follow<T>(
   work: T | PromiseLike<T>,
   onValue: (value: T) => void,
-  onError: (reason: unknown) => void,
+  onError: (reason: unknown) => void
 ): void {
   if (apply(weakHas as () => unknown, speciesBroken, [work])) {
     onError(refusal(0, 1))
@@ -440,7 +440,7 @@ function baselineTargets(): object[] {
     // Stryker disable next-line StringLiteral: any string yields the same iterator prototype (equivalent).
     getPrototype(''[Symbol.iterator]()),
     getPrototype(new Map()[Symbol.iterator]()),
-    getPrototype(new Set()[Symbol.iterator]()),
+    getPrototype(new Set()[Symbol.iterator]())
   ]
   return list
 }

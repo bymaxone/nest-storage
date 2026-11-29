@@ -33,7 +33,7 @@ describe('closeMultipartUpload', () => {
     const send = jest.fn().mockRejectedValue({ name: 'NoSuchUpload' })
 
     expect(await closeMultipartUpload(clientThatAnswers(send), 'b', 'k', 'u1')).toEqual({
-      abort: 'completed',
+      abort: 'completed'
     })
   })
 
@@ -54,7 +54,7 @@ describe('closeMultipartUpload', () => {
     const send = jest.fn().mockRejectedValue(new Error('provider down'))
 
     expect(await closeMultipartUpload(clientThatAnswers(send), 'b', 'k', 'u1')).toEqual({
-      abort: 'failed',
+      abort: 'failed'
     })
   })
 
@@ -68,7 +68,7 @@ describe('closeMultipartUpload', () => {
 
       expect(outcome).toEqual({ abort: 'failed' })
       expect(onFailure).toHaveBeenCalledWith(value)
-    },
+    }
   )
 
   it('does not call onFailure for an upload the provider no longer knows', async () => {
@@ -79,7 +79,7 @@ describe('closeMultipartUpload', () => {
       'b',
       'k',
       'u1',
-      onFailure,
+      onFailure
     )
 
     expect(onFailure).not.toHaveBeenCalled()
@@ -94,7 +94,7 @@ describe('closeMultipartUpload', () => {
       'b',
       'k',
       Promise.resolve('u1'),
-      onFailure,
+      onFailure
     )
     await new Promise<void>((resolve) => setImmediate(resolve))
 
@@ -117,7 +117,7 @@ describe('closeMultipartUpload', () => {
     closeWhenCreated(clientThatAnswers(send), 'b', 'k', created, onFailure)
     Object.defineProperty(Object.prototype, 'plantedBeforeTheIdAnswers', {
       value: 1,
-      configurable: true,
+      configurable: true
     })
     try {
       release('u1')
@@ -148,7 +148,7 @@ describe('closeMultipartUpload', () => {
       'b',
       'k',
       Promise.resolve('u1'),
-      onFailure,
+      onFailure
     )
     await new Promise<void>((resolve) => setImmediate(resolve))
     await new Promise<void>((resolve) => setImmediate(resolve))
@@ -163,21 +163,21 @@ describe('abortFailureLogger', () => {
     debug: jest.fn<unknown, [unknown]>(),
     log: jest.fn<unknown, [unknown]>(),
     warn: jest.fn<unknown, [unknown]>(),
-    error: jest.fn<unknown, [unknown]>(),
+    error: jest.fn<unknown, [unknown]>()
   })
 
   it('warns with the event, library text and what the abort threw under err, and no key', () => {
     const logger = sink()
 
     abortFailureLogger(logger)(
-      Object.assign(new Error('SENTINEL-PROVIDER-TEXT'), { name: 'ServiceUnavailable' }),
+      Object.assign(new Error('SENTINEL-PROVIDER-TEXT'), { name: 'ServiceUnavailable' })
     )
 
     expect(logger.warn).toHaveBeenCalledTimes(1)
     const entry = logger.warn.mock.calls[0]?.[0] as Record<string, unknown> & { err: Error }
     expect(entry).toMatchObject({
       event: 'STORAGE_MULTIPART_ABORT_FAILED',
-      message: 'Multipart abort failed, the upload stays open on the provider',
+      message: 'Multipart abort failed, the upload stays open on the provider'
     })
     expect(entry.err.message).toBe('SENTINEL-PROVIDER-TEXT')
     expect(entry.err.name).toBe('ServiceUnavailable')

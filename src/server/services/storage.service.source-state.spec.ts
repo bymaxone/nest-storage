@@ -48,7 +48,7 @@ const failsMidRead = (fail: (stream: Readable) => void) => (): Promise<Readable>
       reads += 1
       if (reads === 1) stream.push('abc')
       else if (reads === 2) setImmediate(fail, stream)
-    },
+    }
   })
   stream.on('error', () => undefined)
   return Promise.resolve(stream)
@@ -63,7 +63,7 @@ const STATES = {
       const stream = ended()
       await tick()
       return stream
-    },
+    }
   },
   paused: {
     head: 'ab',
@@ -71,7 +71,7 @@ const STATES = {
       const stream = ended()
       stream.pause()
       return Promise.resolve(stream)
-    },
+    }
   },
   drained: {
     head: '',
@@ -81,7 +81,7 @@ const STATES = {
       await once(stream, 'end')
       await tick()
       return stream
-    },
+    }
   },
   'drained and left open': {
     head: '',
@@ -92,7 +92,7 @@ const STATES = {
       stream.resume()
       await once(stream, 'end')
       return stream
-    },
+    }
   },
   'destroyed in the same tick': {
     head: '',
@@ -100,7 +100,7 @@ const STATES = {
       const stream = written()
       stream.destroy()
       return Promise.resolve(stream)
-    },
+    }
   },
   'destroyed earlier': {
     head: '',
@@ -109,7 +109,7 @@ const STATES = {
       stream.destroy()
       await tick()
       return stream
-    },
+    }
   },
   'ended and destroyed unread': {
     head: '',
@@ -118,7 +118,7 @@ const STATES = {
       stream.destroy()
       await tick()
       return stream
-    },
+    }
   },
   'errored in the same tick': { head: '', make: () => Promise.resolve(failed()) },
   'errored earlier': {
@@ -127,7 +127,7 @@ const STATES = {
       const stream = failed()
       await tick()
       return stream
-    },
+    }
   },
   'emptied and ended earlier': {
     head: '',
@@ -137,7 +137,7 @@ const STATES = {
       stream.resume()
       await once(stream, 'end')
       return stream
-    },
+    }
   },
   'errored earlier and left open': {
     head: '',
@@ -146,19 +146,19 @@ const STATES = {
         autoDestroy: false,
         read: () => {
           throw new Error('boom')
-        },
+        }
       })
       stream.on('error', () => undefined)
       stream.read()
       await tick()
       return stream
-    },
+    }
   },
   'emitting an error mid-read': {
     head: 'ab',
-    make: failsMidRead((stream) => stream.emit('error', new Error('boom'))),
+    make: failsMidRead((stream) => stream.emit('error', new Error('boom')))
   },
-  'recording an error mid-read': { head: 'ab', make: failsMidRead((stream) => stream.push(123)) },
+  'recording an error mid-read': { head: 'ab', make: failsMidRead((stream) => stream.push(123)) }
 } satisfies Record<string, { head: string; make: () => Promise<Readable> }>
 
 type StateName = keyof typeof STATES
@@ -170,7 +170,7 @@ async function drainedWithCleanupPending(): Promise<{ source: Readable; fail: ()
     read: () => undefined,
     destroy: (_error, done) => {
       finish = done
-    },
+    }
   })
   source.push('abc')
   source.push(null)
@@ -181,7 +181,7 @@ async function drainedWithCleanupPending(): Promise<{ source: Readable; fail: ()
     source,
     fail: () => {
       finish(new Error('cleanup failed'))
-    },
+    }
   }
 }
 
@@ -192,7 +192,7 @@ const SHAPES = {
   'a declared size': { size: 3, maxSizeBytes: undefined, scanned: 100 },
   'a maximum only': { size: undefined, maxSizeBytes: 100, scanned: 100 },
   'no bound': { size: undefined, maxSizeBytes: undefined, scanned: undefined },
-  'a multipart size': { size: 12 * MIB, maxSizeBytes: undefined, scanned: 20 * MIB },
+  'a multipart size': { size: 12 * MIB, maxSizeBytes: undefined, scanned: 20 * MIB }
 }
 
 /** Whether a validator calls `readBytes`, and whether the stream is buffered for a pre-upload scan. */
@@ -200,14 +200,14 @@ const PATHS = {
   'the send alone': { reads: false, scan: false },
   'a reading validator': { reads: true, scan: false },
   'a pre-upload scan': { reads: false, scan: true },
-  'a reading validator and a scan': { reads: true, scan: true },
+  'a reading validator and a scan': { reads: true, scan: true }
 }
 
 const SCANNING: Pick<BymaxStorageModuleOptions, 'scanner'> = {
   scanner: {
     mode: 'pre-upload',
-    impl: { scan: () => Promise.resolve({ status: 'clean', engine: 'none' }) },
-  },
+    impl: { scan: () => Promise.resolve({ status: 'clean', engine: 'none' }) }
+  }
 }
 
 const refused = 'STORAGE_VALIDATION_FAILED'
@@ -232,15 +232,15 @@ const OUTCOMES: Record<StateName, [string, string, string, string]> = {
   'emptied and ended earlier': failure,
   'errored earlier and left open': failure,
   'emitting an error mid-read': failure,
-  'recording an error mid-read': failure,
+  'recording an error mid-read': failure
 }
 
 const rows = Object.entries(PATHS).flatMap(([path, through]) =>
   Object.entries(SHAPES).flatMap(([shape, limits], column) =>
     (Object.keys(STATES) as StateName[])
       .filter(() => !through.scan || limits.scanned !== undefined)
-      .map((state) => [path, state, shape, through, limits, OUTCOMES[state][column]] as const),
-  ),
+      .map((state) => [path, state, shape, through, limits, OUTCOMES[state][column]] as const)
+  )
 )
 
 const code = (error: unknown): string =>
@@ -284,7 +284,7 @@ describe('an upload of a stream in each state it can be in', () => {
   async function storageWith(
     validator: IUploadValidator,
     maxSizeBytes: number | undefined,
-    scan = false,
+    scan = false
   ): Promise<StorageService> {
     moduleRef = await Test.createTestingModule({
       imports: [
@@ -300,10 +300,10 @@ describe('an upload of a stream in each state it can be in', () => {
           ...(scan ? SCANNING : {}),
           validation: {
             customValidators: [validator],
-            ...(maxSizeBytes === undefined ? {} : { maxSizeBytes }),
-          },
-        }),
-      ],
+            ...(maxSizeBytes === undefined ? {} : { maxSizeBytes })
+          }
+        })
+      ]
     }).compile()
     await moduleRef.init()
     return moduleRef.get(StorageService)
@@ -325,23 +325,23 @@ describe('an upload of a stream in each state it can be in', () => {
               heads.push(String(await readBytes?.(2)), String(await readBytes?.(2)))
             }
             return { ok: true }
-          },
+          }
         },
         through.scan ? limits.scanned : limits.maxSizeBytes,
-        through.scan,
+        through.scan
       )
       const settled = await storage
         .upload({
           key: 'k',
           body: await STATES[state].make(),
           contentType: 'text/plain',
-          ...(limits.size === undefined ? {} : { size: limits.size }),
+          ...(limits.size === undefined ? {} : { size: limits.size })
         })
         .then(() => `stored ${stored.join(',')}`, code)
 
       expect(settled).toBe(outcome)
       expect(heads).toEqual(through.reads ? [STATES[state].head, STATES[state].head] : [])
-    },
+    }
   )
 
   /**
@@ -350,8 +350,8 @@ describe('an upload of a stream in each state it can be in', () => {
    */
   it.each(
     Object.entries(PATHS).flatMap(([path, through]) =>
-      [true, false].map((autoDestroy) => [path, autoDestroy, through] as const),
-    ),
+      [true, false].map((autoDestroy) => [path, autoDestroy, through] as const)
+    )
   )(
     'settles through %s on an error nothing was reading for (autoDestroy %s)',
     async (_path, autoDestroy, through) => {
@@ -366,19 +366,19 @@ describe('an upload of a stream in each state it can be in', () => {
             await tick()
             if (through.reads) seen.push(String(await readBytes?.(2)))
             return { ok: true }
-          },
+          }
         },
         100,
-        through.scan,
+        through.scan
       )
 
       await expect(
-        storage.upload({ key: 'k', body: source, contentType: 'text/plain' }).then(String, code),
+        storage.upload({ key: 'k', body: source, contentType: 'text/plain' }).then(String, code)
       ).resolves.toBe(aborted)
       expect(source.destroyed).toBe(true)
       expect(stored).toEqual([])
       expect(seen).toEqual(through.reads ? [''] : [])
-    },
+    }
   )
 
   /**
@@ -390,11 +390,11 @@ describe('an upload of a stream in each state it can be in', () => {
       Object.entries({
         'an unread Readable.from([])': () => Readable.from([]),
         'an unread ended PassThrough': () => new PassThrough().end(),
-        'an empty Buffer': () => Buffer.alloc(0),
+        'an empty Buffer': () => Buffer.alloc(0)
       }).flatMap(([source, make]) =>
-        [0, undefined].map((size) => [path, source, size, through, make] as const),
-      ),
-    ),
+        [0, undefined].map((size) => [path, source, size, through, make] as const)
+      )
+    )
   )('stores 0 bytes through %s from %s (declared %s)', async (_p, _s, size, through, make) => {
     const storage = await storageWith(
       {
@@ -402,17 +402,17 @@ describe('an upload of a stream in each state it can be in', () => {
         validate: async ({ readBytes }) => {
           if (through.reads) await readBytes?.(2)
           return { ok: true }
-        },
+        }
       },
       100,
-      through.scan,
+      through.scan
     )
 
     await storage.upload({
       key: 'k',
       body: make(),
       contentType: 'text/plain',
-      ...(size === undefined ? {} : { size }),
+      ...(size === undefined ? {} : { size })
     })
 
     expect(stored).toEqual([0])
@@ -426,12 +426,12 @@ describe('an upload of a stream in each state it can be in', () => {
     Object.entries({
       'a reset connection': () => Object.assign(new Error('aborted'), { code: 'ECONNRESET' }),
       'a timeout': () => new DOMException('timed out', 'TimeoutError'),
-      'an error named NotFound': () => Object.assign(new Error('gone'), { name: 'NotFound' }),
+      'an error named NotFound': () => Object.assign(new Error('gone'), { name: 'NotFound' })
     }).flatMap(([name, make]) =>
       [3, undefined].flatMap((size) =>
-        [false, true].map((early) => [name, size, early, make] as const),
-      ),
-    ),
+        [false, true].map((early) => [name, size, early, make] as const)
+      )
+    )
   )(
     'answers %s alike with and without a scan (declared %s, early %s)',
     async (_n, size, early, make) => {
@@ -443,25 +443,25 @@ describe('an upload of a stream in each state it can be in', () => {
             if (reads > 1) return
             body.push('ab')
             if (!early) setImmediate(() => body.destroy(make()))
-          },
+          }
         })
         body.on('error', () => undefined)
         if (early) body.destroy(make())
         const storage = await storageWith(
           { name: 'none', validate: () => Promise.resolve({ ok: true }) },
           100,
-          scan,
+          scan
         )
         const answered = await storage
           .upload({
             key: 'k',
             body,
             contentType: 'text/plain',
-            ...(size === undefined ? {} : { size }),
+            ...(size === undefined ? {} : { size })
           })
           .then(String, (error: unknown) => ({
             status: (error as StorageException).getStatus(),
-            response: (error as StorageException).getResponse(),
+            response: (error as StorageException).getResponse()
           }))
         await moduleRef?.close()
         return answered
@@ -473,7 +473,7 @@ describe('an upload of a stream in each state it can be in', () => {
 
       expect(unscanned).toMatchObject({ response: { error: { details: { key: 'k' } } } })
       expect(scanned).toEqual(unscanned)
-    },
+    }
   )
 
   /**
@@ -485,9 +485,9 @@ describe('an upload of a stream in each state it can be in', () => {
       [3, 12 * MIB, undefined].flatMap((size) =>
         (
           ['before the call', 'in a validator', 'mid-read', 'after the request is out'] as const
-        ).map((when) => [path, size, when, through] as const),
-      ),
-    ),
+        ).map((when) => [path, size, when, through] as const)
+      )
+    )
   )(
     'settles a source destroyed with no error (%s, declared %s, %s)',
     async (_p, size, when, through) => {
@@ -499,7 +499,7 @@ describe('an upload of a stream in each state it can be in', () => {
           body.push('ab')
           if (when === 'mid-read') setImmediate(() => body.destroy())
           if (when === 'after the request is out') setTimeout(() => body.destroy(), 100)
-        },
+        }
       })
       if (when === 'before the call') body.destroy()
       const storage = await storageWith(
@@ -510,10 +510,10 @@ describe('an upload of a stream in each state it can be in', () => {
             if (when === 'in a validator') body.destroy()
             await tick()
             return { ok: true }
-          },
+          }
         },
         20 * MIB,
-        through.scan,
+        through.scan
       )
 
       await expect(
@@ -522,12 +522,12 @@ describe('an upload of a stream in each state it can be in', () => {
             key: 'k',
             body,
             contentType: 'text/plain',
-            ...(size === undefined ? {} : { size }),
+            ...(size === undefined ? {} : { size })
           })
-          .then(String, code),
+          .then(String, code)
       ).resolves.toBe(size === 3 ? provider : aborted)
       expect(stored).toEqual([])
-    },
+    }
   )
 
   /**
@@ -538,9 +538,9 @@ describe('an upload of a stream in each state it can be in', () => {
   it.each(
     Object.entries(PATHS).flatMap(([path, through]) =>
       (['ends', 'ends and closes', 'closes early'] as const).map(
-        (then) => [path, then, through] as const,
-      ),
-    ),
+        (then) => [path, then, through] as const
+      )
+    )
   )('settles an old-style source, through %s (one that %s)', async (_path, then, through) => {
     let started = false
     const body: Stream = Object.assign(new Stream(), {
@@ -554,7 +554,7 @@ describe('an upload of a stream in each state it can be in', () => {
           if (then !== 'closes early') body.emit('end')
           if (then !== 'ends') body.emit('close')
         }, 20)
-      },
+      }
     })
     const storage = await storageWith(
       {
@@ -564,10 +564,10 @@ describe('an upload of a stream in each state it can be in', () => {
           if (through.reads) await readBytes?.(then === 'closes early' ? 1 : 3)
           await new Promise((resolve) => setTimeout(resolve, 60))
           return { ok: true }
-        },
+        }
       },
       100,
-      through.scan,
+      through.scan
     )
 
     const answered = await storage
@@ -587,7 +587,7 @@ describe('an upload of a stream in each state it can be in', () => {
   it.each(
     Object.entries(PATHS)
       .filter(([, through]) => through.reads || !through.scan)
-      .flatMap(([path, through]) => [3, undefined].map((size) => [path, size, through] as const)),
+      .flatMap(([path, through]) => [3, undefined].map((size) => [path, size, through] as const))
   )(
     'reads on past a hand-emitted close, through %s (declared %s)',
     async (_path, size, through) => {
@@ -601,7 +601,7 @@ describe('an upload of a stream in each state it can be in', () => {
             if (!thenDestroyed) body.push(null)
             body.emit('close')
             if (thenDestroyed) setImmediate(() => body.destroy())
-          },
+          }
         })
         const storage = await storageWith(
           {
@@ -609,10 +609,10 @@ describe('an upload of a stream in each state it can be in', () => {
             validate: async ({ readBytes }) => {
               if (through.reads) await readBytes?.(2)
               return { ok: true }
-            },
+            }
           },
           100,
-          through.scan,
+          through.scan
         )
 
         const answered = await storage
@@ -620,7 +620,7 @@ describe('an upload of a stream in each state it can be in', () => {
             key: 'k',
             body,
             contentType: 'text/plain',
-            ...(size === undefined ? {} : { size }),
+            ...(size === undefined ? {} : { size })
           })
           .then(() => 'stored', code)
 
@@ -629,7 +629,7 @@ describe('an upload of a stream in each state it can be in', () => {
         expect(stored).toEqual([3])
         await moduleRef?.close()
       }
-    },
+    }
   )
 
   /**
@@ -639,9 +639,9 @@ describe('an upload of a stream in each state it can be in', () => {
   it.each(
     [false, true].flatMap((scan) =>
       [6, 200].flatMap((length) =>
-        (['ends', 'fails', 'is destroyed'] as const).map((then) => [scan, length, then] as const),
-      ),
-    ),
+        (['ends', 'fails', 'is destroyed'] as const).map((then) => [scan, length, then] as const)
+      )
+    )
   )(
     'refuses a source over its declared size (scan %s, %s bytes, then %s)',
     async (scan, length, then) => {
@@ -653,20 +653,20 @@ describe('an upload of a stream in each state it can be in', () => {
           body.push('a'.repeat(length))
           if (then === 'ends') body.push(null)
           else setImmediate(() => body.destroy(then === 'fails' ? new Error('boom') : undefined))
-        },
+        }
       })
       body.on('error', () => undefined)
       const storage = await storageWith(
         { name: 'none', validate: () => Promise.resolve({ ok: true }) },
         100,
-        scan,
+        scan
       )
 
       await expect(
-        storage.upload({ key: 'k', body, contentType: 'text/plain', size: 3 }).then(String, code),
+        storage.upload({ key: 'k', body, contentType: 'text/plain', size: 3 }).then(String, code)
       ).resolves.toBe('STORAGE_SIZE_EXCEEDED')
       expect(stored).toEqual([])
-    },
+    }
   )
 
   /** A validator that rejects leaves the replacement with no reader, whose error must not go unheard. */
@@ -679,17 +679,17 @@ describe('an upload of a stream in each state it can be in', () => {
           validate: async ({ readBytes }) => {
             await readBytes?.(2)
             return { ok: false, reason: 'not wanted' }
-          },
+          }
         },
-        undefined,
+        undefined
       )
 
       await expect(
-        storage.upload({ key: 'k', body: await STATES[state].make(), contentType: 'text/plain' }),
+        storage.upload({ key: 'k', body: await STATES[state].make(), contentType: 'text/plain' })
       ).rejects.toMatchObject({ response: { error: { code: refused } } })
       await tick()
       expect(stored).toEqual([])
-    },
+    }
   )
 })
 
@@ -737,14 +737,14 @@ describe('peekFirstBytes on a spent source', () => {
       read: () => undefined,
       destroy: (_error, done) => {
         setImmediate(done, new Error('late'))
-      },
+      }
     })
     source.destroy()
 
     const { head, replacementBody } = await peekFirstBytes(source, 2)
     await expect(readStream(replacementBody as Readable)).rejects.toMatchObject({
       code: 'ERR_STREAM_PREMATURE_CLOSE',
-      message: 'Premature close',
+      message: 'Premature close'
     })
     await tick()
     await tick()

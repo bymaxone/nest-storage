@@ -11,7 +11,7 @@ import {
   STORAGE_OUTCOMES,
   type ScanVerdict,
   type StorageOperation,
-  type StorageOutcome,
+  type StorageOutcome
 } from './storage-operations'
 
 /** A zeroed count for each member of a closed set. */
@@ -31,7 +31,7 @@ export type DurationListener = (operation: StorageOperation, seconds: number) =>
 @Injectable()
 export class StorageMetricsTally {
   readonly #operations = Object.fromEntries(
-    STORAGE_OPERATIONS.map((operation) => [operation, zeroed(STORAGE_OUTCOMES)]),
+    STORAGE_OPERATIONS.map((operation) => [operation, zeroed(STORAGE_OUTCOMES)])
   ) as Record<StorageOperation, Record<StorageOutcome, number>>
   readonly #scans = zeroed(SCAN_VERDICTS)
   readonly #listeners: DurationListener[] = []
@@ -73,10 +73,10 @@ export class StorageMetricsTally {
   } {
     return {
       operations: Object.fromEntries(
-        STORAGE_OPERATIONS.map((operation) => [operation, { ...this.#operations[operation] }]),
+        STORAGE_OPERATIONS.map((operation) => [operation, { ...this.#operations[operation] }])
       ) as Record<StorageOperation, Record<StorageOutcome, number>>,
       bytesUploaded: this.#bytesUploaded,
-      scans: { ...this.#scans },
+      scans: { ...this.#scans }
     }
   }
 }

@@ -44,28 +44,28 @@ export function isNoSuchBucket(err: unknown): boolean {
  */
 function mapAnsweredStatus(
   e: AwsLikeError,
-  details: Record<string, unknown>,
+  details: Record<string, unknown>
 ): StorageException | undefined {
   const status = e.$metadata?.httpStatusCode
   if (e.name === 'NotFound' || status === 404) {
     return new StorageException(
       STORAGE_ERROR_CODES.STORAGE_OBJECT_NOT_FOUND,
       HttpStatus.NOT_FOUND,
-      details,
+      details
     )
   }
   if (status === 304) {
     return new StorageException(
       STORAGE_ERROR_CODES.STORAGE_NOT_MODIFIED,
       HttpStatus.NOT_MODIFIED,
-      details,
+      details
     )
   }
   if (status === 412) {
     return new StorageException(
       STORAGE_ERROR_CODES.STORAGE_PRECONDITION_FAILED,
       HttpStatus.PRECONDITION_FAILED,
-      details,
+      details
     )
   }
   return undefined
@@ -101,14 +101,14 @@ export function mapAwsError(err: unknown, context?: Record<string, unknown>): St
     httpStatus,
     requestId,
     // A fixed word, never what the driver or the provider wrote.
-    reason: providerFailureReason(err),
+    reason: providerFailureReason(err)
   }
 
   if (isNoSuchBucket(err)) {
     return new StorageException(
       STORAGE_ERROR_CODES.STORAGE_BUCKET_NOT_FOUND,
       HttpStatus.NOT_FOUND,
-      details,
+      details
     )
   }
   const answered = mapAnsweredStatus(e, details)
@@ -121,6 +121,6 @@ export function mapAwsError(err: unknown, context?: Record<string, unknown>): St
   return new StorageException(
     STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR,
     providerFailureStatus(err),
-    details,
+    details
   )
 }

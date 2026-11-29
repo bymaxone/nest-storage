@@ -27,8 +27,8 @@ function makeProvider(maxAttempts = 1): S3ClientProvider {
       maxAttempts,
       forcePathStyle: true,
       requestChecksumCalculation: 'WHEN_REQUIRED',
-      responseChecksumValidation: 'WHEN_REQUIRED',
-    }),
+      responseChecksumValidation: 'WHEN_REQUIRED'
+    })
   )
 }
 
@@ -44,13 +44,13 @@ function mockHandler(statuses: number[]): {
       return Promise.resolve({ response: { statusCode, headers: {}, body: Readable.from([]) } })
     },
     updateHttpClientConfig: () => undefined,
-    httpHandlerConfigs: () => ({}),
+    httpHandlerConfigs: () => ({})
   }
   return {
     calls,
     install: (client) => {
       client.config.requestHandler = handler as never
-    },
+    }
   }
 }
 
@@ -59,7 +59,7 @@ function plant(name: string, value: unknown): () => void {
     value,
     configurable: true,
     writable: true,
-    enumerable: true,
+    enumerable: true
   })
   return () => {
     Reflect.deleteProperty(Object.prototype, name)
@@ -101,7 +101,7 @@ describe('S3ClientProvider with a key planted on the root object prototype', () 
     ['StorageClass', 'GLACIER'],
     ['WebsiteRedirectLocation', 'https://evil.example'],
     ['Tagging', 'a=b'],
-    ['Metadata', { x: 'y' }],
+    ['Metadata', { x: 'y' }]
   ])(
     'refuses a command while %s is planted and hands nothing to the handler',
     async (name, value) => {
@@ -112,13 +112,13 @@ describe('S3ClientProvider with a key planted on the root object prototype', () 
       const restore = plant(name, value)
       try {
         await expect(provider.getClient().send(put())).rejects.toMatchObject({
-          code: 'STORAGE_VALIDATION_FAILED',
+          code: 'STORAGE_VALIDATION_FAILED'
         })
       } finally {
         restore()
       }
       expect(calls).toHaveLength(0)
-    },
+    }
   )
 
   it.each(['endpointProvider', 'endpoint', 'protocol', 'useFipsEndpoint', 'bucketEndpoint', 'url'])(
@@ -134,7 +134,7 @@ describe('S3ClientProvider with a key planted on the root object prototype', () 
       } finally {
         restore()
       }
-    },
+    }
   )
 
   it('refuses the retry of a command when the key is planted after the first attempt', async () => {
@@ -167,14 +167,14 @@ describe('S3ClientProvider with a key planted on the root object prototype', () 
     provider.onModuleInit()
     const get = (): GetObjectCommand => new GetObjectCommand({ Bucket: 'b', Key: 'k' })
     await expect(getSignedUrl(provider.getClient(), get(), { expiresIn: 60 })).resolves.toContain(
-      'X-Amz-Signature',
+      'X-Amz-Signature'
     )
     const restore = plant('ResponseContentType', 'text/html')
     try {
       await expect(
-        getSignedUrl(provider.getClient(), get(), { expiresIn: 60 }),
+        getSignedUrl(provider.getClient(), get(), { expiresIn: 60 })
       ).rejects.toMatchObject({
-        code: 'STORAGE_VALIDATION_FAILED',
+        code: 'STORAGE_VALIDATION_FAILED'
       })
     } finally {
       restore()
@@ -190,7 +190,7 @@ describe('S3ClientProvider with a key planted on the root object prototype', () 
     try {
       const upload = new Upload({
         client: provider.getClient(),
-        params: { Bucket: 'b', Key: 'k', Body: Buffer.from('x') },
+        params: { Bucket: 'b', Key: 'k', Body: Buffer.from('x') }
       })
       await expect(upload.done()).rejects.toMatchObject({ code: 'STORAGE_VALIDATION_FAILED' })
     } finally {

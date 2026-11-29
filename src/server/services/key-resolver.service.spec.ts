@@ -13,7 +13,7 @@ function makeService(keyPrefix = ''): KeyResolverService {
     region: 'us-east-1',
     bucket: 'b',
     credentials: { accessKeyId: 'k', secretAccessKey: 's' },
-    keyPrefix,
+    keyPrefix
   })
   return new KeyResolverService(options)
 }
@@ -73,7 +73,7 @@ describe('KeyResolverService', () => {
         const key = makeService(prefix).normalize('a.txt')
         expect(key).toBe('a.txt')
         expect(key.startsWith('/')).toBe(false)
-      },
+      }
     )
 
     it.each([['../etc/passwd'], ['a/../b'], ['../..'], ['./..'], ['a/b/../../c']])(
@@ -81,9 +81,9 @@ describe('KeyResolverService', () => {
       (input) => {
         // `..`-segment guard — carries the exact traversal reason in details.
         expect(reasonOf(() => makeService().normalize(input))).toBe(
-          'Key must not contain ".." path segments',
+          'Key must not contain ".." path segments'
         )
-      },
+      }
     )
 
     it('should reject an empty key with its reason', () => {
@@ -93,7 +93,9 @@ describe('KeyResolverService', () => {
 
     it('should reject a key containing a null byte with its reason', () => {
       // Null-byte guard — exact reason string.
-      expect(reasonOf(() => makeService().normalize('a\0b'))).toBe('Key must not contain null bytes')
+      expect(reasonOf(() => makeService().normalize('a\0b'))).toBe(
+        'Key must not contain null bytes'
+      )
     })
 
     it('should reject a leading slash with its reason', () => {

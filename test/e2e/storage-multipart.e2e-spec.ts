@@ -25,10 +25,10 @@ describe('Storage E2E — multipart', () => {
             endpoint: minio.endpoint,
             bucket: minio.bucket,
             accessKeyId: minio.accessKeyId,
-            secretAccessKey: minio.secretAccessKey,
-          }),
-        ),
-      ],
+            secretAccessKey: minio.secretAccessKey
+          })
+        )
+      ]
     }).compile()
     await moduleRef.init()
     storage = moduleRef.get(StorageService)
@@ -47,7 +47,7 @@ describe('Storage E2E — multipart', () => {
       key: 'e2e/multipart-6mb.bin',
       body,
       contentType: 'application/octet-stream',
-      size,
+      size
     })
     expect(result.multipart).toBe(true)
     const head = await storage.head('e2e/multipart-6mb.bin')
@@ -60,7 +60,7 @@ describe('Storage E2E — multipart', () => {
     const result = await storage.upload({
       key: 'e2e/stream.bin',
       body: Readable.from(chunks),
-      contentType: 'application/octet-stream',
+      contentType: 'application/octet-stream'
     })
     expect(result.multipart).toBe(true)
   }, 30_000)
@@ -74,7 +74,7 @@ describe('Storage E2E — multipart', () => {
       body: Buffer.alloc(size, 'c'),
       contentType: 'application/octet-stream',
       size,
-      onProgress: (event) => events.push({ loaded: event.loaded }),
+      onProgress: (event) => events.push({ loaded: event.loaded })
     })
     expect(events.length).toBeGreaterThan(0)
     expect(events[events.length - 1]?.loaded).toBe(size)

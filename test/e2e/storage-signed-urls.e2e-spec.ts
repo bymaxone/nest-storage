@@ -5,7 +5,12 @@
  * @layer test/e2e
  */
 import { Test, type TestingModule } from '@nestjs/testing'
-import { BymaxStorageModule, SignedUrlService, StorageService, providerRecipes } from '@bymax-one/nest-storage'
+import {
+  BymaxStorageModule,
+  SignedUrlService,
+  StorageService,
+  providerRecipes
+} from '@bymax-one/nest-storage'
 import { startMinio, type MinioHandle } from './fixtures/minio-container'
 
 describe('Storage E2E — signed URLs', () => {
@@ -23,10 +28,10 @@ describe('Storage E2E — signed URLs', () => {
             endpoint: minio.endpoint,
             bucket: minio.bucket,
             accessKeyId: minio.accessKeyId,
-            secretAccessKey: minio.secretAccessKey,
-          }),
-        ),
-      ],
+            secretAccessKey: minio.secretAccessKey
+          })
+        )
+      ]
     }).compile()
     await moduleRef.init()
     storage = moduleRef.get(StorageService)
@@ -40,7 +45,11 @@ describe('Storage E2E — signed URLs', () => {
 
   it('issues a GET signed URL that fetches the object body', async () => {
     // A presigned GET returns the stored bytes over real HTTP.
-    await storage.upload({ key: 'e2e/signed-get.txt', body: Buffer.from('hello'), contentType: 'text/plain' })
+    await storage.upload({
+      key: 'e2e/signed-get.txt',
+      body: Buffer.from('hello'),
+      contentType: 'text/plain'
+    })
     const { url } = await signedUrls.getDownloadUrl({ key: 'e2e/signed-get.txt', ttlSeconds: 60 })
     const response = await fetch(url)
     expect(response.status).toBe(200)
@@ -52,9 +61,13 @@ describe('Storage E2E — signed URLs', () => {
     const { url, requiredHeaders } = await signedUrls.getUploadUrl({
       key: 'e2e/signed-put.txt',
       contentType: 'text/plain',
-      ttlSeconds: 60,
+      ttlSeconds: 60
     })
-    const response = await fetch(url, { method: 'PUT', headers: requiredHeaders, body: 'signed-put-body' })
+    const response = await fetch(url, {
+      method: 'PUT',
+      headers: requiredHeaders,
+      body: 'signed-put-body'
+    })
     expect(response.status).toBe(200)
     const { buffer } = await storage.downloadBuffer({ key: 'e2e/signed-put.txt' })
     expect(buffer.toString('utf-8')).toBe('signed-put-body')
@@ -75,11 +88,11 @@ describe('Storage E2E — signed URLs', () => {
                 endpoint: minio.endpoint,
                 bucket: minio.bucket,
                 accessKeyId: minio.accessKeyId,
-                secretAccessKey: minio.secretAccessKey,
+                secretAccessKey: minio.secretAccessKey
               }),
-              requestChecksumCalculation: mode,
-            }),
-          ],
+              requestChecksumCalculation: mode
+            })
+          ]
         }).compile()
         await bound.init()
         boundSigned = bound.get(SignedUrlService)
@@ -98,7 +111,7 @@ describe('Storage E2E — signed URLs', () => {
         const { url } = await boundSigned.getUploadUrl({
           key: `e2e/bound-${mode}-signed.png`,
           contentType: 'image/png',
-          ttlSeconds: 60,
+          ttlSeconds: 60
         })
         expect(signedHeaders(url)).toEqual(expect.arrayContaining(['content-type', 'host']))
       })
@@ -108,25 +121,35 @@ describe('Storage E2E — signed URLs', () => {
         const { url, requiredHeaders } = await boundSigned.getUploadUrl({
           key,
           contentType: 'image/png',
-          ttlSeconds: 60,
+          ttlSeconds: 60
         })
-        const response = await fetch(url, { method: 'PUT', headers: requiredHeaders, body: 'png-bytes' })
+        const response = await fetch(url, {
+          method: 'PUT',
+          headers: requiredHeaders,
+          body: 'png-bytes'
+        })
         expect(response.status).toBe(200)
         expect((await boundStorage.head(key)).contentType).toBe('image/png')
       })
 
       it('refuses an upload sent with another type, and stores nothing', async () => {
         const key = `e2e/bound-${mode}-other.png`
-        const { url } = await boundSigned.getUploadUrl({ key, contentType: 'image/png', ttlSeconds: 60 })
+        const { url } = await boundSigned.getUploadUrl({
+          key,
+          contentType: 'image/png',
+          ttlSeconds: 60
+        })
         const response = await fetch(url, {
           method: 'PUT',
           headers: { 'Content-Type': 'text/html' },
-          body: '<script>1</script>',
+          body: '<script>1</script>'
         })
         expect(response.status).toBe(403)
-        await expect(boundStorage.head(key)).rejects.toMatchObject({ code: 'STORAGE_OBJECT_NOT_FOUND' })
+        await expect(boundStorage.head(key)).rejects.toMatchObject({
+          code: 'STORAGE_OBJECT_NOT_FOUND'
+        })
       })
-    },
+    }
   )
 
   it('rejects a PUT whose signature has been tampered with', async () => {
@@ -134,7 +157,7 @@ describe('Storage E2E — signed URLs', () => {
     const { url, requiredHeaders } = await signedUrls.getUploadUrl({
       key: 'e2e/signed-put-tampered.txt',
       contentType: 'text/plain',
-      ttlSeconds: 60,
+      ttlSeconds: 60
     })
     const tampered = url.replace(/X-Amz-Signature=[0-9a-f]+/, `X-Amz-Signature=${'0'.repeat(64)}`)
     const response = await fetch(tampered, { method: 'PUT', headers: requiredHeaders, body: 'x' })
@@ -151,19 +174,26 @@ describe('Storage E2E — signed URLs', () => {
             endpoint: minio.endpoint,
             bucket: minio.bucket,
             accessKeyId: minio.accessKeyId,
-            secretAccessKey: minio.secretAccessKey,
+            secretAccessKey: minio.secretAccessKey
           }),
-          signedUrls: { maxTtlSeconds: 2_592_000 },
-        }),
-      ],
+          signedUrls: { maxTtlSeconds: 2_592_000 }
+        })
+      ]
     }).compile()
     await longLived.init()
     try {
       const longStorage = longLived.get(StorageService)
       const longSigned = longLived.get(SignedUrlService)
-      await longStorage.upload({ key: 'e2e/long-ttl.txt', body: Buffer.from('long'), contentType: 'text/plain' })
+      await longStorage.upload({
+        key: 'e2e/long-ttl.txt',
+        body: Buffer.from('long'),
+        contentType: 'text/plain'
+      })
 
-      const { url } = await longSigned.getDownloadUrl({ key: 'e2e/long-ttl.txt', ttlSeconds: 1_000_000 })
+      const { url } = await longSigned.getDownloadUrl({
+        key: 'e2e/long-ttl.txt',
+        ttlSeconds: 1_000_000
+      })
 
       expect(new URL(url).searchParams.get('X-Amz-Expires')).toBe('604800')
       const response = await fetch(url)
@@ -179,13 +209,19 @@ describe('Storage E2E — signed URLs', () => {
     // signed with the URL. The suite proves that header contract. It does not assert a public
     // grant: MinIO does not implement object ACLs, so the stored ACL is owner-only whatever is sent.
     const upload = (key: string, extra: Record<string, unknown> = {}) =>
-      signedUrls.getUploadUrl({ key, contentType: 'text/plain', ttlSeconds: 60, publicRead: true, ...extra })
+      signedUrls.getUploadUrl({
+        key,
+        contentType: 'text/plain',
+        ttlSeconds: 60,
+        publicRead: true,
+        ...extra
+      })
 
     it('lists x-amz-acl among the signed headers and not in the query', async () => {
       const { url } = await upload('e2e/acl-signed-headers.txt')
       const params = new URL(url).searchParams
       expect((params.get('X-Amz-SignedHeaders') ?? '').split(';')).toEqual(
-        expect.arrayContaining(['content-type', 'host', 'x-amz-acl']),
+        expect.arrayContaining(['content-type', 'host', 'x-amz-acl'])
       )
       expect(params.has('x-amz-acl')).toBe(false)
     })
@@ -194,7 +230,11 @@ describe('Storage E2E — signed URLs', () => {
       const key = 'e2e/acl-exact.txt'
       const { url, requiredHeaders } = await upload(key)
       expect(Object.keys(requiredHeaders).sort()).toEqual(['Content-Type', 'x-amz-acl'])
-      const response = await fetch(url, { method: 'PUT', headers: requiredHeaders, body: 'acl-exact' })
+      const response = await fetch(url, {
+        method: 'PUT',
+        headers: requiredHeaders,
+        body: 'acl-exact'
+      })
       expect(response.status).toBe(200)
       expect((await storage.head(key)).contentType).toBe('text/plain')
     })
@@ -202,7 +242,11 @@ describe('Storage E2E — signed URLs', () => {
     it('stores an upload with metadata sent with exactly the headers it asked for', async () => {
       const key = 'e2e/acl-metadata.txt'
       const { url, requiredHeaders } = await upload(key, { metadata: { color: 'red' } })
-      const response = await fetch(url, { method: 'PUT', headers: requiredHeaders, body: 'acl-metadata' })
+      const response = await fetch(url, {
+        method: 'PUT',
+        headers: requiredHeaders,
+        body: 'acl-metadata'
+      })
       expect(response.status).toBe(200)
       expect((await storage.head(key)).metadata).toEqual({ color: 'red' })
     })
@@ -210,7 +254,11 @@ describe('Storage E2E — signed URLs', () => {
     it('refuses an upload that leaves the x-amz-acl header out, and stores nothing', async () => {
       const key = 'e2e/acl-omitted.txt'
       const { url } = await upload(key)
-      const response = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: 'x' })
+      const response = await fetch(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'text/plain' },
+        body: 'x'
+      })
       expect(response.status).toBeGreaterThanOrEqual(400)
       await expect(storage.head(key)).rejects.toMatchObject({ code: 'STORAGE_OBJECT_NOT_FOUND' })
     })
@@ -221,7 +269,7 @@ describe('Storage E2E — signed URLs', () => {
       const response = await fetch(url, {
         method: 'PUT',
         headers: { 'Content-Type': 'text/plain', 'x-amz-acl': 'private' },
-        body: 'x',
+        body: 'x'
       })
       expect(response.status).toBeGreaterThanOrEqual(400)
       await expect(storage.head(key)).rejects.toMatchObject({ code: 'STORAGE_OBJECT_NOT_FOUND' })
@@ -231,7 +279,9 @@ describe('Storage E2E — signed URLs', () => {
       const key = 'e2e/no-acl.txt'
       const { url, requiredHeaders } = await upload(key, { publicRead: false })
       expect(requiredHeaders).toEqual({ 'Content-Type': 'text/plain' })
-      expect((new URL(url).searchParams.get('X-Amz-SignedHeaders') ?? '').split(';')).not.toContain('x-amz-acl')
+      expect((new URL(url).searchParams.get('X-Amz-SignedHeaders') ?? '').split(';')).not.toContain(
+        'x-amz-acl'
+      )
       const response = await fetch(url, { method: 'PUT', headers: requiredHeaders, body: 'no-acl' })
       expect(response.status).toBe(200)
     })

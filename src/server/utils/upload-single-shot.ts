@@ -17,7 +17,7 @@ import {
   buildUploadResult,
   emitProgress,
   normalizeSingleShotBody,
-  putObjectHeaders,
+  putObjectHeaders
 } from './upload-support'
 import { verdictOf } from './settle-or-cut'
 
@@ -43,7 +43,7 @@ export async function uploadSingleShot(
   options: UploadOptions,
   finalKey: string,
   bucket: string,
-  caller: Record<string, unknown>,
+  caller: Record<string, unknown>
 ): Promise<UploadResult> {
   // Read once, before the send: the object is stored when `send` resolves, and a getter that throws on a
   // later read must not turn a stored object into a reported failure.
@@ -53,11 +53,11 @@ export async function uploadSingleShot(
   const input: PutObjectCommandInput = {
     ...putObjectHeaders(options, context.options, finalKey, bucket),
     Body: watch.body,
-    ContentLength: total,
+    ContentLength: total
   }
   try {
     const response = await verdictOf(
-      context.s3Provider.getClient().send(new PutObjectCommand(input), sendOptions(watch.signal)),
+      context.s3Provider.getClient().send(new PutObjectCommand(input), sendOptions(watch.signal))
     )
     if (onProgress) {
       emitProgress(onProgress, total, total)
@@ -69,7 +69,7 @@ export async function uploadSingleShot(
       versionId: response.VersionId,
       size: total,
       contentType,
-      multipart: false,
+      multipart: false
     })
   } catch (err) {
     const context = { ...caller, op: 'upload-single' }

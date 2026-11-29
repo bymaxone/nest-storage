@@ -11,12 +11,15 @@ import { BymaxStorageModule } from './bymax-storage.module'
 import {
   BYMAX_STORAGE_FILE_SCANNER,
   BYMAX_STORAGE_OPTIONS,
-  BYMAX_STORAGE_UPLOAD_VALIDATORS,
+  BYMAX_STORAGE_UPLOAD_VALIDATORS
 } from './bymax-storage.constants'
 import { StorageService } from './services/storage.service'
 import { StorageException } from './errors/storage-exception'
 import type { ResolvedBymaxStorageOptions } from './config/resolved-options'
-import type { BymaxStorageModuleOptions, BymaxStorageModuleOptionsFactory } from './interfaces/storage-module-options.interface'
+import type {
+  BymaxStorageModuleOptions,
+  BymaxStorageModuleOptionsFactory
+} from './interfaces/storage-module-options.interface'
 import type { IFileScanner } from './interfaces/file-scanner.interface'
 import type { IUploadValidator } from './interfaces/upload-validator.interface'
 
@@ -24,7 +27,7 @@ const base: BymaxStorageModuleOptions = {
   endpoint: 'http://localhost',
   region: 'us-east-1',
   bucket: 'b',
-  credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+  credentials: { accessKeyId: 'k', secretAccessKey: 's' }
 }
 
 /** Minimal ConfigService stand-in feeding the async factory. */
@@ -51,7 +54,9 @@ describe('BymaxStorageModule.forRootAsync', () => {
   it('resolves options from injected dependencies via useFactory', async () => {
     // useFactory + inject reads the stub config; validation/scanner branches hit.
     const validator: IUploadValidator = { name: 'v', validate: () => Promise.resolve({ ok: true }) }
-    const scanner: IFileScanner = { scan: () => Promise.resolve({ status: 'clean', engine: 'noop' }) }
+    const scanner: IFileScanner = {
+      scan: () => Promise.resolve({ status: 'clean', engine: 'noop' })
+    }
     const moduleRef = await Test.createTestingModule({
       imports: [
         BymaxStorageModule.forRootAsync({
@@ -65,11 +70,11 @@ describe('BymaxStorageModule.forRootAsync', () => {
               bucket: config.get('bucket'),
               credentials: { accessKeyId: 'k', secretAccessKey: 's' },
               validation: { customValidators: [validator] },
-              scanner: { impl: scanner },
+              scanner: { impl: scanner }
             }
-          },
-        }),
-      ],
+          }
+        })
+      ]
     }).compile()
     const resolved = moduleRef.get<ResolvedBymaxStorageOptions>(BYMAX_STORAGE_OPTIONS)
     expect(resolved.bucket).toBe('b')
@@ -81,11 +86,16 @@ describe('BymaxStorageModule.forRootAsync', () => {
     expect(exposed).toHaveLength(1)
     expect(exposed[0]?.name).toBe('v')
     expect(await exposed[0]?.validate({ key: 'k', contentType: 'text/plain' })).toStrictEqual({
-      ok: true,
+      ok: true
     })
     // The module hands out a copy of the scanner implementation too: its `scan` is bound to the implementation.
     const exposedScanner = moduleRef.get<IFileScanner>(BYMAX_STORAGE_FILE_SCANNER)
-    const scanInput = { mode: 'pre-upload', key: 'k', bucket: 'b', contentType: 'text/plain' } as const
+    const scanInput = {
+      mode: 'pre-upload',
+      key: 'k',
+      bucket: 'b',
+      contentType: 'text/plain'
+    } as const
     expect(await exposedScanner.scan(scanInput)).toStrictEqual(await scanner.scan(scanInput))
     await moduleRef.close()
   })
@@ -93,7 +103,7 @@ describe('BymaxStorageModule.forRootAsync', () => {
   it('instantiates the factory via useClass and applies default token branches', async () => {
     // useClass registers + instantiates the factory; no validation/scanner → defaults.
     const moduleRef = await Test.createTestingModule({
-      imports: [BymaxStorageModule.forRootAsync({ useClass: OptionsFactory })],
+      imports: [BymaxStorageModule.forRootAsync({ useClass: OptionsFactory })]
     }).compile()
     expect(moduleRef.get<ResolvedBymaxStorageOptions>(BYMAX_STORAGE_OPTIONS).bucket).toBe('b')
     expect(moduleRef.get(StorageService)).toBeInstanceOf(StorageService)
@@ -106,8 +116,11 @@ describe('BymaxStorageModule.forRootAsync', () => {
     // useExisting injects the already-provided factory from an imported module.
     const moduleRef = await Test.createTestingModule({
       imports: [
-        BymaxStorageModule.forRootAsync({ imports: [ExistingFactoryModule], useExisting: OptionsFactory }),
-      ],
+        BymaxStorageModule.forRootAsync({
+          imports: [ExistingFactoryModule],
+          useExisting: OptionsFactory
+        })
+      ]
     }).compile()
     expect(moduleRef.get<ResolvedBymaxStorageOptions>(BYMAX_STORAGE_OPTIONS).bucket).toBe('b')
     expect(moduleRef.get(StorageService)).toBeInstanceOf(StorageService)
@@ -117,7 +130,7 @@ describe('BymaxStorageModule.forRootAsync', () => {
   it('throws when none of useFactory/useClass/useExisting is provided', () => {
     // The missing-descriptor guard fails fast at module construction.
     expect(() => BymaxStorageModule.forRootAsync({})).toThrow(
-      'BymaxStorageModule.forRootAsync requires useFactory, useClass, or useExisting',
+      'BymaxStorageModule.forRootAsync requires useFactory, useClass, or useExisting'
     )
   })
 
@@ -125,8 +138,10 @@ describe('BymaxStorageModule.forRootAsync', () => {
     // Invalid options surface as a StorageException while the module boots.
     await expect(
       Test.createTestingModule({
-        imports: [BymaxStorageModule.forRootAsync({ useFactory: () => ({ ...base, endpoint: '' }) })],
-      }).compile(),
+        imports: [
+          BymaxStorageModule.forRootAsync({ useFactory: () => ({ ...base, endpoint: '' }) })
+        ]
+      }).compile()
     ).rejects.toThrow(StorageException)
   })
 })

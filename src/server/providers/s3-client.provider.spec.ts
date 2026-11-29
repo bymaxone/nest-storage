@@ -15,7 +15,7 @@ function makeProvider(overrides: Partial<BymaxStorageModuleOptions> = {}): S3Cli
     region: 'us-east-1',
     bucket: 'b',
     credentials: { accessKeyId: 'k', secretAccessKey: 's' },
-    ...overrides,
+    ...overrides
   })
   return new S3ClientProvider(options)
 }
@@ -49,7 +49,7 @@ describe('S3ClientProvider', () => {
   it('should create the client and forward the session token when one is provided', async () => {
     // sessionToken spread branch — the token must reach the resolved client credentials.
     const provider = makeProvider({
-      credentials: { accessKeyId: 'k', secretAccessKey: 's', sessionToken: 't' },
+      credentials: { accessKeyId: 'k', secretAccessKey: 's', sessionToken: 't' }
     })
     provider.onModuleInit()
     expect(provider.isConfigured()).toBe(true)
@@ -60,7 +60,7 @@ describe('S3ClientProvider', () => {
   it('should leave out an empty session token, which the provider would send as a header', async () => {
     // An empty token is "none": it must not reach the resolved credentials as an empty string.
     const provider = makeProvider({
-      credentials: { accessKeyId: 'k', secretAccessKey: 's', sessionToken: '' },
+      credentials: { accessKeyId: 'k', secretAccessKey: 's', sessionToken: '' }
     })
     provider.onModuleInit()
     const creds = await provider.getClient().config.credentials()
@@ -80,8 +80,8 @@ describe('S3ClientProvider', () => {
     expect(warnSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         event: 'STORAGE_CREDENTIALS_MISSING',
-        message: expect.stringContaining('credentials are missing') as string,
-      }),
+        message: expect.stringContaining('credentials are missing') as string
+      })
     )
     warnSpy.mockRestore()
   })
@@ -121,7 +121,9 @@ describe('S3ClientProvider', () => {
 
   it('logs a ready entry that carries nothing of the endpoint, neither its credentials, host, path nor query', () => {
     // The boot entry must not carry anything secret from a mistaken endpoint, so it carries no part of it.
-    const provider = makeProvider({ endpoint: 'https://AKIAEXAMPLE:SECRETEXAMPLE@s3.example.com:9000/base?token=T' })
+    const provider = makeProvider({
+      endpoint: 'https://AKIAEXAMPLE:SECRETEXAMPLE@s3.example.com:9000/base?token=T'
+    })
     const logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
 
     provider.onModuleInit()
@@ -129,7 +131,9 @@ describe('S3ClientProvider', () => {
     expect(logSpy).toHaveBeenCalledTimes(1)
     const entry = logSpy.mock.calls[0]?.[0] as Record<string, unknown>
     expect(entry).toEqual({ event: 'STORAGE_CLIENT_READY', message: 'S3Client initialized' })
-    expect(JSON.stringify(entry)).not.toMatch(/AKIAEXAMPLE|SECRETEXAMPLE|token=|\/base|s3\.example\.com|9000|us-east-1/)
+    expect(JSON.stringify(entry)).not.toMatch(
+      /AKIAEXAMPLE|SECRETEXAMPLE|token=|\/base|s3\.example\.com|9000|us-east-1/
+    )
     logSpy.mockRestore()
   })
 })

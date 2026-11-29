@@ -12,7 +12,7 @@ import {
   BYMAX_STORAGE_IDEMPOTENCY_CACHE,
   BYMAX_STORAGE_OPTIONS,
   BYMAX_STORAGE_S3_CLIENT,
-  BYMAX_STORAGE_UPLOAD_VALIDATORS,
+  BYMAX_STORAGE_UPLOAD_VALIDATORS
 } from './bymax-storage.constants'
 import { S3ClientProvider } from './providers/s3-client.provider'
 import { KeyResolverService } from './services/key-resolver.service'
@@ -29,14 +29,14 @@ const base: BymaxStorageModuleOptions = {
   endpoint: 'http://localhost',
   region: 'us-east-1',
   bucket: 'b',
-  credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+  credentials: { accessKeyId: 'k', secretAccessKey: 's' }
 }
 
 describe('BymaxStorageModule', () => {
   it('should wire the internal providers and the public DI surface when configured', async () => {
     // Configured module — every provider resolves, raw client is live.
     const moduleRef = await Test.createTestingModule({
-      imports: [BymaxStorageModule.forRoot(base)],
+      imports: [BymaxStorageModule.forRoot(base)]
     }).compile()
 
     expect(moduleRef.get<ResolvedBymaxStorageOptions>(BYMAX_STORAGE_OPTIONS).bucket).toBe('b')
@@ -63,8 +63,8 @@ describe('BymaxStorageModule', () => {
         BYMAX_STORAGE_OPTIONS,
         BYMAX_STORAGE_S3_CLIENT,
         BYMAX_STORAGE_UPLOAD_VALIDATORS,
-        BYMAX_STORAGE_FILE_SCANNER,
-      ]),
+        BYMAX_STORAGE_FILE_SCANNER
+      ])
     )
   })
 
@@ -78,12 +78,12 @@ describe('BymaxStorageModule', () => {
     const barrel: Record<string, unknown> = await import('./index')
     const exported = new Set(BymaxStorageModule.forRoot(base).exports ?? [])
     const symbolTokens = Object.entries(barrel).filter(
-      (entry): entry is [string, symbol] => typeof entry[1] === 'symbol',
+      (entry): entry is [string, symbol] => typeof entry[1] === 'symbol'
     )
 
     expect(symbolTokens.length).toBeGreaterThan(0)
     expect(symbolTokens.filter(([, token]) => !exported.has(token)).map(([name]) => name)).toEqual(
-      [],
+      []
     )
   })
 
@@ -93,9 +93,9 @@ describe('BymaxStorageModule', () => {
       imports: [
         BymaxStorageModule.forRoot({
           ...base,
-          credentials: { accessKeyId: '', secretAccessKey: '' },
-        }),
-      ],
+          credentials: { accessKeyId: '', secretAccessKey: '' }
+        })
+      ]
     }).compile()
 
     expect(moduleRef.get(BYMAX_STORAGE_S3_CLIENT)).toBeNull()
@@ -107,16 +107,16 @@ describe('BymaxStorageModule', () => {
     // Provided branch of the validator/scanner `??` fallbacks.
     const validator: IUploadValidator = { name: 'v', validate: () => Promise.resolve({ ok: true }) }
     const scanner: IFileScanner = {
-      scan: () => Promise.resolve({ status: 'clean', engine: 'noop' }),
+      scan: () => Promise.resolve({ status: 'clean', engine: 'noop' })
     }
     const moduleRef = await Test.createTestingModule({
       imports: [
         BymaxStorageModule.forRoot({
           ...base,
           validation: { customValidators: [validator] },
-          scanner: { impl: scanner },
-        }),
-      ],
+          scanner: { impl: scanner }
+        })
+      ]
     }).compile()
 
     // The module hands out a copy of each validator: it keeps the name and runs the validator's own validate.
@@ -124,11 +124,16 @@ describe('BymaxStorageModule', () => {
     expect(exposed).toHaveLength(1)
     expect(exposed[0]?.name).toBe('v')
     expect(await exposed[0]?.validate({ key: 'k', contentType: 'text/plain' })).toStrictEqual({
-      ok: true,
+      ok: true
     })
     // The module hands out a copy of the scanner implementation too: its `scan` is bound to the implementation.
     const exposedScanner = moduleRef.get<IFileScanner>(BYMAX_STORAGE_FILE_SCANNER)
-    const scanInput = { mode: 'pre-upload', key: 'k', bucket: 'b', contentType: 'text/plain' } as const
+    const scanInput = {
+      mode: 'pre-upload',
+      key: 'k',
+      bucket: 'b',
+      contentType: 'text/plain'
+    } as const
     expect(await exposedScanner.scan(scanInput)).toStrictEqual(await scanner.scan(scanInput))
 
     await moduleRef.close()
@@ -139,12 +144,26 @@ describe('BymaxStorageModule', () => {
     expect(() => BymaxStorageModule.forRoot({ ...base, endpoint: '' })).toThrow(StorageException)
   })
 
-  const cleanScanner: IFileScanner = { scan: () => Promise.resolve({ status: 'clean', engine: 't' }) }
+  const cleanScanner: IFileScanner = {
+    scan: () => Promise.resolve({ status: 'clean', engine: 't' })
+  }
   const refusedConfigurations: [string, unknown][] = [
-    ['a size limit of NaN, which would switch the limit off', { validation: { maxSizeBytes: Number.NaN } }],
-    ['a multipart queue of Infinity, which would keep the process busy on the first upload', { multipart: { queueSize: Infinity } }],
-    ['a scanner mode that is a typo, which would leave every upload unscanned', { scanner: { impl: cleanScanner, mode: 'preupload' } }],
-    ['a scanner with no implementation, which would leave scanning off', { scanner: { impl: undefined } }],
+    [
+      'a size limit of NaN, which would switch the limit off',
+      { validation: { maxSizeBytes: Number.NaN } }
+    ],
+    [
+      'a multipart queue of Infinity, which would keep the process busy on the first upload',
+      { multipart: { queueSize: Infinity } }
+    ],
+    [
+      'a scanner mode that is a typo, which would leave every upload unscanned',
+      { scanner: { impl: cleanScanner, mode: 'preupload' } }
+    ],
+    [
+      'a scanner with no implementation, which would leave scanning off',
+      { scanner: { impl: undefined } }
+    ]
   ]
   it.each(refusedConfigurations)('refuses to boot with %s', (_what, extra) => {
     // `NaN` on a size limit would switch the limit off, and `Infinity` as a multipart queue would keep the
@@ -172,7 +191,7 @@ describe('BymaxStorageModule', () => {
 
     async function resolvedFor(maxTtlSeconds: number): Promise<ResolvedBymaxStorageOptions> {
       const moduleRef = await Test.createTestingModule({
-        imports: [BymaxStorageModule.forRoot({ ...base, signedUrls: { maxTtlSeconds } })],
+        imports: [BymaxStorageModule.forRoot({ ...base, signedUrls: { maxTtlSeconds } })]
       }).compile()
       return moduleRef.get<ResolvedBymaxStorageOptions>(BYMAX_STORAGE_OPTIONS)
     }
@@ -190,16 +209,17 @@ describe('BymaxStorageModule', () => {
       expect(warn).toHaveBeenCalledWith(
         expect.objectContaining({
           event: 'STORAGE_TTL_CLAMPED',
-          message: 'signedUrls.maxTtlSeconds exceeds the SigV4 presigned-URL limit; the limit is used instead',
+          message:
+            'signedUrls.maxTtlSeconds exceeds the SigV4 presigned-URL limit; the limit is used instead',
           configuredSeconds: 604_801,
-          appliedSeconds: 604_800,
-        }),
+          appliedSeconds: 604_800
+        })
       )
     })
 
     it('should warn once per init, not per resolved read', async () => {
       const moduleRef = await Test.createTestingModule({
-        imports: [BymaxStorageModule.forRoot({ ...base, signedUrls: { maxTtlSeconds: 2_592_000 } })],
+        imports: [BymaxStorageModule.forRoot({ ...base, signedUrls: { maxTtlSeconds: 2_592_000 } })]
       }).compile()
       moduleRef.get(StorageService)
       moduleRef.get(SignedUrlService)
@@ -211,9 +231,9 @@ describe('BymaxStorageModule', () => {
       const moduleRef = await Test.createTestingModule({
         imports: [
           BymaxStorageModule.forRootAsync({
-            useFactory: () => ({ ...base, signedUrls: { maxTtlSeconds: 1_000_000 } }),
-          }),
-        ],
+            useFactory: () => ({ ...base, signedUrls: { maxTtlSeconds: 1_000_000 } })
+          })
+        ]
       }).compile()
       const resolved = moduleRef.get<ResolvedBymaxStorageOptions>(BYMAX_STORAGE_OPTIONS)
       expect(resolved.signedUrls.maxTtlSeconds).toBe(604_800)
@@ -226,11 +246,15 @@ describe('BymaxStorageModule: a group key that is set to undefined', () => {
   it('signs a URL with the default ceiling, not X-Amz-Expires=NaN', async () => {
     // A key set to undefined must not overwrite the default: it would resolve to NaN and put `X-Amz-Expires=NaN` in every URL.
     const moduleRef = await Test.createTestingModule({
-      imports: [BymaxStorageModule.forRoot({
+      imports: [
+        BymaxStorageModule.forRoot({
           ...base,
           // An explicit undefined is outside the exactOptionalPropertyTypes type, but a JavaScript caller can pass it.
-          signedUrls: { maxTtlSeconds: undefined } as unknown as NonNullable<BymaxStorageModuleOptions['signedUrls']>,
-        })],
+          signedUrls: { maxTtlSeconds: undefined } as unknown as NonNullable<
+            BymaxStorageModuleOptions['signedUrls']
+          >
+        })
+      ]
     }).compile()
     await moduleRef.init()
 
@@ -244,4 +268,3 @@ describe('BymaxStorageModule: a group key that is set to undefined', () => {
     }
   })
 })
-

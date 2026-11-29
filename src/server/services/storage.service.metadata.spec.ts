@@ -18,15 +18,15 @@ async function serviceWith(send: jest.Mock<unknown, [unknown]>): Promise<Storage
         endpoint: 'https://s3.example.com',
         region: 'us-east-1',
         bucket: 'b',
-        credentials: { accessKeyId: 'k', secretAccessKey: 's' },
-      }),
-    ],
+        credentials: { accessKeyId: 'k', secretAccessKey: 's' }
+      })
+    ]
   })
     .overrideProvider(S3ClientProvider)
     .useValue({
       isConfigured: () => true,
       getClient: () => ({ send }),
-      getClientOrNull: () => null,
+      getClientOrNull: () => null
     })
     .compile()
   return moduleRef.get(StorageService)
@@ -47,7 +47,7 @@ describe('StorageService — upload metadata', () => {
       get: () => {
         reads += 1
         return reads === 1 ? 'alice' : 'alice\r\nx-amz-acl: public-read'
-      },
+      }
     })
 
     await service.upload({ ...REQUEST, metadata })
@@ -62,15 +62,15 @@ describe('StorageService — upload metadata', () => {
     ['a Map', new Map([['owner', 'alice']])],
     ['a string', 'abc'],
     ['an array', ['a']],
-    ['null', null],
+    ['null', null]
   ])('refuses metadata that is %s, and sends nothing', async (_label, metadata) => {
     const send = jest.fn<unknown, [unknown]>()
     const service = await serviceWith(send)
 
     await expect(service.upload({ ...REQUEST, metadata: metadata as never })).rejects.toMatchObject(
       {
-        response: { error: { code: 'STORAGE_VALIDATION_FAILED', details: { field: 'metadata' } } },
-      },
+        response: { error: { code: 'STORAGE_VALIDATION_FAILED', details: { field: 'metadata' } } }
+      }
     )
     expect(send).not.toHaveBeenCalled()
   })
@@ -84,14 +84,14 @@ describe('StorageService — upload metadata', () => {
       enumerable: true,
       get: () => {
         throw failure
-      },
+      }
     })
 
     const thrown = await service.upload({ ...REQUEST, metadata }).catch((error: unknown) => error)
 
     expect(thrown).toMatchObject({
       response: { error: { code: 'STORAGE_VALIDATION_FAILED' } },
-      cause: failure,
+      cause: failure
     })
     expect(JSON.stringify((thrown as { response: unknown }).response)).not.toContain('SENTINEL')
     expect(send).not.toHaveBeenCalled()
@@ -108,18 +108,18 @@ describe('StorageService — upload metadata', () => {
         enumerable: true,
         get: () => {
           throw failure
-        },
+        }
       })
 
       const thrown = await service.upload(request as never).catch((error: unknown) => error)
 
       expect(thrown).toMatchObject({
         response: { error: { code: 'STORAGE_VALIDATION_FAILED' } },
-        cause: failure,
+        cause: failure
       })
       expect(JSON.stringify((thrown as { response: unknown }).response)).not.toContain('SENTINEL')
       expect(send).not.toHaveBeenCalled()
-    },
+    }
   )
 
   it('fails with the library code and the host error as the cause when the metadata throws when its kind is read', async () => {
@@ -129,14 +129,14 @@ describe('StorageService — upload metadata', () => {
     const metadata = {
       get [Symbol.toStringTag](): string {
         throw failure
-      },
+      }
     }
 
     const thrown = await service.upload({ ...REQUEST, metadata }).catch((error: unknown) => error)
 
     expect(thrown).toMatchObject({
       response: { error: { code: 'STORAGE_VALIDATION_FAILED', details: { field: 'metadata' } } },
-      cause: failure,
+      cause: failure
     })
     expect(send).not.toHaveBeenCalled()
   })
@@ -151,7 +151,7 @@ describe('StorageService — upload metadata', () => {
       enumerable: true,
       get: () => {
         throw new Error('SENTINEL metadata getter ran')
-      },
+      }
     })
 
     const thrown = await service.upload(request as never).catch((error: unknown) => error)
@@ -174,17 +174,17 @@ describe('StorageService — upload metadata', () => {
       get: () => {
         reads += 1
         return reads === 1 ? first : second
-      },
+      }
     })
     Object.defineProperty(request, 'metadata', {
       enumerable: true,
       get: () => {
         throw new Error('SENTINEL metadata getter ran')
-      },
+      }
     })
 
     await expect(service.upload(request as never)).rejects.toMatchObject({
-      response: { error: { code: 'STORAGE_VALIDATION_FAILED' } },
+      response: { error: { code: 'STORAGE_VALIDATION_FAILED' } }
     })
     expect(first.destroyed).toBe(true)
     expect(second.destroyed).toBe(false)
@@ -199,11 +199,11 @@ describe('StorageService — upload metadata', () => {
       enumerable: true,
       get: () => {
         throw new Error('SENTINEL body getter ran')
-      },
+      }
     })
 
     await expect(service.upload(request as never)).rejects.toMatchObject({
-      response: { error: { code: 'STORAGE_VALIDATION_FAILED' } },
+      response: { error: { code: 'STORAGE_VALIDATION_FAILED' } }
     })
   })
 })

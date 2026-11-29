@@ -18,7 +18,7 @@ async function run(handle: MinioHandle, command: string[]): Promise<void> {
   const result = await handle.container.exec(command)
   if (result.exitCode !== 0) {
     throw new Error(
-      `${command.slice(0, 4).join(' ')} exited ${String(result.exitCode)}: ${result.output}`,
+      `${command.slice(0, 4).join(' ')} exited ${String(result.exitCode)}: ${result.output}`
     )
   }
 }
@@ -32,12 +32,12 @@ async function run(handle: MinioHandle, command: string[]): Promise<void> {
  */
 export async function createRestrictedUser(
   handle: MinioHandle,
-  denied: string[],
+  denied: string[]
 ): Promise<RestrictedUser> {
   const suffix = randomBytes(4).toString('hex')
   const user: RestrictedUser = {
     accessKeyId: `user${suffix}`,
-    secretAccessKey: `secret${randomBytes(12).toString('hex')}`,
+    secretAccessKey: `secret${randomBytes(12).toString('hex')}`
   }
   const policy = {
     Version: '2012-10-17',
@@ -45,10 +45,10 @@ export async function createRestrictedUser(
       {
         Effect: 'Allow',
         Action: ['s3:*'],
-        Resource: [`arn:aws:s3:::${handle.bucket}`, `arn:aws:s3:::${handle.bucket}/*`],
+        Resource: [`arn:aws:s3:::${handle.bucket}`, `arn:aws:s3:::${handle.bucket}/*`]
       },
-      { Effect: 'Deny', Action: denied, Resource: [`arn:aws:s3:::${handle.bucket}/*`] },
-    ],
+      { Effect: 'Deny', Action: denied, Resource: [`arn:aws:s3:::${handle.bucket}/*`] }
+    ]
   }
   const file = `/tmp/policy-${suffix}.json`
   await handle.container.copyContentToContainer([{ content: JSON.stringify(policy), target: file }])
@@ -59,7 +59,7 @@ export async function createRestrictedUser(
     'local',
     'http://127.0.0.1:9000',
     handle.accessKeyId,
-    handle.secretAccessKey,
+    handle.secretAccessKey
   ])
   await run(handle, ['mc', 'admin', 'policy', 'create', 'local', `deny-${suffix}`, file])
   await run(handle, ['mc', 'admin', 'user', 'add', 'local', user.accessKeyId, user.secretAccessKey])
@@ -71,7 +71,7 @@ export async function createRestrictedUser(
     'local',
     `deny-${suffix}`,
     '--user',
-    user.accessKeyId,
+    user.accessKeyId
   ])
   return user
 }

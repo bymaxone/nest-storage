@@ -22,10 +22,10 @@ describe('Storage E2E — list + copy + deleteMany', () => {
             endpoint: minio.endpoint,
             bucket: minio.bucket,
             accessKeyId: minio.accessKeyId,
-            secretAccessKey: minio.secretAccessKey,
-          }),
-        ),
-      ],
+            secretAccessKey: minio.secretAccessKey
+          })
+        )
+      ]
     }).compile()
     await moduleRef.init()
     storage = moduleRef.get(StorageService)
@@ -42,9 +42,9 @@ describe('Storage E2E — list + copy + deleteMany', () => {
         storage.upload({
           key: `list-test/${String(i)}.txt`,
           body: Buffer.from(String(i)),
-          contentType: 'text/plain',
-        }),
-      ),
+          contentType: 'text/plain'
+        })
+      )
     )
   })
 
@@ -66,7 +66,7 @@ describe('Storage E2E — list + copy + deleteMany', () => {
     const page2 = await storage.list({
       prefix: 'list-test/',
       maxKeys: 2,
-      ...(token !== undefined ? { continuationToken: token } : {}),
+      ...(token !== undefined ? { continuationToken: token } : {})
     })
     expect(page2.objects.length).toBe(2)
   })
@@ -81,7 +81,11 @@ describe('Storage E2E — list + copy + deleteMany', () => {
 
   it('deletes a mixed batch of keys', async () => {
     // Present keys land in `deleted`; S3 reports a missing key as deleted too.
-    const result = await storage.deleteMany(['list-test/0.txt', 'list-test/1.txt', 'list-test/missing.txt'])
+    const result = await storage.deleteMany([
+      'list-test/0.txt',
+      'list-test/1.txt',
+      'list-test/missing.txt'
+    ])
     expect(result.deleted.length).toBeGreaterThanOrEqual(2)
     expect(result.failed).toEqual([])
     await expect(storage.exists('list-test/0.txt')).resolves.toBe(false)

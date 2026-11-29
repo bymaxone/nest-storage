@@ -53,7 +53,7 @@ export function forwardProgress(uploader: Upload, onProgress: UploadOptions['onP
 
 /** Converts a `Uint8Array` body to a `Buffer` for SDK safety; passes others through. */
 export function normalizeSingleShotBody(
-  body: UploadBody,
+  body: UploadBody
 ): NonNullable<PutObjectCommandInput['Body']> {
   if (isBufferLike(body)) {
     return Buffer.isBuffer(body) ? body : Buffer.from(body)
@@ -73,7 +73,7 @@ export function buildUploadResult(
     size: number | undefined
     contentType: string
     multipart: boolean
-  },
+  }
 ): UploadResult {
   return {
     key: keyResolver.stripPrefix(params.finalKey),
@@ -84,7 +84,7 @@ export function buildUploadResult(
     multipart: params.multipart,
     fromIdempotencyCache: false,
     ...(params.size !== undefined ? { size: params.size } : {}),
-    ...(params.versionId !== undefined ? { versionId: params.versionId } : {}),
+    ...(params.versionId !== undefined ? { versionId: params.versionId } : {})
   }
 }
 
@@ -96,7 +96,7 @@ export function emitProgress(
   onProgress: NonNullable<UploadOptions['onProgress']>,
   loaded: number | undefined,
   total: number | undefined,
-  part?: number,
+  part?: number
 ): void {
   // Typed to return a value: the hook is typed `void`, but may still hand back a promise for `absorb` to settle.
   const hook: (event: ProgressEvent) => unknown = onProgress
@@ -104,8 +104,8 @@ export function emitProgress(
     hook({
       loaded: loaded ?? 0,
       ...(total !== undefined ? { total } : {}),
-      ...(part !== undefined ? { part } : {}),
-    }),
+      ...(part !== undefined ? { part } : {})
+    })
   )
 }
 
@@ -114,7 +114,7 @@ export function putObjectHeaders(
   options: UploadOptions & { contentType: string },
   resolved: ResolvedBymaxStorageOptions,
   finalKey: string,
-  bucket: string,
+  bucket: string
 ): PutObjectCommandInput {
   return {
     Bucket: bucket,
@@ -123,19 +123,19 @@ export function putObjectHeaders(
     CacheControl: buildCacheControl(options.cacheControl, resolved.defaultCacheControl),
     ContentDisposition: buildContentDisposition(
       options.contentDisposition,
-      resolved.defaultContentDisposition,
+      resolved.defaultContentDisposition
     ),
     // `public-read` only takes effect on buckets that allow ACLs (see header-utils).
     ACL: buildACL(options.publicRead, resolved.defaultPublicRead),
     Metadata: options.metadata,
-    ...buildSSE(options.serverSideEncryption, options.kmsKeyId, resolved),
+    ...buildSSE(options.serverSideEncryption, options.kmsKeyId, resolved)
   }
 }
 
 /** What the validation pipeline is told about an upload: its size and metadata only when it declares them. */
 export function validationInput(
   options: UploadOptions & { contentType: string },
-  finalKey: string,
+  finalKey: string
 ): Parameters<ValidationService['validate']>[0] {
   return {
     key: finalKey,
@@ -145,6 +145,6 @@ export function validationInput(
     ...(options.metadata !== undefined ? { metadata: options.metadata } : {}),
     cacheControl: options.cacheControl,
     contentDisposition: options.contentDisposition,
-    kmsKeyId: options.kmsKeyId,
+    kmsKeyId: options.kmsKeyId
   }
 }

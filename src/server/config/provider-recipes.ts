@@ -51,7 +51,7 @@ interface MinIOInput {
 /** The non-AWS checksum opt-out shared by every S3-compatible provider. */
 const NON_AWS_CHECKSUM = {
   requestChecksumCalculation: 'WHEN_REQUIRED',
-  responseChecksumValidation: 'WHEN_REQUIRED',
+  responseChecksumValidation: 'WHEN_REQUIRED'
 } as const
 
 /** Builds a credentials object, forwarding `sessionToken` only when present. */
@@ -63,7 +63,7 @@ function toCredentials(input: {
   return {
     accessKeyId: input.accessKeyId,
     secretAccessKey: input.secretAccessKey,
-    ...(input.sessionToken !== undefined ? { sessionToken: input.sessionToken } : {}),
+    ...(input.sessionToken !== undefined ? { sessionToken: input.sessionToken } : {})
   }
 }
 
@@ -94,7 +94,7 @@ export const providerRecipes = {
       credentials: toCredentials(input),
       forcePathStyle: false,
       publicBaseUrl: `https://${input.bucket}.s3.${input.region}.amazonaws.com`,
-      serverSideEncryption: 'AES256',
+      serverSideEncryption: 'AES256'
     }
   },
 
@@ -109,7 +109,7 @@ export const providerRecipes = {
       publicBaseUrl: `https://${input.bucket}.${input.region}.digitaloceanspaces.com`,
       cdnBaseUrl: `https://${input.bucket}.${input.region}.cdn.digitaloceanspaces.com`,
       defaultPublicRead: true,
-      ...NON_AWS_CHECKSUM,
+      ...NON_AWS_CHECKSUM
     }
   },
 
@@ -122,7 +122,7 @@ export const providerRecipes = {
       credentials: toCredentials(input),
       forcePathStyle: false,
       publicBaseUrl: input.customDomain,
-      ...NON_AWS_CHECKSUM,
+      ...NON_AWS_CHECKSUM
     }
   },
 
@@ -135,7 +135,7 @@ export const providerRecipes = {
       credentials: toCredentials(input),
       forcePathStyle: false,
       publicBaseUrl: `https://${input.bucket}.${input.endpointHost}`,
-      ...NON_AWS_CHECKSUM,
+      ...NON_AWS_CHECKSUM
     }
   },
 
@@ -148,7 +148,7 @@ export const providerRecipes = {
       credentials: toCredentials(input),
       forcePathStyle: true,
       publicBaseUrl: `${trimTrailingSlashes(input.endpoint)}/${input.bucket}`,
-      ...NON_AWS_CHECKSUM,
+      ...NON_AWS_CHECKSUM
     }
   },
 
@@ -161,7 +161,7 @@ export const providerRecipes = {
       credentials: toCredentials(input),
       forcePathStyle: false,
       publicBaseUrl: `https://${input.bucket}.s3.${input.region}.wasabisys.com`,
-      ...NON_AWS_CHECKSUM,
+      ...NON_AWS_CHECKSUM
     }
-  },
+  }
 } as const

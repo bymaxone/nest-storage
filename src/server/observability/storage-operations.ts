@@ -21,7 +21,7 @@ export const STORAGE_OPERATIONS = [
   'check_bucket',
   'lifecycle_get',
   'lifecycle_upsert',
-  'lifecycle_remove',
+  'lifecycle_remove'
 ] as const
 
 /** What an operation ended as. */

@@ -19,7 +19,7 @@ const OPTIONS = {
   endpoint: 'https://s3.example.com',
   region: 'us-east-1',
   bucket: 'b',
-  credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+  credentials: { accessKeyId: 'k', secretAccessKey: 's' }
 }
 
 const THROWING = (): void => {
@@ -51,7 +51,7 @@ describe('forwardProgress', () => {
     forwardProgress(uploader as unknown as Upload, hook)
 
     expect(() =>
-      uploader.emit('httpUploadProgress', { loaded: 3, total: 9, part: 1 }),
+      uploader.emit('httpUploadProgress', { loaded: 3, total: 9, part: 1 })
     ).not.toThrow()
 
     expect(hook).toHaveBeenCalledWith({ loaded: 3, total: 9, part: 1 })
@@ -76,15 +76,15 @@ describe('upload with a throwing onProgress', () => {
           endpoint: 'https://s3.example.com',
           region: 'us-east-1',
           bucket: 'b',
-          credentials: { accessKeyId: 'k', secretAccessKey: 's' },
-        }),
-      ],
+          credentials: { accessKeyId: 'k', secretAccessKey: 's' }
+        })
+      ]
     })
       .overrideProvider(S3ClientProvider)
       .useValue({
         isConfigured: () => true,
         getClient: () => ({ send }),
-        getClientOrNull: () => null,
+        getClientOrNull: () => null
       })
       .compile()
 
@@ -106,19 +106,19 @@ describe('upload with a throwing onProgress', () => {
         reads += 1
         if (reads > 1) throw new Error('second read')
         return jest.fn()
-      },
+      }
     })
 
     const result = await uploadSingleShot(
       {
         s3Provider: { getClient: () => ({ send }) } as unknown as S3ClientProvider,
         keyResolver: { stripPrefix: (key: string) => key } as unknown as KeyResolverService,
-        options: applyDefaults(OPTIONS),
+        options: applyDefaults(OPTIONS)
       },
       request,
       'a',
       'b',
-      {},
+      {}
     )
 
     expect(result).toMatchObject({ key: 'a', etag: '"e"', multipart: false })

@@ -3,15 +3,19 @@
  * hold, and the helpers give the SDK a signal only when the caller has one.
  * @layer server/utils
  */
-import {
-  CreateMultipartUploadCommand,
-  HeadObjectCommand,
-  S3Client,
-} from '@aws-sdk/client-s3'
+import { CreateMultipartUploadCommand, HeadObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { MAX_TIMER_MS } from '../constants/timer.constants'
 import { getEventListeners } from 'node:events'
 import { PassThrough } from 'node:stream'
-import { abortable, abortOnBodyFailure, bindToSignal, CLEANUP_DEADLINE_MS, sendOptions, throwIfAborted, within } from './abort-support'
+import {
+  abortable,
+  abortOnBodyFailure,
+  bindToSignal,
+  CLEANUP_DEADLINE_MS,
+  sendOptions,
+  throwIfAborted,
+  within
+} from './abort-support'
 
 describe('abort-support', () => {
   it('keeps the cleanup deadline within what a timer can hold', () => {
@@ -57,7 +61,7 @@ describe('abort-support', () => {
     function makeClient(): { client: S3Client; send: jest.SpyInstance } {
       const client = new S3Client({
         region: 'us-east-1',
-        credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+        credentials: { accessKeyId: 'k', secretAccessKey: 's' }
       })
       const send: jest.SpyInstance = jest.spyOn(client, 'send')
       return { client, send }
@@ -99,7 +103,9 @@ describe('abort-support', () => {
       const bound = bindToSignal(client, new AbortController().signal)
       expect(await bound.createdUploadId()).toBeUndefined()
 
-      await bound.client.send(new CreateMultipartUploadCommand({ Bucket: 'b', Key: 'k' })).catch(() => undefined)
+      await bound.client
+        .send(new CreateMultipartUploadCommand({ Bucket: 'b', Key: 'k' }))
+        .catch(() => undefined)
 
       expect(await bound.createdUploadId()).toBeUndefined()
     })
@@ -143,7 +149,9 @@ describe('abort-support', () => {
     it('is exactly the work when there is no signal', async () => {
       // Without a signal a call behaves as it did without the option.
       await expect(abortable(Promise.resolve(1), undefined, context)).resolves.toBe(1)
-      await expect(abortable(Promise.reject(new Error('boom')), undefined, context)).rejects.toThrow('boom')
+      await expect(
+        abortable(Promise.reject(new Error('boom')), undefined, context)
+      ).rejects.toThrow('boom')
     })
 
     it('settles as the work does and leaves no listener behind, on success and on failure', async () => {
@@ -164,7 +172,7 @@ describe('abort-support', () => {
       })
 
       await expect(abortable(work, AbortSignal.abort(), context)).rejects.toMatchObject({
-        code: 'STORAGE_REQUEST_ABORTED',
+        code: 'STORAGE_REQUEST_ABORTED'
       })
       fail(new Error('Premature close'))
       await new Promise((resolve) => setImmediate(resolve))
@@ -283,17 +291,18 @@ describe('abort-support', () => {
       expect(second.signal?.aborted).toBe(true)
     })
 
-    it.each([['a Buffer', Buffer.from('x')], ['no body', undefined], ['null', null]])(
-      'hands back the caller signal untouched for %s, and reports no failure',
-      (_label, body) => {
-        const caller = new AbortController().signal
+    it.each([
+      ['a Buffer', Buffer.from('x')],
+      ['no body', undefined],
+      ['null', null]
+    ])('hands back the caller signal untouched for %s, and reports no failure', (_label, body) => {
+      const caller = new AbortController().signal
 
-        const watch = abortOnBodyFailure(body, caller)
+      const watch = abortOnBodyFailure(body, caller)
 
-        expect(watch.signal).toBe(caller)
-        expect(watch.failure()).toBeUndefined()
-        expect(abortOnBodyFailure(body, undefined).signal).toBeUndefined()
-      },
-    )
+      expect(watch.signal).toBe(caller)
+      expect(watch.failure()).toBeUndefined()
+      expect(abortOnBodyFailure(body, undefined).signal).toBeUndefined()
+    })
   })
 })

@@ -8,7 +8,7 @@ import {
   MAX_SIGNED_URL_TTL_SECONDS,
   DEFAULT_MULTIPART_THRESHOLD_BYTES,
   DEFAULT_MULTIPART_PART_SIZE_BYTES,
-  DEFAULT_MULTIPART_QUEUE_SIZE,
+  DEFAULT_MULTIPART_QUEUE_SIZE
 } from '../../shared/constants/default-ttls.constants'
 
 export const DEFAULT_CACHE_CONTROL = 'public, max-age=31536000, immutable' as const
@@ -27,13 +27,13 @@ export const DEFAULT_CHECKSUM_VALIDATION = 'WHEN_SUPPORTED' as const
 export const DEFAULT_SIGNED_URLS = {
   defaultGetTtlSeconds: DEFAULT_SIGNED_URL_TTL_SECONDS,
   defaultPutTtlSeconds: DEFAULT_SIGNED_URL_TTL_SECONDS,
-  maxTtlSeconds: MAX_SIGNED_URL_TTL_SECONDS,
+  maxTtlSeconds: MAX_SIGNED_URL_TTL_SECONDS
 } as const
 
 export const DEFAULT_MULTIPART = {
   thresholdBytes: DEFAULT_MULTIPART_THRESHOLD_BYTES,
   partSizeBytes: DEFAULT_MULTIPART_PART_SIZE_BYTES,
-  queueSize: DEFAULT_MULTIPART_QUEUE_SIZE,
+  queueSize: DEFAULT_MULTIPART_QUEUE_SIZE
 } as const
 
 export const DEFAULT_SCANNER_MODE = 'pre-upload' as const

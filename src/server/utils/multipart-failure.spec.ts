@@ -34,11 +34,11 @@ describe('failMultipartUpload', () => {
       failMultipartUpload(client, logger, new Error('boom'), target, {
         uploadId: 'u1',
         signal: undefined,
-        createdUploadId: undefined,
-      }),
+        createdUploadId: undefined
+      })
     ).rejects.toMatchObject({ code: 'STORAGE_MULTIPART_ABORTED' })
     expect((send.mock.calls[0] as [AbortMultipartUploadCommand])[0]).toBeInstanceOf(
-      AbortMultipartUploadCommand,
+      AbortMultipartUploadCommand
     )
   })
 
@@ -50,10 +50,10 @@ describe('failMultipartUpload', () => {
     const outcome: unknown = await failMultipartUpload(client, logger, raised, target, {
       uploadId: 'u1',
       signal: undefined,
-      createdUploadId: undefined,
+      createdUploadId: undefined
     }).then(
       () => undefined,
-      (error: unknown) => error,
+      (error: unknown) => error
     )
     expect(outcome).toBe(raised)
     expect(send).toHaveBeenCalledTimes(1)

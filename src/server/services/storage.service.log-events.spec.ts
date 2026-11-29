@@ -22,16 +22,16 @@ function serviceFailingWith(failure: unknown): StorageService {
     endpoint: 'https://s3.example.com',
     region: 'us-east-1',
     bucket: 'test-bucket',
-    credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+    credentials: { accessKeyId: 'k', secretAccessKey: 's' }
   })
   const client = { send: jest.fn().mockRejectedValue(failure) } as unknown as S3Client
   const provider = {
     isConfigured: (): boolean => true,
-    getClient: (): S3Client => client,
+    getClient: (): S3Client => client
   } as unknown as S3ClientProvider
   const validation = {
     validate: jest.fn(),
-    checkHeaders: jest.fn(),
+    checkHeaders: jest.fn()
   } as unknown as ValidationService
   const scanner = { isEnabled: jest.fn().mockReturnValue(false) } as unknown as FileScannerService
   return new StorageService(
@@ -40,7 +40,7 @@ function serviceFailingWith(failure: unknown): StorageService {
     new KeyResolverService(options),
     new IdempotencyCache(100, 60_000, () => 0),
     validation,
-    scanner,
+    scanner
   )
 }
 
@@ -60,8 +60,8 @@ describe('StorageService log events', () => {
       expect.objectContaining({
         event: 'STORAGE_EXISTS_FAILED',
         message: expect.stringContaining('treating a non-404') as string,
-        err: expect.any(Error) as Error,
-      }),
+        err: expect.any(Error) as Error
+      })
     )
   })
 
@@ -74,8 +74,8 @@ describe('StorageService log events', () => {
     expect(warn).toHaveBeenCalledWith(
       expect.objectContaining({
         event: 'STORAGE_DELETE_NOT_FOUND',
-        message: expect.stringContaining('key not found (idempotent no-op)') as string,
-      }),
+        message: expect.stringContaining('key not found (idempotent no-op)') as string
+      })
     )
     expect(JSON.stringify(warn.mock.calls[0]?.[0])).not.toContain('missing')
   })

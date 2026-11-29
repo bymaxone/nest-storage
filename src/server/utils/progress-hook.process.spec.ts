@@ -29,7 +29,7 @@ function closureOf(entry: string, seen = new Set<string>()): Set<string> {
 /** What the child counted, running `driver` against the transpiled helpers (with `absorb` possibly altered). */
 function unhandledRejections(
   driver: string,
-  alter: (absorbSource: string) => string = (text) => text,
+  alter: (absorbSource: string) => string = (text) => text
 ): number {
   const dir = mkdtempSync(join(tmpdir(), 'progress-'))
   try {
@@ -40,7 +40,7 @@ function unhandledRejections(
         ? alter(readFileSync(file, 'utf8'))
         : readFileSync(file, 'utf8')
       const { outputText } = ts.transpileModule(source, {
-        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
       })
       writeFileSync(out, outputText)
     }
@@ -51,12 +51,12 @@ process.on('unhandledRejection', () => { count += 1 })
 const { EventEmitter } = require('node:events')
 const { emitProgress, forwardProgress } = require('./server/utils/upload-support')
 ${driver}
-setTimeout(() => { process.stdout.write(String(count)) }, 100)`,
+setTimeout(() => { process.stdout.write(String(count)) }, 100)`
     )
     const run = spawnSync(process.execPath, [join(dir, 'driver.js')], {
       encoding: 'utf8',
       timeout: 20000,
-      env: { ...process.env, NODE_PATH: join(REPO, 'node_modules') },
+      env: { ...process.env, NODE_PATH: join(REPO, 'node_modules') }
     })
     return Number(run.stdout)
   } finally {

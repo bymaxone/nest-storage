@@ -13,7 +13,7 @@ describe('asReadable', () => {
       readable: true,
       pause: () => undefined,
       resume: () => undefined,
-      ...extra,
+      ...extra
     })
 
   // A stream with the flag is what the library already follows: it is not wrapped.
@@ -29,7 +29,7 @@ describe('asReadable', () => {
       resume: () => {
         source.emit('data', Buffer.from('abc'))
         source.emit('end')
-      },
+      }
     })
 
     const wrapper = asReadable(source as unknown as NodeJS.ReadableStream)
@@ -42,7 +42,7 @@ describe('asReadable', () => {
   it('destroys the source only when the adapter is given up before the end', async () => {
     const destroy = jest.fn()
     const given = asReadable(
-      oldStyle({ destroy }) as unknown as NodeJS.ReadableStream,
+      oldStyle({ destroy }) as unknown as NodeJS.ReadableStream
     ) as unknown as Readable
     given.destroy()
     await once(given, 'close')
@@ -72,7 +72,7 @@ describe('asReadable', () => {
   // wrapper's own: releasing a source can emit either, with nothing listening for it.
   it.each([
     ['close', undefined],
-    ['error', new Error('boom')],
+    ['error', new Error('boom')]
   ])('fails the read on a %s before the end, raising no error', async (event, given) => {
     const source = oldStyle()
     const adapter = asReadable(source as unknown as NodeJS.ReadableStream)

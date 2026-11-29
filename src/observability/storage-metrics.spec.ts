@@ -9,7 +9,7 @@ import {
   SCAN_VERDICTS,
   STORAGE_OPERATIONS,
   STORAGE_OUTCOMES,
-  StorageMetricsTally,
+  StorageMetricsTally
 } from '@bymax-one/nest-storage'
 import { METRICS_CONTRIBUTOR_METADATA, StorageMetrics } from './storage-metrics'
 
@@ -41,7 +41,7 @@ describe('StorageMetrics', () => {
       ['bymax_storage_operations_total', 'counter'],
       ['bymax_storage_operation_duration_seconds', 'histogram'],
       ['bymax_storage_bytes_uploaded_total', 'counter'],
-      ['bymax_storage_scans_total', 'counter'],
+      ['bymax_storage_scans_total', 'counter']
     ] as const) {
       expect(text).toContain(`# HELP ${name} `)
       expect(text).toContain(`# TYPE ${name} ${type}`)
@@ -56,11 +56,11 @@ describe('StorageMetrics', () => {
     for (const operation of STORAGE_OPERATIONS) {
       for (const outcome of STORAGE_OUTCOMES) {
         expect(text).toContain(
-          `bymax_storage_operations_total{operation="${operation}",outcome="${outcome}"} 0`,
+          `bymax_storage_operations_total{operation="${operation}",outcome="${outcome}"} 0`
         )
       }
       expect(text).toContain(
-        `bymax_storage_operation_duration_seconds_count{operation="${operation}"} 0`,
+        `bymax_storage_operation_duration_seconds_count{operation="${operation}"} 0`
       )
     }
     for (const verdict of SCAN_VERDICTS) {
@@ -81,10 +81,10 @@ describe('StorageMetrics', () => {
     const second = await registry.metrics()
 
     expect(first).toContain(
-      'bymax_storage_operations_total{operation="upload",outcome="success"} 2',
+      'bymax_storage_operations_total{operation="upload",outcome="success"} 2'
     )
     expect(first).toContain(
-      'bymax_storage_operations_total{operation="head",outcome="not_found"} 1',
+      'bymax_storage_operations_total{operation="head",outcome="not_found"} 1'
     )
     expect(first).toContain('bymax_storage_bytes_uploaded_total 1500')
     expect(first).toContain('bymax_storage_scans_total{verdict="infected"} 1')
@@ -98,7 +98,7 @@ describe('StorageMetrics', () => {
     tally.bytesUploaded(Number.MAX_VALUE)
 
     await expect(registry.metrics()).resolves.toContain(
-      `bymax_storage_bytes_uploaded_total ${String(Number.MAX_VALUE)}`,
+      `bymax_storage_bytes_uploaded_total ${String(Number.MAX_VALUE)}`
     )
   })
 
@@ -110,7 +110,7 @@ describe('StorageMetrics', () => {
     new StorageMetrics(tally).registerMetrics(registry)
 
     expect(await registry.metrics()).toContain(
-      'bymax_storage_operations_total{operation="copy",outcome="error"} 1',
+      'bymax_storage_operations_total{operation="copy",outcome="error"} 1'
     )
   })
 
@@ -126,7 +126,7 @@ describe('StorageMetrics', () => {
     expect(text).toContain('bymax_storage_operation_duration_seconds_sum{operation="download"} 1.5')
     expect(text).toContain('bymax_storage_operation_duration_seconds_count{operation="list"} 1')
     expect(text).toContain(
-      'bymax_storage_operation_duration_seconds_bucket{le="0.005",operation="list"} 1',
+      'bymax_storage_operation_duration_seconds_bucket{le="0.005",operation="list"} 1'
     )
     expect(text).toContain('bymax_storage_operation_duration_seconds_count{operation="upload"} 0')
   })
@@ -139,7 +139,7 @@ describe('StorageMetrics', () => {
       tally.operation(
         STORAGE_OPERATIONS[index % STORAGE_OPERATIONS.length] ?? 'upload',
         'success',
-        0.01 * index,
+        0.01 * index
       )
       tally.bytesUploaded(index)
       tally.scan('clean')
@@ -150,7 +150,7 @@ describe('StorageMetrics', () => {
     const labelNames = new Set([...text.matchAll(/[{,](\w+)="/g)].map((match) => match[1]))
     expect([...labelNames].sort()).toEqual(['le', 'operation', 'outcome', 'verdict'])
     const values = new Set(
-      [...text.matchAll(/(?:operation|outcome|verdict)="([^"]*)"/g)].map((match) => match[1]),
+      [...text.matchAll(/(?:operation|outcome|verdict)="([^"]*)"/g)].map((match) => match[1])
     )
     const allowed = new Set<string>([...STORAGE_OPERATIONS, ...STORAGE_OUTCOMES, ...SCAN_VERDICTS])
     for (const value of values) expect(allowed.has(value ?? '')).toBe(true)

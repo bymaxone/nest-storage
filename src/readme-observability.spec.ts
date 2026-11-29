@@ -10,7 +10,7 @@ import {
   SCAN_VERDICTS,
   STORAGE_OPERATIONS,
   STORAGE_OUTCOMES,
-  StorageMetricsTally,
+  StorageMetricsTally
 } from '@bymax-one/nest-storage'
 import { StorageMetrics } from './observability/storage-metrics'
 import { STORAGE_HEALTH_CACHE_MS, STORAGE_HEALTH_TIMEOUT_MS } from './observability/storage-health'
@@ -18,14 +18,14 @@ import { STORAGE_HEALTH_CACHE_MS, STORAGE_HEALTH_TIMEOUT_MS } from './observabil
 const README = readFileSync(join(__dirname, '..', 'README.md'), 'utf8')
 const section = README.slice(
   README.indexOf('## 📊 Observability'),
-  README.indexOf('## 📋 Log events'),
+  README.indexOf('## 📋 Log events')
 )
 
 /** The members of the closed set named by the bullet that starts with `label`: the back-ticked words before any `(`. */
 function listed(label: string): string[] {
   const bullet =
     (section.split('\n- ').find((text) => text.startsWith(`\`${label}\``)) ?? '').split(
-      '\n\n',
+      '\n\n'
     )[0] ?? ''
   return [...bullet.replaceAll(/\([^)]*\)/g, '').matchAll(/`([a-z_]+)`/g)]
     .map((match) => match[1] ?? '')
@@ -39,7 +39,7 @@ describe('the README observability section', () => {
     const registered = (await registry.getMetricsAsJSON()).map((metric) => metric.name).sort()
 
     const rows = [...section.matchAll(/^\| `(bymax_storage_[a-z_]+)` \|/gm)].map(
-      (match) => match[1],
+      (match) => match[1]
     )
 
     expect(rows.sort()).toEqual(registered)
@@ -54,7 +54,7 @@ describe('the README observability section', () => {
   it('lists the spans the library starts', () => {
     const tracing = readFileSync(join(__dirname, 'server/observability/storage-tracing.ts'), 'utf8')
     const started = [
-      ...(/StorageSpanName =([^\n]+)/.exec(tracing)?.[1] ?? '').matchAll(/'(storage\.[a-z_]+)'/g),
+      ...(/StorageSpanName =([^\n]+)/.exec(tracing)?.[1] ?? '').matchAll(/'(storage\.[a-z_]+)'/g)
     ].map((match) => match[1])
 
     const rows = [...section.matchAll(/^\| `(storage\.[a-z_]+)` \|/gm)].map((match) => match[1])
@@ -67,10 +67,10 @@ describe('the README observability section', () => {
     const lag = (STORAGE_HEALTH_CACHE_MS + STORAGE_HEALTH_TIMEOUT_MS) / 1000
 
     expect(section).toContain(
-      `up to the ${String(STORAGE_HEALTH_CACHE_MS / 1000)} seconds it is kept`,
+      `up to the ${String(STORAGE_HEALTH_CACHE_MS / 1000)} seconds it is kept`
     )
     expect(section).toContain(
-      `the ${String(STORAGE_HEALTH_TIMEOUT_MS / 1000)} seconds the probe may take`,
+      `the ${String(STORAGE_HEALTH_TIMEOUT_MS / 1000)} seconds the probe may take`
     )
     expect(section).toContain(`read \`up\` for up to ${String(lag)} seconds`)
   })
@@ -88,7 +88,7 @@ describe('the README observability section', () => {
     }
     const matrix = README.slice(
       README.indexOf('### Peer dependency matrix'),
-      README.indexOf('## 🚀 Quick Start'),
+      README.indexOf('## 🚀 Quick Start')
     )
 
     for (const peer of Object.keys(manifest.peerDependencies)) {

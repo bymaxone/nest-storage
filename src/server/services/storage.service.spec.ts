@@ -25,7 +25,7 @@ function makePassthroughValidation(): ValidationService {
     validate: jest
       .fn()
       .mockImplementation((input: { body: unknown }) => Promise.resolve({ body: input.body })),
-    checkHeaders: jest.fn(),
+    checkHeaders: jest.fn()
   } as unknown as ValidationService
 }
 
@@ -34,7 +34,7 @@ function makeDisabledScanner(): FileScannerService {
   return {
     isEnabled: jest.fn().mockReturnValue(false),
     getMode: jest.fn().mockReturnValue(null),
-    scan: jest.fn(),
+    scan: jest.fn()
   } as unknown as FileScannerService
 }
 
@@ -48,7 +48,7 @@ interface Harness {
 
 function makeService(
   overrides: Partial<BymaxStorageModuleOptions> = {},
-  opts: { configured?: boolean; bucket?: string; realValidation?: boolean } = {},
+  opts: { configured?: boolean; bucket?: string; realValidation?: boolean } = {}
 ): Harness {
   const resolved = applyDefaults({
     endpoint: 'https://s3.example.com',
@@ -56,14 +56,14 @@ function makeService(
     bucket: 'test-bucket',
     credentials: { accessKeyId: 'k', secretAccessKey: 's' },
     publicBaseUrl: 'https://cdn.example.com',
-    ...overrides,
+    ...overrides
   })
   const effective = opts.bucket !== undefined ? { ...resolved, bucket: opts.bucket } : resolved
   const send = jest.fn()
   const client = { send } as unknown as S3Client
   const s3Provider = {
     isConfigured: (): boolean => opts.configured ?? true,
-    getClient: (): S3Client => client,
+    getClient: (): S3Client => client
   } as unknown as S3ClientProvider
   const keyResolver = new KeyResolverService(effective)
   const cache = new IdempotencyCache(100, 60_000, () => 0)
@@ -75,7 +75,7 @@ function makeService(
     opts.realValidation === true
       ? new ValidationService(effective, [])
       : makePassthroughValidation(),
-    makeDisabledScanner(),
+    makeDisabledScanner()
   )
   return { service, send }
 }
@@ -85,7 +85,7 @@ function uploadOf(overrides: Partial<UploadOptions> = {}): UploadOptions {
     key: 'a.txt',
     body: Buffer.from('hello'),
     contentType: 'text/plain',
-    ...overrides,
+    ...overrides
   }
 }
 
@@ -108,7 +108,7 @@ describe('StorageService — validation', () => {
     // assertConfigured guards every operation.
     const { service } = makeService({}, { configured: false })
     await expect(service.upload(uploadOf())).rejects.toMatchObject({
-      code: 'STORAGE_NOT_CONFIGURED',
+      code: 'STORAGE_NOT_CONFIGURED'
     })
   })
 
@@ -119,8 +119,8 @@ describe('StorageService — validation', () => {
       service.upload({
         key: 'a',
         body: undefined,
-        contentType: 'text/plain',
-      } as unknown as UploadOptions),
+        contentType: 'text/plain'
+      } as unknown as UploadOptions)
     ).rejects.toMatchObject({ code: 'STORAGE_BODY_MISSING' })
   })
 
@@ -131,8 +131,8 @@ describe('StorageService — validation', () => {
       service.upload({
         key: 'a',
         body: null,
-        contentType: 'text/plain',
-      } as unknown as UploadOptions),
+        contentType: 'text/plain'
+      } as unknown as UploadOptions)
     ).rejects.toMatchObject({ code: 'STORAGE_BODY_MISSING' })
   })
 
@@ -140,7 +140,7 @@ describe('StorageService — validation', () => {
     // The content-type guard.
     const { service } = makeService()
     await expect(service.upload(uploadOf({ contentType: '' }))).rejects.toMatchObject({
-      code: 'STORAGE_CONTENT_TYPE_REQUIRED',
+      code: 'STORAGE_CONTENT_TYPE_REQUIRED'
     })
   })
 
@@ -148,7 +148,7 @@ describe('StorageService — validation', () => {
     // normalize() throws before any network call.
     const { service } = makeService()
     await expect(service.upload(uploadOf({ key: '../etc/passwd' }))).rejects.toMatchObject({
-      code: 'STORAGE_KEY_INVALID',
+      code: 'STORAGE_KEY_INVALID'
     })
   })
 
@@ -156,7 +156,7 @@ describe('StorageService — validation', () => {
     // resolveBucket throws when both per-call and module bucket are empty.
     const { service } = makeService({}, { bucket: '' })
     await expect(service.head('a.txt')).rejects.toMatchObject({
-      code: 'STORAGE_BUCKET_UNDEFINED',
+      code: 'STORAGE_BUCKET_UNDEFINED'
     })
   })
 })
@@ -179,12 +179,12 @@ function serviceRecordingValidationInput(): {
     region: 'us-east-1',
     bucket: 'test-bucket',
     credentials: { accessKeyId: 'k', secretAccessKey: 's' },
-    publicBaseUrl: 'https://cdn.example.com',
+    publicBaseUrl: 'https://cdn.example.com'
   })
   const send = jest.fn().mockResolvedValue({ ETag: '"abc"' })
   const s3Provider = {
     isConfigured: (): boolean => true,
-    getClient: (): S3Client => ({ send }) as unknown as S3Client,
+    getClient: (): S3Client => ({ send }) as unknown as S3Client
   } as unknown as S3ClientProvider
   const service = new StorageService(
     resolved,
@@ -192,7 +192,7 @@ function serviceRecordingValidationInput(): {
     new KeyResolverService(resolved),
     new IdempotencyCache(100, 60_000, () => 0),
     { validate } as unknown as ValidationService,
-    makeDisabledScanner(),
+    makeDisabledScanner()
   )
   return { service, captured }
 }
@@ -206,15 +206,15 @@ describe('StorageService — single-shot upload', () => {
       uploadOf({
         key: 'avatars/1.png',
         contentType: 'image/png',
-        metadata: { originalName: 'me.png' },
-      }),
+        metadata: { originalName: 'me.png' }
+      })
     )
     expect(firstInput(send)).toMatchObject({
       Bucket: 'test-bucket',
       Key: 'avatars/1.png',
       ContentType: 'image/png',
       ContentLength: 5,
-      Metadata: { originalName: 'me.png' },
+      Metadata: { originalName: 'me.png' }
     })
   })
 
@@ -250,11 +250,11 @@ describe('StorageService — single-shot upload', () => {
 
       await expect(service.upload(uploadOf({ publicRead: value as never }))).rejects.toMatchObject({
         response: {
-          error: { code: 'STORAGE_VALIDATION_FAILED', details: { field: 'publicRead' } },
-        },
+          error: { code: 'STORAGE_VALIDATION_FAILED', details: { field: 'publicRead' } }
+        }
       })
       expect(send).not.toHaveBeenCalled()
-    },
+    }
   )
 
   it('converts a Uint8Array body to a Buffer', async () => {
@@ -267,7 +267,7 @@ describe('StorageService — single-shot upload', () => {
 
   it.each([
     ['a Blob', new Blob(['abc'])],
-    ['an array of chunks', [Buffer.from('a')]],
+    ['an array of chunks', [Buffer.from('a')]]
   ])(
     'refuses %s as a body with STORAGE_VALIDATION_FAILED (400) and sends no request',
     async (_label, body) => {
@@ -278,7 +278,7 @@ describe('StorageService — single-shot upload', () => {
 
       expect(err).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED', status: 400 })
       expect(send).not.toHaveBeenCalled()
-    },
+    }
   )
 
   it('sends the bytes of a known-size stream, in one request, on the single-shot path', async () => {
@@ -314,7 +314,7 @@ describe('StorageService — single-shot upload', () => {
       contentType: 'text/plain',
       publicUrl: 'https://cdn.example.com/test-bucket/a.txt',
       multipart: false,
-      fromIdempotencyCache: false,
+      fromIdempotencyCache: false
     })
   })
 
@@ -351,7 +351,7 @@ describe('StorageService — single-shot upload', () => {
     ['contentType', { contentType: 'text/plain\r\nX-Injected: 1' }],
     ['cacheControl', { cacheControl: 'no-cache\r\nX-Injected: 1' }],
     ['contentDisposition', { contentDisposition: 'attachment; filename="caf\u00e9"' }],
-    ['metadata', { metadata: { owner: 'a\u0000b' } }],
+    ['metadata', { metadata: { owner: 'a\u0000b' } }]
   ] as const)(
     'refuses a bad %s on an idempotent repeat instead of returning the cached result',
     async (_name, bad) => {
@@ -366,7 +366,7 @@ describe('StorageService — single-shot upload', () => {
 
       expect((err as StorageException).code).toBe('STORAGE_VALIDATION_FAILED')
       expect(send).toHaveBeenCalledTimes(1)
-    },
+    }
   )
 
   it('maps a provider failure through mapAwsError', async () => {
@@ -393,8 +393,8 @@ describe('StorageService — single-shot upload', () => {
         key: 'a.txt',
         body: Readable.from([Buffer.from('hello')]),
         size: 9,
-        metadata: { owner: 'alice' },
-      }),
+        metadata: { owner: 'alice' }
+      })
     )
     await service.upload(uploadOf({ key: 'a.txt' }))
     await service
@@ -423,7 +423,7 @@ describe('StorageService — head / exists', () => {
       ContentDisposition: 'inline',
       Metadata: { a: '1' },
       StorageClass: 'STANDARD',
-      VersionId: 'v1',
+      VersionId: 'v1'
     })
     await expect(service.head('a.png')).resolves.toEqual({
       key: 'a.png',
@@ -436,7 +436,7 @@ describe('StorageService — head / exists', () => {
       contentDisposition: 'inline',
       metadata: { a: '1' },
       storageClass: 'STANDARD',
-      versionId: 'v1',
+      versionId: 'v1'
     })
   })
 
@@ -452,7 +452,7 @@ describe('StorageService — head / exists', () => {
       contentType: 'application/octet-stream',
       etag: '',
       lastModified: new Date(0),
-      metadata: {},
+      metadata: {}
     })
   })
 
@@ -501,7 +501,7 @@ describe('StorageService — delete', () => {
     await service.delete('a.txt')
     expect(firstInput(send)).toMatchObject({
       Bucket: 'test-bucket',
-      Key: 'tenant-x/a.txt',
+      Key: 'tenant-x/a.txt'
     })
   })
 
@@ -536,7 +536,7 @@ describe('StorageService — getPublicUrl', () => {
     // segment there, so the bucket segment is still appended.
     const { service } = makeService(
       { cdnBaseUrl: 'https://cdn.example.com/latest' },
-      { bucket: 'test' },
+      { bucket: 'test' }
     )
     expect(service.getPublicUrl('a.png')).toBe('https://cdn.example.com/latest/test/a.png')
   })
@@ -545,7 +545,7 @@ describe('StorageService — getPublicUrl', () => {
     // A base whose path ends in "/test" already carries the bucket segment.
     const { service } = makeService(
       { cdnBaseUrl: 'https://s3.example.com/test' },
-      { bucket: 'test' },
+      { bucket: 'test' }
     )
     expect(service.getPublicUrl('a.png')).toBe('https://s3.example.com/test/a.png')
   })
@@ -555,7 +555,7 @@ describe('StorageService — getPublicUrl', () => {
     // segment, so it must not be appended a second time.
     const { service } = makeService(
       { cdnBaseUrl: 'https://test-bucket.s3.example.com' },
-      { bucket: 'test-bucket' },
+      { bucket: 'test-bucket' }
     )
     expect(service.getPublicUrl('a.png')).toBe('https://test-bucket.s3.example.com/a.png')
   })
@@ -572,7 +572,7 @@ describe('StorageService — getPublicUrl', () => {
     // bucket is recognized despite a trailing path — the bucket is not appended again.
     const { service } = makeService(
       { cdnBaseUrl: 'http://localhost/path' },
-      { bucket: 'localhost' },
+      { bucket: 'localhost' }
     )
     expect(service.getPublicUrl('a.png')).toBe('http://localhost/path/a.png')
   })

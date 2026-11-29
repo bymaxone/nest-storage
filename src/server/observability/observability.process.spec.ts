@@ -17,7 +17,7 @@ const REPO = resolve(SRC, '..')
 /** Every relative import of a source file, resolved to the `.ts` file it names. */
 function localImports(file: string, text: string): string[] {
   const specifiers = [...text.matchAll(/(?:from|import\()\s*'(\.[^']+)'/g)].map(
-    (match) => match[1] ?? '',
+    (match) => match[1] ?? ''
   )
   return specifiers
     .map((specifier) => `${resolve(dirname(file), specifier)}.ts`)
@@ -44,8 +44,8 @@ function writeModules(dir: string, alter: (absorbSource: string) => string): voi
       compilerOptions: {
         module: ts.ModuleKind.CommonJS,
         target: ts.ScriptTarget.ES2022,
-        experimentalDecorators: true,
-      },
+        experimentalDecorators: true
+      }
     })
     writeFileSync(out, outputText)
   }
@@ -57,7 +57,7 @@ function writeModules(dir: string, alter: (absorbSource: string) => string): voi
  */
 function unhandledRejections(
   driver: string,
-  alter: (absorbSource: string) => string = (text) => text,
+  alter: (absorbSource: string) => string = (text) => text
 ): number {
   const dir = mkdtempSync(join(tmpdir(), 'observability-'))
   try {
@@ -67,7 +67,7 @@ function unhandledRejections(
       join(dir, 'node_modules/@opentelemetry/api/index.js'),
       `const reject = () => Promise.reject(new Error('span'))
 const span = { setStatus: reject, setAttributes: reject, end: reject }
-exports.trace = { getTracer: () => ({ startActiveSpan: (_name, _options, fn) => fn(span) }) }`,
+exports.trace = { getTracer: () => ({ startActiveSpan: (_name, _options, fn) => fn(span) }) }`
     )
     writeFileSync(
       join(dir, 'driver.js'),
@@ -80,12 +80,12 @@ const { StorageObserver } = require('./server/observability/storage-observer')
 ;(async () => {
 ${driver}
 setTimeout(() => { process.stdout.write(String(count)) }, 100)
-})()`,
+})()`
     )
     const run = spawnSync(process.execPath, [join(dir, 'driver.js')], {
       encoding: 'utf8',
       timeout: 20000,
-      env: { ...process.env, NODE_PATH: join(REPO, 'node_modules') },
+      env: { ...process.env, NODE_PATH: join(REPO, 'node_modules') }
     })
     return Number(run.stdout)
   } finally {

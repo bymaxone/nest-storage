@@ -15,7 +15,7 @@ import {
   isReadable,
   peekFirstBytes,
   readStream,
-  toUploadBody,
+  toUploadBody
 } from './stream-utils'
 
 /** Drains a stream to a string, normalizing string/Buffer chunks. */
@@ -52,7 +52,7 @@ describe('readStream', () => {
   it('reads Buffer chunks to one Buffer', async () => {
     // The whole stream, in order.
     expect(
-      (await readStream(Readable.from([Buffer.from('ab'), Buffer.from('cd')]))).toString(),
+      (await readStream(Readable.from([Buffer.from('ab'), Buffer.from('cd')]))).toString()
     ).toBe('abcd')
   })
 
@@ -79,13 +79,13 @@ describe('readStream', () => {
         next: () => {
           reads += 1
           return Promise.resolve({ done: true, value: undefined })
-        },
-      }),
+        }
+      })
     } as unknown as NodeJS.ReadableStream
     root.plantedBeforeRead = true
     try {
       await expect(readStream(source)).rejects.toMatchObject({
-        response: { error: { code: 'STORAGE_VALIDATION_FAILED' } },
+        response: { error: { code: 'STORAGE_VALIDATION_FAILED' } }
       })
     } finally {
       Reflect.deleteProperty(root, 'plantedBeforeRead')
@@ -102,12 +102,12 @@ describe('readStream', () => {
       [Symbol.asyncIterator]: () => {
         opened += 1
         return { next: () => Promise.resolve({ done: true, value: undefined }) }
-      },
+      }
     } as unknown as NodeJS.ReadableStream
     root.plantedBeforeIterator = true
     try {
       await expect(readStream(source)).rejects.toMatchObject({
-        response: { error: { code: 'STORAGE_VALIDATION_FAILED' } },
+        response: { error: { code: 'STORAGE_VALIDATION_FAILED' } }
       })
     } finally {
       Reflect.deleteProperty(root, 'plantedBeforeIterator')
@@ -122,7 +122,7 @@ describe('readStream', () => {
       [Symbol.asyncIterator]: () => {
         opened += 1
         return { next: () => Promise.resolve({ done: true, value: undefined }) }
-      },
+      }
     } as unknown as NodeJS.ReadableStream
     expect((await readStream(source)).length).toBe(0)
     expect(opened).toBe(1)
@@ -136,12 +136,12 @@ describe('readStream', () => {
       read() {
         reads += 1
         this.push(null)
-      },
+      }
     })
     root.plantedBeforePeek = true
     try {
       await expect(peekFirstBytes(source, 1)).rejects.toMatchObject({
-        response: { error: { code: 'STORAGE_VALIDATION_FAILED' } },
+        response: { error: { code: 'STORAGE_VALIDATION_FAILED' } }
       })
     } finally {
       Reflect.deleteProperty(root, 'plantedBeforePeek')
@@ -180,10 +180,10 @@ describe('toUploadBody', () => {
       'an async iterable that is not a stream',
       {
         [Symbol.asyncIterator]: () => ({
-          next: () => Promise.resolve({ done: true, value: undefined }),
-        }),
-      },
-    ],
+          next: () => Promise.resolve({ done: true, value: undefined })
+        })
+      }
+    ]
   ])(
     'refuses %s with STORAGE_VALIDATION_FAILED naming the body, not a multipart failure',
     (_label, value) => {
@@ -199,11 +199,11 @@ describe('toUploadBody', () => {
         error: {
           details: {
             field: 'body',
-            reason: 'body must be a Buffer, Uint8Array, ArrayBuffer, string or readable stream',
-          },
-        },
+            reason: 'body must be a Buffer, Uint8Array, ArrayBuffer, string or readable stream'
+          }
+        }
       })
-    },
+    }
   )
 
   it.each([
@@ -211,11 +211,11 @@ describe('toUploadBody', () => {
     ['a WHATWG ReadableStream', new ReadableStream()],
     [
       'an object with pipe and on but no once',
-      { pipe: (): void => undefined, on: (): void => undefined },
+      { pipe: (): void => undefined, on: (): void => undefined }
     ],
     [
       'an object with pipe and once but no on',
-      { pipe: (): void => undefined, once: (): void => undefined },
+      { pipe: (): void => undefined, once: (): void => undefined }
     ],
     [
       'an object with pipe, once, pause and resume but no on',
@@ -223,8 +223,8 @@ describe('toUploadBody', () => {
         pipe: (): void => undefined,
         once: (): void => undefined,
         pause: (): void => undefined,
-        resume: (): void => undefined,
-      },
+        resume: (): void => undefined
+      }
     ],
     [
       'an object with pipe, on, pause and resume but no once',
@@ -232,12 +232,12 @@ describe('toUploadBody', () => {
         pipe: (): void => undefined,
         on: (): void => undefined,
         pause: (): void => undefined,
-        resume: (): void => undefined,
-      },
+        resume: (): void => undefined
+      }
     ],
     [
       'an object with pipe, on and once but no pause or resume',
-      { pipe: (): void => undefined, on: (): void => undefined, once: (): void => undefined },
+      { pipe: (): void => undefined, on: (): void => undefined, once: (): void => undefined }
     ],
     [
       'an object with pipe, on, once and pause but no resume',
@@ -245,8 +245,8 @@ describe('toUploadBody', () => {
         pipe: (): void => undefined,
         on: (): void => undefined,
         once: (): void => undefined,
-        pause: (): void => undefined,
-      },
+        pause: (): void => undefined
+      }
     ],
     [
       'an object with pipe, on, once and resume but no pause',
@@ -254,9 +254,9 @@ describe('toUploadBody', () => {
         pipe: (): void => undefined,
         on: (): void => undefined,
         once: (): void => undefined,
-        resume: (): void => undefined,
-      },
-    ],
+        resume: (): void => undefined
+      }
+    ]
   ])(
     'refuses %s with STORAGE_VALIDATION_FAILED naming the body, not a raw TypeError',
     (_label, value) => {
@@ -269,9 +269,9 @@ describe('toUploadBody', () => {
 
       expect(thrown).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED', status: 400 })
       expect((thrown as { getResponse(): unknown }).getResponse()).toMatchObject({
-        error: { details: { field: 'body' } },
+        error: { details: { field: 'body' } }
       })
-    },
+    }
   )
 
   it('leaves a Buffer, a Uint8Array and a stream as they are', () => {
@@ -335,7 +335,7 @@ describe('stream-utils', () => {
       // Peek closes once maxBytes is reached; the replacement still streams it all.
       const { head, replacementBody } = await peekFirstBytes(
         Readable.from([Buffer.from('hello')]),
-        3,
+        3
       )
       expect(head.toString()).toBe('hel')
       expect(await collect(replacementBody as NodeJS.ReadableStream)).toBe('hello')
@@ -368,7 +368,7 @@ describe('stream-utils', () => {
       // A later chunk is skipped on the peek side but still reaches the upload side.
       const { head, replacementBody } = await peekFirstBytes(
         Readable.from([Buffer.from('ab'), Buffer.from('cd')]),
-        2,
+        2
       )
       expect(head.toString()).toBe('ab')
       expect(await collect(replacementBody as NodeJS.ReadableStream)).toBe('abcd')
@@ -381,7 +381,7 @@ describe('stream-utils', () => {
       // not `maxBytes + peeked` (which would grab 'abcd') and not after the first chunk.
       const { head, replacementBody } = await peekFirstBytes(
         Readable.from([Buffer.from('a'), Buffer.from('bcd')]),
-        3,
+        3
       )
       expect(head.toString()).toBe('abc')
       expect(await collect(replacementBody as NodeJS.ReadableStream)).toBe('abcd')
@@ -511,7 +511,7 @@ describe('stream-utils', () => {
         read() {
           this.push(Buffer.from('abcdefgh'))
           this.push(null)
-        },
+        }
       })
       const destroy = jest.spyOn(source, 'destroy')
 
@@ -534,7 +534,7 @@ describe('stream-utils', () => {
         get then(): undefined {
           thenReads += 1
           return undefined
-        },
+        }
       }
       destroyStream(stream as unknown as NodeJS.ReadableStream)
       expect(thenReads).toBe(0)
@@ -547,7 +547,7 @@ describe('stream-utils', () => {
       process.on('unhandledRejection', (reason) => seen.push(reason))
       try {
         destroyStream({
-          destroy: (): Promise<never> => Promise.reject(new Error('from destroy')),
+          destroy: (): Promise<never> => Promise.reject(new Error('from destroy'))
         } as unknown as NodeJS.ReadableStream)
         await new Promise((resolve) => setImmediate(resolve))
       } finally {
@@ -563,7 +563,7 @@ describe('stream-utils', () => {
         read() {},
         destroy(_err, callback) {
           callback(new Error('resource close failed'))
-        },
+        }
       })
       const crashed = jest.fn()
       process.once('uncaughtException', crashed)
@@ -652,7 +652,7 @@ describe('stream-utils', () => {
           this.push('ab')
           this.push('c')
           this.push(null)
-        },
+        }
       })
 
       const body = await readStreamUpTo(source, 10)
@@ -686,15 +686,15 @@ describe('stream-utils', () => {
             Promise.resolve(
               at < chunks.length
                 ? { done: false, value: chunks[at++]! }
-                : { done: true, value: undefined },
+                : { done: true, value: undefined }
             ),
           return: (): Promise<IteratorResult<Buffer>> => {
             released += 1
             return Promise.resolve({ done: true, value: undefined })
-          },
+          }
         }
         const source = {
-          [Symbol.asyncIterator]: () => iterator,
+          [Symbol.asyncIterator]: () => iterator
         } as unknown as NodeJS.ReadableStream
         return { source, released: () => released }
       }

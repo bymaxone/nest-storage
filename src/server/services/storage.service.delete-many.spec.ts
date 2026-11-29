@@ -20,7 +20,7 @@ function makePassthroughValidation(): ValidationService {
   return {
     validate: jest
       .fn()
-      .mockImplementation((input: { body: unknown }) => Promise.resolve({ body: input.body })),
+      .mockImplementation((input: { body: unknown }) => Promise.resolve({ body: input.body }))
   } as unknown as ValidationService
 }
 
@@ -28,7 +28,7 @@ function makeDisabledScanner(): FileScannerService {
   return {
     isEnabled: jest.fn().mockReturnValue(false),
     getMode: jest.fn().mockReturnValue(null),
-    scan: jest.fn(),
+    scan: jest.fn()
   } as unknown as FileScannerService
 }
 
@@ -39,7 +39,7 @@ interface Harness {
 
 function makeService(
   overrides: Partial<BymaxStorageModuleOptions> = {},
-  configured = true,
+  configured = true
 ): Harness {
   const resolved = applyDefaults({
     endpoint: 'https://s3.example.com',
@@ -47,13 +47,13 @@ function makeService(
     bucket: 'test-bucket',
     credentials: { accessKeyId: 'k', secretAccessKey: 's' },
     publicBaseUrl: 'https://cdn.example.com',
-    ...overrides,
+    ...overrides
   })
   const send = jest.fn()
   const client = { send } as unknown as S3Client
   const s3Provider = {
     isConfigured: (): boolean => configured,
-    getClient: (): S3Client => client,
+    getClient: (): S3Client => client
   } as unknown as S3ClientProvider
   const service = new StorageService(
     resolved,
@@ -61,7 +61,7 @@ function makeService(
     new KeyResolverService(resolved),
     new IdempotencyCache(100, 60_000, () => 0),
     makePassthroughValidation(),
-    makeDisabledScanner(),
+    makeDisabledScanner()
   )
   return { service, send }
 }
@@ -73,7 +73,7 @@ function firstInput(send: jest.Mock): Record<string, unknown> {
 
 /** Builds a `DeleteObjects` output. */
 function deleteResponse(
-  partial: Partial<DeleteObjectsCommandOutput> = {},
+  partial: Partial<DeleteObjectsCommandOutput> = {}
 ): DeleteObjectsCommandOutput {
   return { $metadata: {}, ...partial }
 }
@@ -83,7 +83,7 @@ describe('StorageService.deleteMany', () => {
     // assertConfigured guards the batch-delete path.
     const { service } = makeService({}, false)
     await expect(service.deleteMany(['a'])).rejects.toMatchObject({
-      code: 'STORAGE_NOT_CONFIGURED',
+      code: 'STORAGE_NOT_CONFIGURED'
     })
   })
 
@@ -124,15 +124,15 @@ describe('StorageService.deleteMany', () => {
         Errors: [
           { Key: 'bad.txt', Code: 'AccessDenied', Message: 'nope' },
           { Key: 'plain.txt' },
-          {},
-        ],
-      }),
+          {}
+        ]
+      })
     )
     const result = await service.deleteMany(['ok.txt', 'bad.txt', 'plain.txt'])
     expect(result.deleted).toEqual(['ok.txt'])
     expect(result.failed).toEqual([
       { key: 'bad.txt', error: 'AccessDenied' },
-      { key: 'plain.txt', error: 'Unknown' },
+      { key: 'plain.txt', error: 'Unknown' }
     ])
   })
 
@@ -162,20 +162,25 @@ describe('StorageService.deleteMany', () => {
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
     const { service, send } = makeService()
     send.mockRejectedValue(
-      Object.assign(new Error('connect ECONNREFUSED 10.1.2.3:9000'), { code: 'ECONNREFUSED' }),
+      Object.assign(new Error('connect ECONNREFUSED 10.1.2.3:9000'), { code: 'ECONNREFUSED' })
     )
     const result = await service.deleteMany(['a.txt', 'b.txt'])
     expect(result.deleted).toEqual([])
     expect(result.failed).toEqual([
       { key: 'a.txt', error: 'unreachable' },
-      { key: 'b.txt', error: 'unreachable' },
+      { key: 'b.txt', error: 'unreachable' }
     ])
     expect(JSON.stringify(result)).not.toContain('10.1.2.3')
     // What the driver said is in the log under `err`, once for the request and not once per key.
     expect(warn).toHaveBeenCalledTimes(1)
-    const entry = warn.mock.calls[0]?.[0] as { event: string; operation: string; message: string; err: Error }
+    const entry = warn.mock.calls[0]?.[0] as {
+      event: string
+      operation: string
+      message: string
+      err: Error
+    }
     expect(entry).toEqual(
-      expect.objectContaining({ event: 'STORAGE_PROVIDER_CALL_FAILED', operation: 'deleteMany' }),
+      expect.objectContaining({ event: 'STORAGE_PROVIDER_CALL_FAILED', operation: 'deleteMany' })
     )
     expect(entry.err.message).toContain('10.1.2.3')
     const { err: _err, ...withoutErr } = entry
@@ -191,7 +196,7 @@ describe('StorageService.deleteMany', () => {
     expect(result.deleted).toEqual([])
     expect(result.failed).toEqual([
       { key: 'a.txt', error: 'rejected' },
-      { key: 'b.txt', error: 'rejected' },
+      { key: 'b.txt', error: 'rejected' }
     ])
     expect(typeof result.failed[0]!.error).toBe('string')
   })
@@ -210,12 +215,12 @@ describe('StorageService.deleteMany', () => {
     send.mockResolvedValue(
       deleteResponse({
         Deleted: [{ Key: 'tenant/a.txt' }],
-        Errors: [{ Key: 'tenant/b.txt', Code: 'X', Message: 'y' }],
-      }),
+        Errors: [{ Key: 'tenant/b.txt', Code: 'X', Message: 'y' }]
+      })
     )
     const result = await service.deleteMany(['a.txt', 'b.txt'])
     expect(firstInput(send)).toMatchObject({
-      Delete: { Objects: [{ Key: 'tenant/a.txt' }, { Key: 'tenant/b.txt' }] },
+      Delete: { Objects: [{ Key: 'tenant/a.txt' }, { Key: 'tenant/b.txt' }] }
     })
     expect(result.deleted).toEqual(['a.txt'])
     expect(result.failed).toEqual([{ key: 'b.txt', error: 'X' }])

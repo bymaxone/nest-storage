@@ -50,7 +50,7 @@ describe('settles and the values it walks', () => {
 
   it.each([
     ['Array.prototype', Array.prototype],
-    ['Function.prototype', Function.prototype],
+    ['Function.prototype', Function.prototype]
   ])('refuses a plain value while a then is planted on %s alone', (_name, carrier) => {
     // The plain value does not inherit from either, so only the closing read of the built-in prototypes sees it.
     planted(carrier, () => {
@@ -63,7 +63,7 @@ describe('settles and the values it walks', () => {
 describe('assertCleanRoot and a then on a built-in prototype', () => {
   it.each([
     ['Array.prototype', Array.prototype, 1],
-    ['Function.prototype', Function.prototype, 1],
+    ['Function.prototype', Function.prototype, 1]
   ])('counts one planted key for a then on %s alone', (_name, carrier, count) => {
     planted(carrier, () => {
       expect(plantedCount()).toBe(count)
@@ -90,7 +90,7 @@ describe('markHandled on a promise whose species cannot be read', () => {
       get() {
         throw new Error('species read')
       },
-      configurable: true,
+      configurable: true
     })
 
     markHandled(broken)
@@ -99,7 +99,7 @@ describe('markHandled on a promise whose species cannot be read', () => {
       value: undefined,
       writable: true,
       enumerable: false,
-      configurable: true,
+      configurable: true
     })
     expect(() => tagged(broken)).not.toThrow()
     expect(Object.getOwnPropertyDescriptor(broken, 'constructor')?.value).toBe(Promise)
@@ -113,13 +113,13 @@ describe('follow and a thenable that is a function', () => {
     const callable = Object.assign(() => undefined, {
       then(onValue: (value: unknown) => void) {
         onValue('from the callable')
-      },
+      }
     })
 
     follow(
       callable,
       (value) => answers.push(value),
-      (reason) => answers.push(reason),
+      (reason) => answers.push(reason)
     )
 
     expect(answers).toEqual(['from the callable'])

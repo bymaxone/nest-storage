@@ -14,25 +14,25 @@ const BUDGETS = [
   {
     name: 'server (NestJS module + AWS SDK externals)',
     path: 'dist/server/index.mjs',
-    brotli: 35_645,
+    brotli: 35_645
   },
   {
     name: 'server CJS (NestJS module + AWS SDK externals)',
     path: 'dist/server/index.cjs',
-    brotli: 35_717,
+    brotli: 35_717
   },
   {
     name: 'observability (metrics contributor + readiness indicator)',
     path: 'dist/observability/index.mjs',
-    brotli: 2_300,
+    brotli: 2_300
   },
   {
     name: 'observability CJS (metrics contributor + readiness indicator)',
     path: 'dist/observability/index.cjs',
-    brotli: 2_324,
+    brotli: 2_324
   },
   { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 3_500 },
-  { name: 'shared CJS (types + constants)', path: 'dist/shared/index.cjs', brotli: 3_500 },
+  { name: 'shared CJS (types + constants)', path: 'dist/shared/index.cjs', brotli: 3_500 }
 ]
 
 let failed = false
@@ -48,11 +48,11 @@ for (const { name, path, brotli: budget } of BUDGETS) {
   }
 
   const size = brotliCompressSync(raw, {
-    params: { [zlibConstants.BROTLI_PARAM_QUALITY]: zlibConstants.BROTLI_MAX_QUALITY },
+    params: { [zlibConstants.BROTLI_PARAM_QUALITY]: zlibConstants.BROTLI_MAX_QUALITY }
   }).length
   const ok = size <= budget
   console.log(
-    `${ok ? '✔' : '✖'} ${name} — ${size} B brotli / ${budget} B budget (${ok ? 'within budget' : 'OVER BUDGET'})`,
+    `${ok ? '✔' : '✖'} ${name} — ${size} B brotli / ${budget} B budget (${ok ? 'within budget' : 'OVER BUDGET'})`
   )
   if (!ok) failed = true
 }

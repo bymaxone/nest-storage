@@ -17,14 +17,14 @@ import {
   DEFAULT_MULTIPART,
   DEFAULT_PUBLIC_READ,
   DEFAULT_REQUEST_TIMEOUT_MS,
-  DEFAULT_SIGNED_URLS,
+  DEFAULT_SIGNED_URLS
 } from '../constants/default-options.constants'
 import {
   MULTIPART_KEYS,
   SCANNER_KEYS,
   SIGNED_URL_KEYS,
   VALIDATION_KEYS,
-  type NamesEveryKey,
+  type NamesEveryKey
 } from './option-keys'
 import { readField } from '../utils/read-once'
 import { MAX_SIGNED_URL_TTL_SECONDS } from '../../shared/constants/default-ttls.constants'
@@ -37,7 +37,7 @@ import { MAX_SIGNED_URL_TTL_SECONDS } from '../../shared/constants/default-ttls.
  */
 function definedOnly<T extends object, const K extends readonly (keyof T)[]>(
   group: T | undefined,
-  keys: K & NamesEveryKey<T, K>,
+  keys: K & NamesEveryKey<T, K>
 ): Partial<T> {
   // No prototype: a key planted on `Object.prototype` must not read as a value of a group that never set it.
   const picked = Object.create(null) as Partial<T>
@@ -55,7 +55,7 @@ function definedOnly<T extends object, const K extends readonly (keyof T)[]>(
  * ceiling could never produce a working URL.
  */
 function resolveSignedUrls(
-  configured: BymaxStorageModuleOptions['signedUrls'],
+  configured: BymaxStorageModuleOptions['signedUrls']
 ): ResolvedBymaxStorageOptions['signedUrls'] {
   const merged = { ...DEFAULT_SIGNED_URLS, ...definedOnly(configured, SIGNED_URL_KEYS) }
   return { ...merged, maxTtlSeconds: Math.min(merged.maxTtlSeconds, MAX_SIGNED_URL_TTL_SECONDS) }
@@ -69,7 +69,7 @@ function resolveSignedUrls(
  */
 function attachCredentials(
   resolved: Omit<ResolvedBymaxStorageOptions, 'credentials'>,
-  credentials: ResolvedBymaxStorageOptions['credentials'],
+  credentials: ResolvedBymaxStorageOptions['credentials']
 ): void {
   // The AWS keys are a non-enumerable accessor: this object is injected into
   // every service, so a plain field would be emitted by a logger, an error
@@ -81,7 +81,7 @@ function attachCredentials(
     __proto__: null,
     get: (): ResolvedBymaxStorageOptions['credentials'] => credentials,
     enumerable: false,
-    configurable: false,
+    configurable: false
   } as PropertyDescriptor)
 }
 
@@ -92,7 +92,7 @@ function attachCredentials(
  * @returns The configured ones among `validation`, `scanner`, `serverSideEncryption` and `kmsKeyId`.
  */
 function optionalSettings(
-  options: BymaxStorageModuleOptions,
+  options: BymaxStorageModuleOptions
 ): Partial<
   Pick<ResolvedBymaxStorageOptions, 'validation' | 'scanner' | 'serverSideEncryption' | 'kmsKeyId'>
 > {
@@ -105,13 +105,13 @@ function optionalSettings(
       ? {
           scanner: definedOnly(options.scanner, SCANNER_KEYS) as NonNullable<
             BymaxStorageModuleOptions['scanner']
-          >,
+          >
         }
       : {}),
     ...(options.serverSideEncryption !== undefined
       ? { serverSideEncryption: options.serverSideEncryption }
       : {}),
-    ...(options.kmsKeyId !== undefined ? { kmsKeyId: options.kmsKeyId } : {}),
+    ...(options.kmsKeyId !== undefined ? { kmsKeyId: options.kmsKeyId } : {})
   }
 }
 
@@ -128,7 +128,7 @@ export function applyDefaults(options: BymaxStorageModuleOptions): ResolvedBymax
   // No prototype: a key planted on `Object.prototype` must not read as a credential that was never given.
   const credentials = Object.assign(
     Object.create(null) as typeof options.credentials,
-    options.credentials,
+    options.credentials
   )
   const hasCredentials = Boolean(credentials.accessKeyId) && Boolean(credentials.secretAccessKey)
 
@@ -157,7 +157,7 @@ export function applyDefaults(options: BymaxStorageModuleOptions): ResolvedBymax
     requestTimeoutMs,
     uploadIdleTimeoutMs: options.uploadIdleTimeoutMs ?? requestTimeoutMs,
     bodyIdleTimeoutMs: options.bodyIdleTimeoutMs ?? requestTimeoutMs,
-    hasCredentials,
+    hasCredentials
   }
 
   // No prototype either: the services read the optional fields (`validation`, `scanner`, `cdnBaseUrl`, ...) off this

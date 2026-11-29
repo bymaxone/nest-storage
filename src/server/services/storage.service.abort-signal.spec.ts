@@ -65,7 +65,7 @@ function mibStream(chunks: number): Readable {
       }
       pulled += 1
       this.push(Buffer.alloc(MIB, 7))
-    },
+    }
   })
 }
 
@@ -151,7 +151,9 @@ describe('abortSignal', () => {
       res.end()
     } else if (method === 'POST' && url.searchParams.has('uploads')) {
       res.setHeader('content-type', 'application/xml')
-      res.end('<InitiateMultipartUploadResult><Bucket>b</Bucket><Key>k</Key><UploadId>u1</UploadId></InitiateMultipartUploadResult>')
+      res.end(
+        '<InitiateMultipartUploadResult><Bucket>b</Bucket><Key>k</Key><UploadId>u1</UploadId></InitiateMultipartUploadResult>'
+      )
     } else if (method === 'POST') {
       res.setHeader('content-type', 'application/xml')
       res.end('<CompleteMultipartUploadResult><ETag>"done"</ETag></CompleteMultipartUploadResult>')
@@ -204,41 +206,58 @@ describe('abortSignal', () => {
           // Above the 15 s limit of a test: a call that hangs ends only when its signal reaches the request,
           // never because the request timeout got there first.
           requestTimeoutMs: 120_000,
-          ...extra,
-        }),
-      ],
+          ...extra
+        })
+      ]
     }).compile()
     await moduleRef.init()
     return moduleRef.get(StorageService)
   }
 
-  const operations: [string, (s: StorageService, abortSignal: AbortSignal) => Promise<unknown>][] = [
-    ['head', (s, abortSignal) => s.head('k', { abortSignal })],
-    ['exists', (s, abortSignal) => s.exists('k', { abortSignal })],
-    ['download', (s, abortSignal) => s.download({ key: 'k', abortSignal })],
-    ['downloadBuffer', (s, abortSignal) => s.downloadBuffer({ key: 'k', abortSignal })],
-    ['list', (s, abortSignal) => s.list({ abortSignal })],
-    ['delete', (s, abortSignal) => s.delete('k', { abortSignal })],
-    ['checkBucket', (s, abortSignal) => s.checkBucket({ abortSignal })],
-    ['upload of a buffer', (s, abortSignal) => s.upload({ key: 'k', body: Buffer.from('x'), contentType: 'x/y', abortSignal })],
-    ['upload of a stream', (s, abortSignal) => s.upload({ key: 'k', body: mibStream(8), contentType: 'x/y', abortSignal })],
-  ]
+  const operations: [string, (s: StorageService, abortSignal: AbortSignal) => Promise<unknown>][] =
+    [
+      ['head', (s, abortSignal) => s.head('k', { abortSignal })],
+      ['exists', (s, abortSignal) => s.exists('k', { abortSignal })],
+      ['download', (s, abortSignal) => s.download({ key: 'k', abortSignal })],
+      ['downloadBuffer', (s, abortSignal) => s.downloadBuffer({ key: 'k', abortSignal })],
+      ['list', (s, abortSignal) => s.list({ abortSignal })],
+      ['delete', (s, abortSignal) => s.delete('k', { abortSignal })],
+      ['checkBucket', (s, abortSignal) => s.checkBucket({ abortSignal })],
+      [
+        'upload of a buffer',
+        (s, abortSignal) =>
+          s.upload({ key: 'k', body: Buffer.from('x'), contentType: 'x/y', abortSignal })
+      ],
+      [
+        'upload of a stream',
+        (s, abortSignal) =>
+          s.upload({ key: 'k', body: mibStream(8), contentType: 'x/y', abortSignal })
+      ]
+    ]
 
-  it.each(operations)('%s with a signal that is already aborted makes no request and rejects STORAGE_REQUEST_ABORTED', async (_name, run) => {
-    const service = await storage()
+  it.each(operations)(
+    '%s with a signal that is already aborted makes no request and rejects STORAGE_REQUEST_ABORTED',
+    async (_name, run) => {
+      const service = await storage()
 
-    const error: unknown = await run(service, AbortSignal.abort()).catch((err: unknown) => err)
+      const error: unknown = await run(service, AbortSignal.abort()).catch((err: unknown) => err)
 
-    expect(error).toMatchObject({ code: 'STORAGE_REQUEST_ABORTED', status: 499 })
-    expect(detailsOf(error)).toMatchObject({ reason: 'AbortError' })
-    expect(calls).toEqual([])
-  })
+      expect(error).toMatchObject({ code: 'STORAGE_REQUEST_ABORTED', status: 499 })
+      expect(detailsOf(error)).toMatchObject({ reason: 'AbortError' })
+      expect(calls).toEqual([])
+    }
+  )
 
   it('names the key and the operation of an upload refused before any request, and not the configured bucket', async () => {
     const service = await storage()
 
     const error: unknown = await service
-      .upload({ key: 'k', body: Buffer.from('x'), contentType: 'x/y', abortSignal: AbortSignal.abort() })
+      .upload({
+        key: 'k',
+        body: Buffer.from('x'),
+        contentType: 'x/y',
+        abortSignal: AbortSignal.abort()
+      })
       .catch((err: unknown) => err)
 
     expect(detailsOf(error)).toMatchObject({ key: 'k', op: 'upload' })
@@ -249,15 +268,23 @@ describe('abortSignal', () => {
   it('names the reason by its type and never repeats its message', async () => {
     // A host tells its own timeout from a client disconnect by the name; the message is its business.
     const service = await storage()
-    const signal = AbortSignal.abort(new DOMException('took too long for SECRETEXAMPLE', 'TimeoutError'))
+    const signal = AbortSignal.abort(
+      new DOMException('took too long for SECRETEXAMPLE', 'TimeoutError')
+    )
 
-    const error: unknown = await service.head('k', { abortSignal: signal }).catch((err: unknown) => err)
+    const error: unknown = await service
+      .head('k', { abortSignal: signal })
+      .catch((err: unknown) => err)
 
     expect(detailsOf(error)).toMatchObject({ reason: 'TimeoutError' })
     expect(readable(error)).not.toContain('SECRETEXAMPLE')
   })
 
-  it.each([['a string', 'bye'], ['an object without a name', { code: 1 }], ['null', null]])(
+  it.each([
+    ['a string', 'bye'],
+    ['an object without a name', { code: 1 }],
+    ['null', null]
+  ])(
     'names a reason that is %s AbortError, since it has no name of its own',
     async (_label, reason) => {
       const service = await storage()
@@ -267,15 +294,20 @@ describe('abortSignal', () => {
         .catch((err: unknown) => err)
 
       expect(detailsOf(error)).toMatchObject({ reason: 'AbortError' })
-    },
+    }
   )
 
   it('drops an in-flight request when the signal fires, and the connection closes', async () => {
     hang = (call) => call.startsWith('HEAD')
     const service = await storage()
     const controller = new AbortController()
-    const pending = service.head('k', { abortSignal: controller.signal }).catch((err: unknown) => err)
-    await until(() => calls.some((call) => call.startsWith('HEAD')), 'the HEAD reached the stand-in')
+    const pending = service
+      .head('k', { abortSignal: controller.signal })
+      .catch((err: unknown) => err)
+    await until(
+      () => calls.some((call) => call.startsWith('HEAD')),
+      'the HEAD reached the stand-in'
+    )
     controller.abort()
 
     const error = await pending
@@ -288,7 +320,9 @@ describe('abortSignal', () => {
     hang = (call) => call.startsWith('HEAD')
     const service = await storage()
     const controller = new AbortController()
-    const pending = service.exists('k', { abortSignal: controller.signal }).catch((err: unknown) => err)
+    const pending = service
+      .exists('k', { abortSignal: controller.signal })
+      .catch((err: unknown) => err)
     await sleep(100)
     controller.abort()
 
@@ -307,7 +341,8 @@ describe('abortSignal', () => {
     const pending = service
       .upload({ key: 'k', body, contentType: 'x/y', abortSignal: controller.signal })
       .catch((err: unknown) => err)
-    for (let i = 0; i < 100 && !calls.some((c) => c.startsWith('PUT ?partNumber')); i += 1) await sleep(50)
+    for (let i = 0; i < 100 && !calls.some((c) => c.startsWith('PUT ?partNumber')); i += 1)
+      await sleep(50)
     controller.abort()
 
     const error = await pending
@@ -317,7 +352,7 @@ describe('abortSignal', () => {
       reason: 'AbortError',
       abort: 'completed',
       key: 'k',
-      op: 'upload-multipart',
+      op: 'upload-multipart'
     })
     expect(calls).toContain('DELETE ?uploadId=u1')
     expect(calls).not.toContain('POST ?uploadId=u1')
@@ -381,9 +416,9 @@ describe('abortSignal', () => {
       stream: new Readable({
         read() {
           markRead()
-        },
+        }
       }),
-      firstRead,
+      firstRead
     }
   }
 
@@ -392,8 +427,11 @@ describe('abortSignal', () => {
       'the pre-upload scan is buffering a silent stream',
       {
         validation: { maxSizeBytes: 10 * MIB },
-        scanner: { impl: { scan: () => Promise.resolve({ status: 'clean' as const, engine: 'e' }) }, mode: 'pre-upload' as const },
-      },
+        scanner: {
+          impl: { scan: () => Promise.resolve({ status: 'clean' as const, engine: 'e' }) },
+          mode: 'pre-upload' as const
+        }
+      }
     ],
     [
       'a custom validator is reading the head of a silent stream',
@@ -405,29 +443,32 @@ describe('abortSignal', () => {
               validate: async (context: { readBytes?: (maxBytes: number) => Promise<Buffer> }) => {
                 await context.readBytes?.(16)
                 return { ok: true as const }
-              },
-            },
-          ],
-        },
-      },
-    ],
-  ])('ends an upload and releases its stream when the signal fires while %s', async (_label, extra) => {
-    // Preparing the body happens before any request, so no SDK call carries the signal here.
-    const service = await storageWith(extra)
-    const controller = new AbortController()
-    const { stream: body, firstRead } = observedSilentStream()
-    const pending = service
-      .upload({ key: 'k', body, contentType: 'x/y', abortSignal: controller.signal })
-      .catch((err: unknown) => err)
-    await firstRead
-    controller.abort()
+              }
+            }
+          ]
+        }
+      }
+    ]
+  ])(
+    'ends an upload and releases its stream when the signal fires while %s',
+    async (_label, extra) => {
+      // Preparing the body happens before any request, so no SDK call carries the signal here.
+      const service = await storageWith(extra)
+      const controller = new AbortController()
+      const { stream: body, firstRead } = observedSilentStream()
+      const pending = service
+        .upload({ key: 'k', body, contentType: 'x/y', abortSignal: controller.signal })
+        .catch((err: unknown) => err)
+      await firstRead
+      controller.abort()
 
-    const error = await pending
+      const error = await pending
 
-    expect(error).toMatchObject({ code: 'STORAGE_REQUEST_ABORTED' })
-    expect(body.destroyed).toBe(true)
-    expect(calls).toEqual([])
-  })
+      expect(error).toMatchObject({ code: 'STORAGE_REQUEST_ABORTED' })
+      expect(body.destroyed).toBe(true)
+      expect(calls).toEqual([])
+    }
+  )
 
   it('ends an upload whose validator aborts the signal itself before waiting on a silent stream', async () => {
     // The abort happens inside the validator, before the library starts watching the signal.
@@ -441,10 +482,10 @@ describe('abortSignal', () => {
               controller.abort()
               await context.readBytes?.(16)
               return { ok: true as const }
-            },
-          },
-        ],
-      },
+            }
+          }
+        ]
+      }
     })
     const body = silentStream()
     const pending = service
@@ -471,7 +512,7 @@ describe('abortSignal', () => {
           pulled += 1
           this.push(Buffer.alloc(MIB, 7))
         }
-      },
+      }
     })
     const pending = service
       .upload({ key: 'k', body, contentType: 'x/y', abortSignal: controller.signal })
@@ -511,10 +552,10 @@ describe('abortSignal', () => {
                 return outcome === 'clean'
                   ? { status: 'clean' as const, engine: 'e' }
                   : { status: 'infected' as const, engine: 'e', threat: 't' }
-              },
-            },
-          },
-        },
+              }
+            }
+          }
+        }
       }
     }
 
@@ -522,7 +563,12 @@ describe('abortSignal', () => {
       const service = await storageWith(extra)
       const controller = new AbortController()
       const pending = service
-        .upload({ key: 'k', body: Buffer.from('x'), contentType: 'x/y', abortSignal: controller.signal })
+        .upload({
+          key: 'k',
+          body: Buffer.from('x'),
+          contentType: 'x/y',
+          abortSignal: controller.signal
+        })
         .catch((err: unknown) => err)
       for (let i = 0; i < 100 && !calls.includes('PUT '); i += 1) await sleep(25)
       await sleep(100)
@@ -545,7 +591,8 @@ describe('abortSignal', () => {
 
       await abortedDuringScan(scanner.options)
       scanner.settle('infected')
-      for (let i = 0; i < 40 && !calls.some((call) => call.startsWith('DELETE')); i += 1) await sleep(25)
+      for (let i = 0; i < 40 && !calls.some((call) => call.startsWith('DELETE')); i += 1)
+        await sleep(25)
 
       expect(calls.some((call) => call.startsWith('DELETE'))).toBe(true)
     })
@@ -583,7 +630,12 @@ describe('abortSignal', () => {
     expect(await listenersAt(controller.signal, baseline)).toBe(baseline)
 
     fail = () => false
-    await service.upload({ key: 'k', body: mibStream(6), contentType: 'x/y', abortSignal: controller.signal })
+    await service.upload({
+      key: 'k',
+      body: mibStream(6),
+      contentType: 'x/y',
+      abortSignal: controller.signal
+    })
     expect(await listenersAt(controller.signal, baseline)).toBe(baseline)
 
     hang = (call) => call.startsWith('HEAD')

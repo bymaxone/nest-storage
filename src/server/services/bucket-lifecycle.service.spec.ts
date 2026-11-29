@@ -10,7 +10,7 @@ import {
   GetBucketLifecycleConfigurationCommand,
   PutBucketLifecycleConfigurationCommand,
   type LifecycleRule,
-  type S3Client,
+  type S3Client
 } from '@aws-sdk/client-s3'
 import { BucketLifecycleService } from './bucket-lifecycle.service'
 import type { S3ClientProvider } from '../providers/s3-client.provider'
@@ -25,23 +25,23 @@ interface Harness {
 
 function makeService(
   overrides: Partial<BymaxStorageModuleOptions> = {},
-  configured = true,
+  configured = true
 ): Harness {
   const resolved = applyDefaults({
     endpoint: 'https://s3.example.com',
     region: 'us-east-1',
     bucket: 'test-bucket',
     credentials: { accessKeyId: 'k', secretAccessKey: 's' },
-    ...overrides,
+    ...overrides
   })
   const send = jest.fn()
   const s3Provider = {
     isConfigured: (): boolean => configured,
-    getClient: (): S3Client => ({ send }) as unknown as S3Client,
+    getClient: (): S3Client => ({ send }) as unknown as S3Client
   } as unknown as S3ClientProvider
   return {
     service: new BucketLifecycleService(resolved, s3Provider, new KeyResolverService(resolved)),
-    send,
+    send
   }
 }
 
@@ -53,13 +53,13 @@ function foreignRules(): LifecycleRule[] {
       Status: 'Enabled',
       Filter: { Prefix: 'reports/' },
       Transitions: [{ Days: 30, StorageClass: 'GLACIER' }],
-      Expiration: { Days: 365 },
+      Expiration: { Days: 365 }
     },
     {
       ID: 'abort-stale-uploads',
       Status: 'Enabled',
       Filter: { Prefix: '' },
-      AbortIncompleteMultipartUpload: { DaysAfterInitiation: 3 },
+      AbortIncompleteMultipartUpload: { DaysAfterInitiation: 3 }
     },
     {
       ID: 'tagged-scratch',
@@ -68,11 +68,11 @@ function foreignRules(): LifecycleRule[] {
         And: {
           Prefix: 'scratch/',
           Tags: [{ Key: 'tier', Value: 'tmp' }],
-          ObjectSizeGreaterThan: 10,
-        },
+          ObjectSizeGreaterThan: 10
+        }
       },
-      NoncurrentVersionExpiration: { NoncurrentDays: 5, NewerNoncurrentVersions: 2 },
-    },
+      NoncurrentVersionExpiration: { NoncurrentDays: 5, NewerNoncurrentVersions: 2 }
+    }
   ]
 }
 
@@ -80,13 +80,13 @@ function foreignRules(): LifecycleRule[] {
 function noSuchLifecycle(): Error {
   return Object.assign(new Error('The lifecycle configuration does not exist'), {
     name: 'NoSuchLifecycleConfiguration',
-    $metadata: { httpStatusCode: 404 },
+    $metadata: { httpStatusCode: 404 }
   })
 }
 
 function inputs(send: jest.Mock): Record<string, unknown>[] {
   return (send.mock.calls as [{ input: Record<string, unknown> }][]).map(
-    ([command]) => command.input,
+    ([command]) => command.input
   )
 }
 
@@ -146,7 +146,7 @@ describe('BucketLifecycleService.get', () => {
       ID: 'expire-tmp',
       Status: 'Enabled',
       Filter: { Prefix: 'tenant-a/expiring/' },
-      Expiration: { Days: 7 },
+      Expiration: { Days: 7 }
     }
     send.mockResolvedValueOnce({ Rules: [stored] })
     const [read] = await service.get()
@@ -166,14 +166,14 @@ describe('BucketLifecycleService.get', () => {
         {
           ID: 'and',
           Status: 'Enabled',
-          Filter: { And: { Prefix: 'tenant-a/y/', ObjectSizeGreaterThan: 5 } },
+          Filter: { And: { Prefix: 'tenant-a/y/', ObjectSizeGreaterThan: 5 } }
         },
         { ID: 'outside', Status: 'Enabled', Filter: { Prefix: 'tenant-b/x/' } },
         { ID: 'whole-bucket', Status: 'Enabled', Filter: { Prefix: '' } },
         { ID: 'tag-only', Status: 'Enabled', Filter: { Tag: { Key: 'k', Value: 'v' } } },
         { ID: 'legacy-inside', Status: 'Enabled', Prefix: 'tenant-a/z/' },
-        { ID: 'legacy-outside', Status: 'Enabled', Prefix: 'tenant-b/z/' },
-      ],
+        { ID: 'legacy-outside', Status: 'Enabled', Prefix: 'tenant-b/z/' }
+      ]
     })
     await expect(service.get()).resolves.toEqual([
       { ID: 'simple', Status: 'Enabled', Filter: { Prefix: 'x/' } },
@@ -182,17 +182,17 @@ describe('BucketLifecycleService.get', () => {
         ID: 'outside',
         Status: 'Enabled',
         Filter: { Prefix: 'tenant-b/x/' },
-        isOutsideKeyPrefix: true,
+        isOutsideKeyPrefix: true
       },
       { ID: 'whole-bucket', Status: 'Enabled', Filter: { Prefix: '' }, isOutsideKeyPrefix: true },
       {
         ID: 'tag-only',
         Status: 'Enabled',
         Filter: { Tag: { Key: 'k', Value: 'v' } },
-        isOutsideKeyPrefix: true,
+        isOutsideKeyPrefix: true
       },
       { ID: 'legacy-inside', Status: 'Enabled', Prefix: 'z/' },
-      { ID: 'legacy-outside', Status: 'Enabled', Prefix: 'tenant-b/z/', isOutsideKeyPrefix: true },
+      { ID: 'legacy-outside', Status: 'Enabled', Prefix: 'tenant-b/z/', isOutsideKeyPrefix: true }
     ])
   })
 
@@ -202,8 +202,8 @@ describe('BucketLifecycleService.get', () => {
     send
       .mockResolvedValueOnce({
         Rules: [
-          { ID: 'expire-tmp', Status: 'Enabled', Prefix: 'tenant-a/old/', Expiration: { Days: 1 } },
-        ],
+          { ID: 'expire-tmp', Status: 'Enabled', Prefix: 'tenant-a/old/', Expiration: { Days: 1 } }
+        ]
       })
       .mockResolvedValueOnce({})
     await service.upsert({ id: 'expire-tmp', prefix: 'expiring/', expirationDays: 7 })
@@ -212,8 +212,8 @@ describe('BucketLifecycleService.get', () => {
         ID: 'expire-tmp',
         Status: 'Enabled',
         Filter: { Prefix: 'tenant-a/expiring/' },
-        Expiration: { Days: 7 },
-      },
+        Expiration: { Days: 7 }
+      }
     ])
   })
 
@@ -222,7 +222,7 @@ describe('BucketLifecycleService.get', () => {
     const bare: LifecycleRule[] = [
       { ID: 'no-filter', Status: 'Enabled' },
       { ID: 'tag-only', Status: 'Enabled', Filter: { Tag: { Key: 'k', Value: 'v' } } },
-      { ID: 'and-no-prefix', Status: 'Enabled', Filter: { And: { ObjectSizeLessThan: 9 } } },
+      { ID: 'and-no-prefix', Status: 'Enabled', Filter: { And: { ObjectSizeLessThan: 9 } } }
     ]
     send.mockResolvedValueOnce({ Rules: [...foreignRules(), ...bare] })
     const rules = await service.get()
@@ -237,7 +237,7 @@ describe('BucketLifecycleService.get', () => {
       ID: 'keep',
       Status: 'Enabled',
       Filter: { Prefix: 'tenant-a/keep/' },
-      Expiration: { Days: 9 },
+      Expiration: { Days: 9 }
     }
     send.mockResolvedValueOnce({ Rules: [stored] }).mockResolvedValueOnce({})
     await service.upsert({ id: 'new', prefix: 'n/', expirationDays: 1 })
@@ -268,12 +268,12 @@ describe('BucketLifecycleService.get', () => {
     send.mockRejectedValueOnce(
       Object.assign(new Error('not implemented'), {
         name: 'NotImplemented',
-        $metadata: { httpStatusCode: 501 },
-      }),
+        $metadata: { httpStatusCode: 501 }
+      })
     )
     await expect(service.get()).rejects.toMatchObject({
       code: 'STORAGE_LIFECYCLE_UNSUPPORTED',
-      status: 501,
+      status: 501
     })
   })
 
@@ -282,8 +282,8 @@ describe('BucketLifecycleService.get', () => {
     send.mockRejectedValueOnce(
       Object.assign(new Error('denied'), {
         name: 'AccessDenied',
-        $metadata: { httpStatusCode: 403 },
-      }),
+        $metadata: { httpStatusCode: 403 }
+      })
     )
     const error = await rejection(service.get({ bucket: 'other' }))
     expect(error).toMatchObject({ code: 'STORAGE_PROVIDER_ERROR' })
@@ -300,7 +300,7 @@ describe('BucketLifecycleService.upsert', () => {
     await service.upsert(rule)
     expect(commandTypes(send)).toEqual([
       GetBucketLifecycleConfigurationCommand,
-      PutBucketLifecycleConfigurationCommand,
+      PutBucketLifecycleConfigurationCommand
     ])
     expect(inputs(send)[1]).toEqual({
       Bucket: 'test-bucket',
@@ -310,10 +310,10 @@ describe('BucketLifecycleService.upsert', () => {
             ID: 'expire-tmp',
             Status: 'Enabled',
             Filter: { Prefix: 'expiring/' },
-            Expiration: { Days: 7 },
-          },
-        ],
-      },
+            Expiration: { Days: 7 }
+          }
+        ]
+      }
     })
   })
 
@@ -336,7 +336,7 @@ describe('BucketLifecycleService.upsert', () => {
       ID: 'expire-tmp',
       Status: 'Disabled',
       Filter: { Prefix: 'old/' },
-      Expiration: { Days: 1 },
+      Expiration: { Days: 1 }
     })
     send.mockResolvedValueOnce({ Rules: existing }).mockResolvedValueOnce({})
     await service.upsert(rule)
@@ -345,13 +345,13 @@ describe('BucketLifecycleService.upsert', () => {
       'archive-reports',
       'expire-tmp',
       'abort-stale-uploads',
-      'tagged-scratch',
+      'tagged-scratch'
     ])
     expect(written[1]).toEqual({
       ID: 'expire-tmp',
       Status: 'Enabled',
       Filter: { Prefix: 'expiring/' },
-      Expiration: { Days: 7 },
+      Expiration: { Days: 7 }
     })
     expect(written[0]).toEqual(foreignRules()[0])
     expect(written[2]).toEqual(foreignRules()[1])
@@ -372,12 +372,12 @@ describe('BucketLifecycleService.upsert', () => {
     send
       .mockResolvedValueOnce({
         Rules: foreignRules(),
-        TransitionDefaultMinimumObjectSize: 'varies_by_storage_class',
+        TransitionDefaultMinimumObjectSize: 'varies_by_storage_class'
       })
       .mockResolvedValueOnce({})
     await service.upsert(rule)
     expect(inputs(send)[1]).toMatchObject({
-      TransitionDefaultMinimumObjectSize: 'varies_by_storage_class',
+      TransitionDefaultMinimumObjectSize: 'varies_by_storage_class'
     })
   })
 
@@ -407,15 +407,15 @@ describe('BucketLifecycleService.upsert', () => {
     send.mockResolvedValueOnce({ Rules: [] }).mockRejectedValueOnce(
       Object.assign(new Error('The XML you provided was not well-formed'), {
         name: 'MalformedXML',
-        $metadata: { httpStatusCode: 400, requestId: 'req-9' },
-      }),
+        $metadata: { httpStatusCode: 400, requestId: 'req-9' }
+      })
     )
     const error = await rejection(service.upsert(rule, { bucket: 'asked-bucket' }))
     expect(error).toMatchObject({ code: 'STORAGE_LIFECYCLE_REJECTED', status: 422 })
     expect(detailsOf(error)).toMatchObject({
       bucket: 'asked-bucket',
       op: 'lifecycle.upsert',
-      requestId: 'req-9',
+      requestId: 'req-9'
     })
   })
 
@@ -424,11 +424,11 @@ describe('BucketLifecycleService.upsert', () => {
     send.mockResolvedValueOnce({ Rules: [] }).mockRejectedValueOnce(
       Object.assign(new Error('nope'), {
         name: 'NotImplemented',
-        $metadata: { httpStatusCode: 501 },
-      }),
+        $metadata: { httpStatusCode: 501 }
+      })
     )
     await expect(service.upsert(rule)).rejects.toMatchObject({
-      code: 'STORAGE_LIFECYCLE_UNSUPPORTED',
+      code: 'STORAGE_LIFECYCLE_UNSUPPORTED'
     })
   })
 
@@ -437,8 +437,8 @@ describe('BucketLifecycleService.upsert', () => {
     send.mockRejectedValueOnce(
       Object.assign(new Error('boom'), {
         name: 'InternalError',
-        $metadata: { httpStatusCode: 500 },
-      }),
+        $metadata: { httpStatusCode: 500 }
+      })
     )
     await expect(service.upsert(rule)).rejects.toMatchObject({ code: 'STORAGE_PROVIDER_ERROR' })
     expect(send).toHaveBeenCalledTimes(1)
@@ -461,7 +461,7 @@ describe('BucketLifecycleService.upsert', () => {
       ID: 'expire-tmp',
       Status: 'Enabled',
       Filter: { Prefix: 'tenant-b/expiring/' },
-      Expiration: { Days: 3 },
+      Expiration: { Days: 3 }
     }
 
     it('refuses to replace a rule with the same id that keyPrefix does not confine, and writes nothing', async () => {
@@ -471,7 +471,7 @@ describe('BucketLifecycleService.upsert', () => {
       const error = await rejection(service.upsert(rule))
       expect(error).toMatchObject({ code: 'STORAGE_LIFECYCLE_RULE_INVALID' })
       expect(detailsOf(error)).toEqual({
-        reason: 'A rule with this id exists outside the module keyPrefix and is not changed',
+        reason: 'A rule with this id exists outside the module keyPrefix and is not changed'
       })
       expect(send).toHaveBeenCalledTimes(1)
     })
@@ -485,7 +485,7 @@ describe('BucketLifecycleService.upsert', () => {
       expect(putRules(send)[0]).toEqual({ ...outside, ID: 'theirs' })
       expect(putRules(send)[1]).toMatchObject({
         ID: 'expire-tmp',
-        Filter: { Prefix: 'tenant-a/expiring/' },
+        Filter: { Prefix: 'tenant-a/expiring/' }
       })
     })
   })
@@ -496,49 +496,49 @@ describe('BucketLifecycleService.upsert', () => {
       [
         'an id longer than 255 characters',
         { ...rule, id: 'x'.repeat(256) },
-        'Rule id must be at most 255 characters',
+        'Rule id must be at most 255 characters'
       ],
       [
         'a non-string id',
         { ...rule, id: 7 as unknown as string },
-        'Rule id must be a non-empty string',
+        'Rule id must be a non-empty string'
       ],
       ['an empty prefix', { ...rule, prefix: '' }, 'Prefix must be a non-empty string'],
       [
         'a non-string prefix',
         { ...rule, prefix: 12 as unknown as string },
-        'Prefix must be a non-empty string',
+        'Prefix must be a non-empty string'
       ],
       [
         'zero days',
         { ...rule, expirationDays: 0 },
-        'expirationDays must be an integer of at least 1',
+        'expirationDays must be an integer of at least 1'
       ],
       [
         'negative days',
         { ...rule, expirationDays: -3 },
-        'expirationDays must be an integer of at least 1',
+        'expirationDays must be an integer of at least 1'
       ],
       [
         'fractional days',
         { ...rule, expirationDays: 1.5 },
-        'expirationDays must be an integer of at least 1',
+        'expirationDays must be an integer of at least 1'
       ],
       [
         'NaN days',
         { ...rule, expirationDays: Number.NaN },
-        'expirationDays must be an integer of at least 1',
+        'expirationDays must be an integer of at least 1'
       ],
       [
         'Infinity days',
         { ...rule, expirationDays: Number.POSITIVE_INFINITY },
-        'expirationDays must be an integer of at least 1',
+        'expirationDays must be an integer of at least 1'
       ],
       [
         'string days',
         { ...rule, expirationDays: '7' as unknown as number },
-        'expirationDays must be an integer of at least 1',
-      ],
+        'expirationDays must be an integer of at least 1'
+      ]
     ])(
       'rejects %s with STORAGE_LIFECYCLE_RULE_INVALID and says why, before touching S3',
       async (_label, input, reason) => {
@@ -547,7 +547,7 @@ describe('BucketLifecycleService.upsert', () => {
         expect(error).toMatchObject({ code: 'STORAGE_LIFECYCLE_RULE_INVALID', status: 400 })
         expect(detailsOf(error)).toEqual({ reason })
         expect(send).not.toHaveBeenCalled()
-      },
+      }
     )
 
     it('accepts a 255-character id and a one-day expiration', async () => {
@@ -561,11 +561,11 @@ describe('BucketLifecycleService.upsert', () => {
     it.each([
       ['a leading slash', '/expiring/'],
       ['a parent segment', '../expiring/'],
-      ['a null byte', 'exp\0iring/'],
+      ['a null byte', 'exp\0iring/']
     ])('runs the prefix through the key guard and rejects %s', async (_label, prefix) => {
       const { service, send } = makeService()
       await expect(service.upsert({ ...rule, prefix })).rejects.toMatchObject({
-        code: 'STORAGE_KEY_INVALID',
+        code: 'STORAGE_KEY_INVALID'
       })
       expect(send).not.toHaveBeenCalled()
     })
@@ -581,14 +581,14 @@ describe('BucketLifecycleService.remove', () => {
         ID: 'expire-tmp',
         Status: 'Enabled',
         Filter: { Prefix: 'expiring/' },
-        Expiration: { Days: 7 },
-      },
+        Expiration: { Days: 7 }
+      }
     ]
     send.mockResolvedValueOnce({ Rules: withOwned }).mockResolvedValueOnce({})
     await expect(service.remove('expire-tmp')).resolves.toBe(true)
     expect(commandTypes(send)).toEqual([
       GetBucketLifecycleConfigurationCommand,
-      PutBucketLifecycleConfigurationCommand,
+      PutBucketLifecycleConfigurationCommand
     ])
     expect(putRules(send)).toEqual(foreignRules())
   })
@@ -603,15 +603,15 @@ describe('BucketLifecycleService.remove', () => {
             ID: 'expire-tmp',
             Status: 'Enabled',
             Filter: { Prefix: 'expiring/' },
-            Expiration: { Days: 7 },
-          },
-        ],
+            Expiration: { Days: 7 }
+          }
+        ]
       })
       .mockResolvedValueOnce({})
     await expect(service.remove('expire-tmp')).resolves.toBe(true)
     expect(commandTypes(send)).toEqual([
       GetBucketLifecycleConfigurationCommand,
-      DeleteBucketLifecycleCommand,
+      DeleteBucketLifecycleCommand
     ])
     expect(inputs(send)[1]).toEqual({ Bucket: 'test-bucket' })
   })
@@ -624,12 +624,12 @@ describe('BucketLifecycleService.remove', () => {
           ID: 'theirs',
           Status: 'Enabled',
           Filter: { Prefix: 'tenant-b/' },
-          Expiration: { Days: 3 },
-        },
-      ],
+          Expiration: { Days: 3 }
+        }
+      ]
     })
     await expect(service.remove('theirs')).rejects.toMatchObject({
-      code: 'STORAGE_LIFECYCLE_RULE_INVALID',
+      code: 'STORAGE_LIFECYCLE_RULE_INVALID'
     })
     expect(send).toHaveBeenCalledTimes(1)
   })
@@ -654,14 +654,14 @@ describe('BucketLifecycleService.remove', () => {
       .mockResolvedValueOnce({
         Rules: [
           ...foreignRules(),
-          { ID: 'gone', Status: 'Enabled', Filter: { Prefix: 'g/' }, Expiration: { Days: 2 } },
+          { ID: 'gone', Status: 'Enabled', Filter: { Prefix: 'g/' }, Expiration: { Days: 2 } }
         ],
-        TransitionDefaultMinimumObjectSize: 'all_storage_classes_128K',
+        TransitionDefaultMinimumObjectSize: 'all_storage_classes_128K'
       })
       .mockResolvedValueOnce({})
     await service.remove('gone')
     expect(inputs(send)[1]).toMatchObject({
-      TransitionDefaultMinimumObjectSize: 'all_storage_classes_128K',
+      TransitionDefaultMinimumObjectSize: 'all_storage_classes_128K'
     })
   })
 
@@ -670,14 +670,14 @@ describe('BucketLifecycleService.remove', () => {
     send
       .mockResolvedValueOnce({
         Rules: [
-          { ID: 'only', Status: 'Enabled', Filter: { Prefix: 'o/' }, Expiration: { Days: 2 } },
-        ],
+          { ID: 'only', Status: 'Enabled', Filter: { Prefix: 'o/' }, Expiration: { Days: 2 } }
+        ]
       })
       .mockRejectedValueOnce(
         Object.assign(new Error('nope'), {
           name: 'MethodNotAllowed',
-          $metadata: { httpStatusCode: 405 },
-        }),
+          $metadata: { httpStatusCode: 405 }
+        })
       )
     const error = await rejection(service.remove('only', { bucket: 'asked-bucket' }))
     expect(error).toMatchObject({ code: 'STORAGE_LIFECYCLE_UNSUPPORTED' })
@@ -696,7 +696,7 @@ describe('BucketLifecycleService.remove', () => {
   it.each([
     ['an empty id', '', 'Rule id must be a non-empty string'],
     ['a non-string id', 5 as unknown as string, 'Rule id must be a non-empty string'],
-    ['an id longer than 255 characters', 'x'.repeat(256), 'Rule id must be at most 255 characters'],
+    ['an id longer than 255 characters', 'x'.repeat(256), 'Rule id must be at most 255 characters']
   ])(
     'rejects %s with STORAGE_LIFECYCLE_RULE_INVALID and says why, before touching S3',
     async (_label, id, reason) => {
@@ -705,7 +705,7 @@ describe('BucketLifecycleService.remove', () => {
       expect(error).toMatchObject({ code: 'STORAGE_LIFECYCLE_RULE_INVALID' })
       expect(detailsOf(error)).toEqual({ reason })
       expect(send).not.toHaveBeenCalled()
-    },
+    }
   )
 
   it('throws STORAGE_NOT_CONFIGURED without credentials', async () => {

@@ -23,7 +23,7 @@ function toListedObject(obj: S3ListEntry, stripPrefix: (key: string) => string):
     size: obj.Size ?? 0,
     etag: obj.ETag ?? '',
     lastModified: obj.LastModified ?? new Date(0),
-    ...(obj.StorageClass !== undefined ? { storageClass: obj.StorageClass } : {}),
+    ...(obj.StorageClass !== undefined ? { storageClass: obj.StorageClass } : {})
   }
 }
 
@@ -36,7 +36,7 @@ function toListedObject(obj: S3ListEntry, stripPrefix: (key: string) => string):
  */
 export function toListResult(
   response: ListObjectsV2CommandOutput,
-  stripPrefix: (key: string) => string,
+  stripPrefix: (key: string) => string
 ): ListResult {
   const objects = (response.Contents ?? []).map((obj) => toListedObject(obj, stripPrefix))
   const commonPrefixes = (response.CommonPrefixes ?? [])
@@ -49,6 +49,6 @@ export function toListResult(
     isTruncated: response.IsTruncated ?? false,
     ...(response.NextContinuationToken !== undefined
       ? { nextContinuationToken: response.NextContinuationToken }
-      : {}),
+      : {})
   }
 }

@@ -17,7 +17,7 @@ const base = {
   endpoint: 'http://localhost',
   region: 'us-east-1',
   bucket: 'b',
-  credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+  credentials: { accessKeyId: 'k', secretAccessKey: 's' }
 }
 
 /** An object whose `key` is a getter that serves `values` in turn, the last one for every later read. */
@@ -30,7 +30,7 @@ function serving(key: string, values: unknown[], reads: string[]): Record<string
       const value = values[Math.min(index, values.length - 1)]
       index += 1
       return value
-    },
+    }
   })
 }
 
@@ -43,7 +43,7 @@ describe('snapshotOptions', () => {
       signedUrls: { maxTtlSeconds: 90, extra: 1 },
       multipart: { queueSize: 2 },
       validation: { maxSizeBytes: 5, mimeWhitelist: ['a/b'] },
-      scanner: { impl: scanner, mode: 'post-upload' },
+      scanner: { impl: scanner, mode: 'post-upload' }
     }) as Record<string, Record<string, unknown>>
 
     expect(snapshot).toEqual({
@@ -52,12 +52,14 @@ describe('snapshotOptions', () => {
       signedUrls: { maxTtlSeconds: 90 },
       multipart: { queueSize: 2 },
       validation: { maxSizeBytes: 5, mimeWhitelist: ['a/b'] },
-      scanner: { impl: { scan: expect.any(Function) as unknown }, mode: 'post-upload' },
+      scanner: { impl: { scan: expect.any(Function) as unknown }, mode: 'post-upload' }
     })
   })
 
   it('keeps a scanner implementation that is not an object, for validation to refuse', () => {
-    expect(snapshotOptions({ ...base, scanner: { impl: 'x' } })).toMatchObject({ scanner: { impl: 'x' } })
+    expect(snapshotOptions({ ...base, scanner: { impl: 'x' } })).toMatchObject({
+      scanner: { impl: 'x' }
+    })
   })
 
   it('copies the scanner implementation once: scan is read once and bound, and a planted scan is not one', () => {
@@ -68,12 +70,12 @@ describe('snapshotOptions', () => {
         return function (this: unknown) {
           return Promise.resolve({ status: 'clean', engine: String(this === impl) })
         }
-      },
+      }
     }
     const planted = Object.defineProperty(Object.prototype, 'scan', {
       value: () => Promise.resolve({ status: 'clean' }),
       configurable: true,
-      writable: true,
+      writable: true
     })
     try {
       const copied = snapshotOptions({ ...base, scanner: { impl } }) as {
@@ -99,17 +101,17 @@ describe('snapshotOptions', () => {
   it('keeps a value that is not an object where an object is expected, for validation to refuse', () => {
     expect(snapshotOptions({ ...base, scanner: 'on', validation: null })).toMatchObject({
       scanner: 'on',
-      validation: null,
+      validation: null
     })
     expect(snapshotOptions('not options')).toBe('not options')
     expect(snapshotOptions(null)).toBeNull()
     expect(
       snapshotOptions({
         ...base,
-        validation: { mimeWhitelist: 'image/png', customValidators: { s: 1 } },
-      }),
+        validation: { mimeWhitelist: 'image/png', customValidators: { s: 1 } }
+      })
     ).toMatchObject({
-      validation: { mimeWhitelist: 'image/png', customValidators: { s: 1 } },
+      validation: { mimeWhitelist: 'image/png', customValidators: { s: 1 } }
     })
   })
 
@@ -118,7 +120,7 @@ describe('snapshotOptions', () => {
     Object.defineProperty(credentials, 'accessKeyId', { get: () => 'key-id', enumerable: false })
     Object.defineProperty(credentials, 'secretAccessKey', {
       get: () => 'secret',
-      enumerable: false,
+      enumerable: false
     })
     const options = { ...base, credentials }
     Object.defineProperty(options, 'maxAttempts', { get: () => 7, enumerable: false })
@@ -142,7 +144,7 @@ describe('snapshotOptions', () => {
     }
 
     expect(snapshotOptions({ ...base, validation: new Group() })).toMatchObject({
-      validation: { maxSizeBytes: 1234 },
+      validation: { maxSizeBytes: 1234 }
     })
   })
 
@@ -189,11 +191,11 @@ describe('snapshotOptions', () => {
           ? function (this: unknown, context: unknown) {
               return Promise.resolve({
                 ok: true as const,
-                seen: this === validator ? context : 'wrong this',
+                seen: this === validator ? context : 'wrong this'
               })
             }
           : () => Promise.resolve({ ok: true as const, seen: 'second read' })
-      },
+      }
     }
 
     const copy = snapshotOptions({ ...base, validation: { customValidators: [validator] } }) as {
@@ -204,7 +206,7 @@ describe('snapshotOptions', () => {
 
     expect(await copy.validation.customValidators[0]?.validate('ctx')).toStrictEqual({
       ok: true,
-      seen: 'ctx',
+      seen: 'ctx'
     })
     expect(reads).toBe(1)
   })
@@ -222,7 +224,7 @@ describe('snapshotOptions', () => {
   it('copies a validator that has no name without adding one', () => {
     const copy = snapshotOptions({
       ...base,
-      validation: { customValidators: [{ validate: () => Promise.resolve({ ok: true }) }] },
+      validation: { customValidators: [{ validate: () => Promise.resolve({ ok: true }) }] }
     }) as { validation: { customValidators: object[] } }
 
     expect(Object.keys(copy.validation.customValidators[0] ?? {})).toStrictEqual(['validate'])
@@ -235,10 +237,10 @@ describe('forRoot refuses an option group of the wrong kind', () => {
     (group) => {
       for (const value of [[], ['x']]) {
         expect(() => BymaxStorageModule.forRoot({ ...base, [group]: value })).toThrow(
-          expect.objectContaining({ code: 'STORAGE_INVALID_CONFIG' }) as Error,
+          expect.objectContaining({ code: 'STORAGE_INVALID_CONFIG' }) as Error
         )
       }
-    },
+    }
   )
 
   it('keeps an array where an option group is expected, for validation to refuse', () => {
@@ -246,7 +248,7 @@ describe('forRoot refuses an option group of the wrong kind', () => {
 
     expect(snapshotOptions({ ...base, validation: list })).toMatchObject({ validation: list })
     expect(
-      (snapshotOptions({ ...base, validation: list }) as { validation: unknown }).validation,
+      (snapshotOptions({ ...base, validation: list }) as { validation: unknown }).validation
     ).toBe(list)
   })
 })
@@ -259,7 +261,7 @@ describe('forRoot reads each option once', () => {
     ['validation', 'maxSizeBytes', [1000, Number.NaN]],
     ['validation', 'mimeWhitelist', [['image/png'], 'x']],
     ['signedUrls', 'maxTtlSeconds', [3600, Number.NaN]],
-    ['multipart', 'queueSize', [4, Number.POSITIVE_INFINITY]],
+    ['multipart', 'queueSize', [4, Number.POSITIVE_INFINITY]]
   ] as [string, string, unknown[]][])(
     '%s.%s: a value that is valid once and hostile after is read once',
     async (group, key, values) => {
@@ -268,7 +270,7 @@ describe('forRoot reads each option once', () => {
       if (group === 'scanner') groupValue.impl = scanner
 
       const moduleRef = await Test.createTestingModule({
-        imports: [BymaxStorageModule.forRoot({ ...base, [group]: groupValue })],
+        imports: [BymaxStorageModule.forRoot({ ...base, [group]: groupValue })]
       }).compile()
       const resolved = moduleRef.get<ResolvedBymaxStorageOptions>(BYMAX_STORAGE_OPTIONS)
       await moduleRef.close()
@@ -276,13 +278,13 @@ describe('forRoot reads each option once', () => {
       expect(reads).toEqual([key])
       const resolvedGroup = resolved[group as 'scanner'] as unknown as Record<string, unknown>
       expect(resolvedGroup[key]).toEqual(values[0])
-    },
+    }
   )
 
   it.each([
     ['region', ['us-east-1', 'bad region']],
     ['bucket', ['b', '']],
-    ['keyPrefix', ['p', 5]],
+    ['keyPrefix', ['p', 5]]
   ] as [string, unknown[]][])(
     '%s: a top-level value that is valid once and hostile after is read once',
     async (key, values) => {
@@ -295,18 +297,18 @@ describe('forRoot reads each option once', () => {
             get: () => {
               reads.push(key)
               return values[Math.min(reads.length - 1, values.length - 1)]
-            },
-          },
-        },
+            }
+          }
+        }
       )
 
       const moduleRef = await Test.createTestingModule({
-        imports: [BymaxStorageModule.forRoot(options)],
+        imports: [BymaxStorageModule.forRoot(options)]
       }).compile()
       await moduleRef.close()
 
       expect(reads).toEqual([key])
-    },
+    }
   )
 
   it('reads the credentials once', async () => {
@@ -319,20 +321,20 @@ describe('forRoot reads each option once', () => {
           get: () => {
             reads.push('accessKeyId')
             return 'k'
-          },
+          }
         },
         secretAccessKey: {
           enumerable: true,
           get: () => {
             reads.push('secretAccessKey')
             return 's'
-          },
-        },
-      },
+          }
+        }
+      }
     )
 
     const moduleRef = await Test.createTestingModule({
-      imports: [BymaxStorageModule.forRoot({ ...base, credentials } as never)],
+      imports: [BymaxStorageModule.forRoot({ ...base, credentials } as never)]
     }).compile()
     await moduleRef.close()
 
@@ -349,7 +351,7 @@ describe('forRoot reads each option once', () => {
         if (key !== 'length') return Reflect.get(target, key) as unknown
         lengthReads += 1
         return lengthReads === 1 ? 2 : 1_000_000_000
-      },
+      }
     })
 
     const copy = snapshotOptions({ ...base, validation: { mimeWhitelist: lying } }) as {
@@ -370,7 +372,7 @@ describe('forRoot reads each option once', () => {
         if (key !== 'length') return Reflect.get(target, key) as unknown
         lengthReads += 1
         return lengthReads === 1 ? 5 : 2
-      },
+      }
     })
 
     const copy = snapshotOptions({ ...base, validation: { mimeWhitelist: shrinking } }) as {
@@ -382,7 +384,7 @@ describe('forRoot reads each option once', () => {
       'image/jpeg',
       undefined,
       undefined,
-      undefined,
+      undefined
     ])
     expect(lengthReads).toBe(1)
   })

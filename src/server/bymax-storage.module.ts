@@ -14,12 +14,12 @@ import {
   BYMAX_STORAGE_IDEMPOTENCY_CACHE,
   BYMAX_STORAGE_OPTIONS,
   BYMAX_STORAGE_S3_CLIENT,
-  BYMAX_STORAGE_UPLOAD_VALIDATORS,
+  BYMAX_STORAGE_UPLOAD_VALIDATORS
 } from './bymax-storage.constants'
 import type {
   BymaxStorageModuleAsyncOptions,
   BymaxStorageModuleOptions,
-  BymaxStorageModuleOptionsFactory,
+  BymaxStorageModuleOptionsFactory
 } from './interfaces/storage-module-options.interface'
 import { isOwnRefusal, validateOptions } from './config/validate-options'
 import { applyDefaults } from './config/apply-defaults'
@@ -27,7 +27,7 @@ import { snapshotOptions } from './config/snapshot-options'
 import type { ResolvedBymaxStorageOptions } from './config/resolved-options'
 import {
   DEFAULT_IDEMPOTENCY_CACHE_MAX_ENTRIES,
-  DEFAULT_IDEMPOTENCY_CACHE_TTL_MS,
+  DEFAULT_IDEMPOTENCY_CACHE_TTL_MS
 } from './constants/default-options.constants'
 import { S3ClientProvider } from './providers/s3-client.provider'
 import { BucketLifecycleService } from './services/bucket-lifecycle.service'
@@ -55,7 +55,7 @@ function refuseUnreadable(error: unknown): never {
     undefined,
     { reason: 'the options could not be read' },
     undefined,
-    error,
+    error
   )
 }
 
@@ -73,7 +73,7 @@ function resolveAsyncOptions(raw: BymaxStorageModuleOptions): ResolvedBymaxStora
  * object that throws there, or a factory that fails, is refused the same way.
  */
 async function resolveProducedOptions(
-  produce: () => BymaxStorageModuleOptions | Promise<BymaxStorageModuleOptions>,
+  produce: () => BymaxStorageModuleOptions | Promise<BymaxStorageModuleOptions>
 ): Promise<ResolvedBymaxStorageOptions> {
   try {
     return resolveOptions(await verdictOf(produce()))
@@ -96,7 +96,7 @@ function resolveOptions(raw: BymaxStorageModuleOptions): ResolvedBymaxStorageOpt
       message:
         'signedUrls.maxTtlSeconds exceeds the SigV4 presigned-URL limit; the limit is used instead',
       configuredSeconds: configured,
-      appliedSeconds: resolved.signedUrls.maxTtlSeconds,
+      appliedSeconds: resolved.signedUrls.maxTtlSeconds
     })
   }
   return resolved
@@ -127,15 +127,15 @@ export class BymaxStorageModule {
       { provide: BYMAX_STORAGE_OPTIONS, useValue: resolved },
       {
         provide: BYMAX_STORAGE_UPLOAD_VALIDATORS,
-        useValue: resolved.validation?.customValidators ?? [],
+        useValue: resolved.validation?.customValidators ?? []
       },
       { provide: BYMAX_STORAGE_FILE_SCANNER, useValue: resolved.scanner?.impl ?? null },
-      ...BymaxStorageModule.buildCoreProviders(),
+      ...BymaxStorageModule.buildCoreProviders()
     ]
     return {
       module: BymaxStorageModule,
       providers,
-      exports: BymaxStorageModule.buildExports(),
+      exports: BymaxStorageModule.buildExports()
     }
   }
 
@@ -171,20 +171,20 @@ export class BymaxStorageModule {
         provide: BYMAX_STORAGE_UPLOAD_VALIDATORS,
         useFactory: (resolved: ResolvedBymaxStorageOptions) =>
           resolved.validation?.customValidators ?? [],
-        inject: [BYMAX_STORAGE_OPTIONS],
+        inject: [BYMAX_STORAGE_OPTIONS]
       },
       {
         provide: BYMAX_STORAGE_FILE_SCANNER,
         useFactory: (resolved: ResolvedBymaxStorageOptions) => resolved.scanner?.impl ?? null,
-        inject: [BYMAX_STORAGE_OPTIONS],
+        inject: [BYMAX_STORAGE_OPTIONS]
       },
-      ...BymaxStorageModule.buildCoreProviders(),
+      ...BymaxStorageModule.buildCoreProviders()
     ]
     return {
       module: BymaxStorageModule,
       imports: asyncOptions.imports ?? [],
       providers,
-      exports: BymaxStorageModule.buildExports(),
+      exports: BymaxStorageModule.buildExports()
     }
   }
 
@@ -199,8 +199,8 @@ export class BymaxStorageModule {
         useFactory: (): IdempotencyCache =>
           new IdempotencyCache(
             DEFAULT_IDEMPOTENCY_CACHE_MAX_ENTRIES,
-            DEFAULT_IDEMPOTENCY_CACHE_TTL_MS,
-          ),
+            DEFAULT_IDEMPOTENCY_CACHE_TTL_MS
+          )
       },
       // The counts and the span seam the services report to; the optional `observability` subpath reads the tally.
       StorageMetricsTally,
@@ -218,8 +218,8 @@ export class BymaxStorageModule {
         // without credentials (resolves to null until configured).
         provide: BYMAX_STORAGE_S3_CLIENT,
         useFactory: (provider: S3ClientProvider): S3Client | null => provider.getClientOrNull(),
-        inject: [S3ClientProvider],
-      },
+        inject: [S3ClientProvider]
+      }
     ]
   }
 
@@ -237,7 +237,7 @@ export class BymaxStorageModule {
       BYMAX_STORAGE_OPTIONS,
       BYMAX_STORAGE_S3_CLIENT,
       BYMAX_STORAGE_UPLOAD_VALIDATORS,
-      BYMAX_STORAGE_FILE_SCANNER,
+      BYMAX_STORAGE_FILE_SCANNER
     ]
   }
 
@@ -246,7 +246,7 @@ export class BymaxStorageModule {
    * that must be registered so Nest can instantiate and inject it.
    */
   private static buildAsyncOptionsProviders(
-    asyncOptions: BymaxStorageModuleAsyncOptions,
+    asyncOptions: BymaxStorageModuleAsyncOptions
   ): Provider[] {
     const optionsProvider = BymaxStorageModule.createAsyncOptionsProvider(asyncOptions)
     if (asyncOptions.useClass) {
@@ -257,14 +257,14 @@ export class BymaxStorageModule {
 
   /** Builds the `BYMAX_STORAGE_OPTIONS` provider from the async descriptor. */
   private static createAsyncOptionsProvider(
-    asyncOptions: BymaxStorageModuleAsyncOptions,
+    asyncOptions: BymaxStorageModuleAsyncOptions
   ): Provider {
     const { useFactory, useClass, useExisting } = asyncOptions
     if (useFactory) {
       return {
         provide: BYMAX_STORAGE_OPTIONS,
         useFactory: (...args: unknown[]) => resolveProducedOptions(() => useFactory(...args)),
-        inject: [...(asyncOptions.inject ?? [])],
+        inject: [...(asyncOptions.inject ?? [])]
       }
     }
     const factoryToken = useClass ?? useExisting
@@ -273,7 +273,7 @@ export class BymaxStorageModule {
         provide: BYMAX_STORAGE_OPTIONS,
         useFactory: (factory: BymaxStorageModuleOptionsFactory) =>
           resolveProducedOptions(() => factory.createStorageOptions()),
-        inject: [factoryToken],
+        inject: [factoryToken]
       }
     }
     throw new Error('BymaxStorageModule.forRootAsync requires useFactory, useClass, or useExisting')

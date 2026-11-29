@@ -4,7 +4,7 @@
  * @layer server/services
  */
 jest.mock('@aws-sdk/s3-request-presigner', () => ({
-  getSignedUrl: jest.fn(),
+  getSignedUrl: jest.fn()
 }))
 
 import { Test } from '@nestjs/testing'
@@ -25,7 +25,7 @@ jest.mock('../utils/prototype-guard', () => {
     assertCleanRoot: (): void => {
       scans()
       actual.assertCleanRoot()
-    },
+    }
   }
 })
 
@@ -38,7 +38,7 @@ async function service(): Promise<SignedUrlService> {
     signedUrls: { defaultGetTtlSeconds: 300, defaultPutTtlSeconds: 300, maxTtlSeconds: 604800 },
     keyPrefix: '',
     hasCredentials: true,
-    region: 'us-east-1',
+    region: 'us-east-1'
   } as unknown as ResolvedBymaxStorageOptions
   const module = await Test.createTestingModule({
     providers: [
@@ -46,10 +46,10 @@ async function service(): Promise<SignedUrlService> {
       { provide: BYMAX_STORAGE_OPTIONS, useValue: options },
       {
         provide: S3ClientProvider,
-        useValue: { isConfigured: () => true, getClient: () => client },
+        useValue: { isConfigured: () => true, getClient: () => client }
       },
-      { provide: KeyResolverService, useValue: { normalize: (key: string) => key } },
-    ],
+      { provide: KeyResolverService, useValue: { normalize: (key: string) => key } }
+    ]
   }).compile()
   return module.get(SignedUrlService)
 }

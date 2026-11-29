@@ -25,28 +25,42 @@ const base = {
   bucket: CONFIG_BUCKET,
   keyPrefix: CONFIG_PREFIX,
   maxAttempts: 1,
-  credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+  credentials: { accessKeyId: 'k', secretAccessKey: 's' }
 }
 
 type Run = (s: StorageService, key: string, bucket?: string) => Promise<unknown>
 
 const calls: [string, Run][] = [
-  ['upload', (s, key, bucket) => s.upload({ key, body: Buffer.from('x'), contentType: 'text/plain', ...(bucket ? { bucket } : {}) })],
+  [
+    'upload',
+    (s, key, bucket) =>
+      s.upload({
+        key,
+        body: Buffer.from('x'),
+        contentType: 'text/plain',
+        ...(bucket ? { bucket } : {})
+      })
+  ],
   ['head', (s, key, bucket) => s.head(key, bucket ? { bucket } : undefined)],
   ['download', (s, key, bucket) => s.download({ key, ...(bucket ? { bucket } : {}) })],
   ['downloadBuffer', (s, key, bucket) => s.downloadBuffer({ key, ...(bucket ? { bucket } : {}) })],
   ['delete', (s, key, bucket) => s.delete(key, bucket ? { bucket } : undefined)],
-  ['copy', (s, key, bucket) => s.copy({ sourceKey: key, destinationKey: key, ...(bucket ? { sourceBucket: bucket } : {}) })],
+  [
+    'copy',
+    (s, key, bucket) =>
+      s.copy({ sourceKey: key, destinationKey: key, ...(bucket ? { sourceBucket: bucket } : {}) })
+  ]
 ]
 
 /** The error a call ends with, as its whole response body. */
-async function failure(run: () => Promise<unknown>): Promise<{ text: string; details: Record<string, unknown> }> {
+async function failure(
+  run: () => Promise<unknown>
+): Promise<{ text: string; details: Record<string, unknown> }> {
   try {
     await run()
   } catch (error) {
     const response = (error as { getResponse?: () => unknown }).getResponse?.() as
-      | { error?: { details?: Record<string, unknown> } }
-      | undefined
+      { error?: { details?: Record<string, unknown> } } | undefined
     return { text: JSON.stringify(response), details: response?.error?.details ?? {} }
   }
   throw new Error('the call did not fail')
@@ -58,7 +72,9 @@ describe('the strings an error carries', () => {
 
   beforeAll(async () => {
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
-    moduleRef = await Test.createTestingModule({ imports: [BymaxStorageModule.forRoot(base)] }).compile()
+    moduleRef = await Test.createTestingModule({
+      imports: [BymaxStorageModule.forRoot(base)]
+    }).compile()
     storage = moduleRef.get(StorageService)
   })
 
@@ -97,10 +113,14 @@ describe('the strings an error carries', () => {
 
   it('leaves the configured whitelist out of the MIME refusal and keeps the type the caller sent', async () => {
     const module = await Test.createTestingModule({
-      imports: [BymaxStorageModule.forRoot({ ...base, validation: { mimeWhitelist: [CONFIG_MIME] } })],
+      imports: [
+        BymaxStorageModule.forRoot({ ...base, validation: { mimeWhitelist: [CONFIG_MIME] } })
+      ]
     }).compile()
     const { text, details } = await failure(() =>
-      module.get(StorageService).upload({ key: CALLER_KEY, body: Buffer.from('x'), contentType: 'text/plain' }),
+      module
+        .get(StorageService)
+        .upload({ key: CALLER_KEY, body: Buffer.from('x'), contentType: 'text/plain' })
     )
     await module.close()
 
@@ -113,10 +133,17 @@ describe('the strings an error carries', () => {
     it('keeps the key the caller passed and leaves out the configured prefix and bucket', async () => {
       const never = { scan: () => new Promise<never>(() => undefined) }
       const module = await Test.createTestingModule({
-        imports: [BymaxStorageModule.forRoot({ ...base, scanner: { impl: never, mode: 'pre-upload', timeoutMs: 20 } })],
+        imports: [
+          BymaxStorageModule.forRoot({
+            ...base,
+            scanner: { impl: never, mode: 'pre-upload', timeoutMs: 20 }
+          })
+        ]
       }).compile()
       const { text, details } = await failure(() =>
-        module.get(StorageService).upload({ key: CALLER_KEY, body: Buffer.from('x'), contentType: 'text/plain' }),
+        module
+          .get(StorageService)
+          .upload({ key: CALLER_KEY, body: Buffer.from('x'), contentType: 'text/plain' })
       )
       await module.close()
 

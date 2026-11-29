@@ -55,7 +55,7 @@ function trapped<T extends object>(target: T, sweep: Sweep, nested = false): T {
     getPrototypeOf(object) {
       reach()
       return Reflect.getPrototypeOf(object)
-    },
+    }
   }
   return new Proxy(target, handler)
 }
@@ -79,13 +79,13 @@ function fullOptions(): Record<string, unknown> {
     validation: {
       mimeWhitelist: ['image/*'],
       maxSizeBytes: 1024,
-      customValidators: [{ validate: () => Promise.resolve() }],
+      customValidators: [{ validate: () => Promise.resolve() }]
     },
     scanner: {
       impl: { scan: () => Promise.resolve({ status: 'clean', engine: 'test' }) },
       mode: 'pre-upload',
       rejectOnUnknown: false,
-      timeoutMs: 1000,
+      timeoutMs: 1000
     },
     serverSideEncryption: 'AES256',
     requestChecksumCalculation: 'WHEN_REQUIRED',
@@ -93,7 +93,7 @@ function fullOptions(): Record<string, unknown> {
     maxAttempts: 3,
     requestTimeoutMs: 1000,
     uploadIdleTimeoutMs: 1000,
-    bodyIdleTimeoutMs: 1000,
+    bodyIdleTimeoutMs: 1000
   }
 }
 
@@ -108,7 +108,7 @@ async function sweep(build: Build): Promise<{ traps: number; failures: unknown[]
     const state: Sweep = { hits: 0, failAt, thrown }
     const error = await build(trapped(fullOptions(), state)).then(
       () => undefined,
-      (err: unknown) => err,
+      (err: unknown) => err
     )
     if (state.hits < failAt) {
       expect(error).toBeUndefined()
@@ -127,14 +127,14 @@ describe('the options read under an Nth-trap sweep', () => {
   const refusal = (error: unknown): { code: unknown; cause: unknown; body: string } => ({
     code: (error as StorageException).code,
     cause: (error as { cause?: unknown }).cause,
-    body: JSON.stringify((error as StorageException).getResponse()),
+    body: JSON.stringify((error as StorageException).getResponse())
   })
 
   it('forRoot refuses each failing read as STORAGE_INVALID_CONFIG, with the host error as the cause', async () => {
     const { traps, failures } = await sweep((options) =>
       Promise.resolve().then(() => {
         BymaxStorageModule.forRoot(options as never)
-      }),
+      })
     )
 
     expect(traps).toBeGreaterThan(40)
@@ -151,7 +151,7 @@ describe('the options read under an Nth-trap sweep', () => {
   it('forRootAsync refuses each failing read of the factory result the same way', async () => {
     const { traps, failures } = await sweep(async (options) => {
       await Test.createTestingModule({
-        imports: [BymaxStorageModule.forRootAsync({ useFactory: () => options as never })],
+        imports: [BymaxStorageModule.forRootAsync({ useFactory: () => options as never })]
       }).compile()
     })
 
@@ -170,14 +170,14 @@ describe('the options read under an Nth-trap sweep', () => {
       {
         getPrototypeOf: () => {
           throw new Error('prototype trap')
-        },
-      },
+        }
+      }
     )
     const options = {
       ...fullOptions(),
       get region(): string {
         throw hostile as Error
-      },
+      }
     }
 
     let refused: unknown
@@ -197,13 +197,13 @@ describe('the options read under an Nth-trap sweep', () => {
       STORAGE_ERROR_CODES.STORAGE_INVALID_CONFIG,
       500,
       { sentinel: 'HOST-TEXT' },
-      'HOST-TEXT',
+      'HOST-TEXT'
     )
     const fromGetter = {
       ...fullOptions(),
       get endpoint(): string {
         throw host
-      },
+      }
     }
 
     const sync = ((): unknown => {
@@ -219,14 +219,14 @@ describe('the options read under an Nth-trap sweep', () => {
         BymaxStorageModule.forRootAsync({
           useFactory: () => {
             throw host
-          },
-        }),
-      ],
+          }
+        })
+      ]
     })
       .compile()
       .then(
         () => undefined,
-        (error: unknown) => error,
+        (error: unknown) => error
       )
 
     for (const refused of [sync, async_]) {

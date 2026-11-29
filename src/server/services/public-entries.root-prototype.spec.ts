@@ -39,15 +39,15 @@ describe('every public entry runs the guard before it reads anything', () => {
           credentials: { accessKeyId: 'k', secretAccessKey: 's' },
           requestChecksumCalculation: 'WHEN_REQUIRED',
           responseChecksumValidation: 'WHEN_REQUIRED',
-          maxAttempts: 1,
-        }),
-      ],
+          maxAttempts: 1
+        })
+      ]
     }).compile()
     await moduleRef.init()
     return {
       storage: moduleRef.get(StorageService),
       signed: moduleRef.get(SignedUrlService),
-      lifecycle: moduleRef.get(BucketLifecycleService),
+      lifecycle: moduleRef.get(BucketLifecycleService)
     }
   }
 
@@ -56,7 +56,7 @@ describe('every public entry runs the guard before it reads anything', () => {
       value: 1,
       configurable: true,
       enumerable: false,
-      writable: true,
+      writable: true
     })
   }
 
@@ -78,7 +78,7 @@ describe('every public entry runs the guard before it reads anything', () => {
     ['getMultipartUploadUrls', (s) => s.signed.getMultipartUploadUrls(BAD)],
     ['lifecycle get', (s) => s.lifecycle.get({ bucket: 1 } as never)],
     ['lifecycle upsert', (s) => s.lifecycle.upsert(BAD)],
-    ['lifecycle remove', (s) => s.lifecycle.remove(BAD)],
+    ['lifecycle remove', (s) => s.lifecycle.remove(BAD)]
   ]
 
   async function outcome(call: () => unknown): Promise<unknown> {
@@ -104,6 +104,6 @@ describe('every public entry runs the guard before it reads anything', () => {
       const services = await setup()
       const result = await outcome(() => call(services))
       expect(isRootRefusal(result)).toBe(false)
-    },
+    }
   )
 })

@@ -10,7 +10,7 @@ import {
   BymaxStorageModule,
   StorageException,
   StorageService,
-  type BymaxStorageModuleOptions,
+  type BymaxStorageModuleOptions
 } from '@bymax-one/nest-storage'
 import { startMinio, type MinioHandle } from './fixtures/minio-container'
 import { startFaultProxy, type FaultProxy } from './fixtures/fault-proxy'
@@ -21,7 +21,7 @@ const MB = 1024 * 1024
 async function outcome(promise: Promise<unknown>): Promise<{ code: string; status: number }> {
   const error = await promise.then(
     () => undefined,
-    (err: unknown) => err,
+    (err: unknown) => err
   )
   if (!(error instanceof StorageException)) {
     throw new Error(`expected a StorageException, got ${String(error)}`)
@@ -66,9 +66,9 @@ describe('Storage E2E — status of an unavailable store', () => {
           responseChecksumValidation: 'WHEN_REQUIRED',
           maxAttempts: 1,
           requestTimeoutMs: 1000,
-          ...extra,
-        }),
-      ],
+          ...extra
+        })
+      ]
     }).compile()
     await moduleRef.init()
     return moduleRef.get(StorageService)
@@ -79,7 +79,7 @@ describe('Storage E2E — status of an unavailable store', () => {
 
     expect(await outcome(storage.head('missing.txt'))).toEqual({
       code: 'STORAGE_OBJECT_NOT_FOUND',
-      status: 404,
+      status: 404
     })
   })
 
@@ -96,7 +96,11 @@ describe('Storage E2E — status of an unavailable store', () => {
 
     expect((await outcome(storage.head('x.txt'))).status).toBe(503)
     expect(
-      (await outcome(storage.upload({ key: 'x.txt', body: Buffer.from('x'), contentType: 'text/plain' }))).status,
+      (
+        await outcome(
+          storage.upload({ key: 'x.txt', body: Buffer.from('x'), contentType: 'text/plain' })
+        )
+      ).status
     ).toBe(503)
   })
 
@@ -107,11 +111,18 @@ describe('Storage E2E — status of an unavailable store', () => {
     const body = Readable.from([Buffer.alloc(8 * MB, 1)])
 
     const result = await outcome(
-      storage.upload({ key: 'big.bin', body, contentType: 'application/octet-stream', size: 8 * MB }),
+      storage.upload({
+        key: 'big.bin',
+        body,
+        contentType: 'application/octet-stream',
+        size: 8 * MB
+      })
     )
 
     expect(result.status).toBe(503)
-    expect(['STORAGE_MULTIPART_ABORTED', 'STORAGE_TIMEOUT', 'STORAGE_PROVIDER_ERROR']).toContain(result.code)
+    expect(['STORAGE_MULTIPART_ABORTED', 'STORAGE_TIMEOUT', 'STORAGE_PROVIDER_ERROR']).toContain(
+      result.code
+    )
   })
 
   it('answers 503 for a multipart upload against a store that never answers', async () => {
@@ -120,7 +131,12 @@ describe('Storage E2E — status of an unavailable store', () => {
     const body = Readable.from([Buffer.alloc(8 * MB, 1)])
 
     const result = await outcome(
-      storage.upload({ key: 'big.bin', body, contentType: 'application/octet-stream', size: 8 * MB }),
+      storage.upload({
+        key: 'big.bin',
+        body,
+        contentType: 'application/octet-stream',
+        size: 8 * MB
+      })
     )
 
     expect(result.status).toBe(503)
@@ -128,7 +144,7 @@ describe('Storage E2E — status of an unavailable store', () => {
 
   it('answers 500 for credentials the store refuses, where the answer says so, and not 503', async () => {
     const storage = await open({
-      credentials: { accessKeyId: minio.accessKeyId, secretAccessKey: 'a-wrong-secret' },
+      credentials: { accessKeyId: minio.accessKeyId, secretAccessKey: 'a-wrong-secret' }
     })
 
     const read = await outcome(storage.download({ key: 'x.txt' }))
@@ -138,20 +154,29 @@ describe('Storage E2E — status of an unavailable store', () => {
 
   it('cannot tell refused credentials on a HEAD, which has no body, so head() keeps 502', async () => {
     const storage = await open({
-      credentials: { accessKeyId: minio.accessKeyId, secretAccessKey: 'a-wrong-secret' },
+      credentials: { accessKeyId: minio.accessKeyId, secretAccessKey: 'a-wrong-secret' }
     })
 
-    expect(await outcome(storage.head('x.txt'))).toEqual({ code: 'STORAGE_PROVIDER_ERROR', status: 502 })
-    expect(await outcome(storage.checkBucket())).toEqual({ code: 'STORAGE_BUCKET_ACCESS_DENIED', status: 403 })
+    expect(await outcome(storage.head('x.txt'))).toEqual({
+      code: 'STORAGE_PROVIDER_ERROR',
+      status: 502
+    })
+    expect(await outcome(storage.checkBucket())).toEqual({
+      code: 'STORAGE_BUCKET_ACCESS_DENIED',
+      status: 403
+    })
   })
 
   it('answers 503 for a stopped store, with a connection that is refused', async () => {
     await minio.container.stop()
     const storage = await open({
       endpoint: minio.endpoint,
-      requestTimeoutMs: 2000,
+      requestTimeoutMs: 2000
     })
 
-    expect(await outcome(storage.head('x.txt'))).toEqual({ code: 'STORAGE_PROVIDER_ERROR', status: 503 })
+    expect(await outcome(storage.head('x.txt'))).toEqual({
+      code: 'STORAGE_PROVIDER_ERROR',
+      status: 503
+    })
   })
 })

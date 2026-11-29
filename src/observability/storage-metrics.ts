@@ -18,7 +18,7 @@ import {
   SCAN_VERDICTS,
   STORAGE_OPERATIONS,
   STORAGE_OUTCOMES,
-  StorageMetricsTally,
+  StorageMetricsTally
 } from '@bymax-one/nest-storage'
 
 /** The registry the application's scrape endpoint serves. */
@@ -65,13 +65,13 @@ export class StorageMetrics implements MetricsContributor {
             this.inc({ operation, outcome }, operations[operation][outcome])
           }
         }
-      },
+      }
     })
     const duration = new Histogram({
       name: 'bymax_storage_operation_duration_seconds',
       help: 'Time a storage operation took, by operation: to the response for a download, to the end otherwise.',
       labelNames: ['operation'],
-      registers: [registry],
+      registers: [registry]
     })
     for (const operation of STORAGE_OPERATIONS) duration.zero({ operation })
     tally.onDuration((operation, seconds) => {
@@ -84,7 +84,7 @@ export class StorageMetrics implements MetricsContributor {
       collect(): void {
         this.reset()
         this.inc(tally.snapshot().bytesUploaded)
-      },
+      }
     })
     new Counter({
       name: 'bymax_storage_scans_total',
@@ -95,7 +95,7 @@ export class StorageMetrics implements MetricsContributor {
         this.reset()
         const { scans } = tally.snapshot()
         for (const verdict of SCAN_VERDICTS) this.inc({ verdict }, scans[verdict])
-      },
+      }
     })
   }
 }

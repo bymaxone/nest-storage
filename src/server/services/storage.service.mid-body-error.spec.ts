@@ -49,7 +49,7 @@ describe('a download body that fails after its headers', () => {
       req.on('end', () => {
         res.writeHead(200, {
           'content-length': String(BODY_BYTES),
-          'content-type': 'application/octet-stream',
+          'content-type': 'application/octet-stream'
         })
         res.write(Buffer.alloc(SENT_BYTES, 1), () => {
           mark()
@@ -108,9 +108,9 @@ describe('a download body that fails after its headers', () => {
           responseChecksumValidation: 'WHEN_REQUIRED',
           maxAttempts: 1,
           requestTimeoutMs: 120_000,
-          ...extra,
-        }),
-      ],
+          ...extra
+        })
+      ]
     }).compile()
     await moduleRef.init()
     return moduleRef.get(StorageService)
@@ -141,7 +141,7 @@ describe('a download body that fails after its headers', () => {
   /** The operation a mapped failure names: the guard maps the body it wraps, `downloadBuffer()` the one it reads. */
   const guards: [string, Partial<BymaxStorageModuleOptions>, string][] = [
     ['the idle guard on', {}, 'download'],
-    ['the idle guard off', { bodyIdleTimeoutMs: 0 }, 'downloadBuffer'],
+    ['the idle guard off', { bodyIdleTimeoutMs: 0 }, 'downloadBuffer']
   ]
 
   describe.each(guards)('with %s', (_guard, options, op) => {
@@ -235,7 +235,7 @@ describe('a download body that fails after its headers', () => {
     expect(entry).toMatchObject({
       event: 'STORAGE_PROVIDER_CALL_FAILED',
       message: 'Provider call failed',
-      operation: 'download',
+      operation: 'download'
     })
     expect((entry.err as Error).message).toMatch(/aborted/)
     const outside = JSON.stringify({ ...entry, err: undefined })
@@ -254,6 +254,6 @@ describe('a download body that fails after its headers', () => {
         .catch(() => undefined)
 
       expect(warn).not.toHaveBeenCalled()
-    },
+    }
   )
 })

@@ -40,7 +40,7 @@ const REFUSED: readonly (readonly [string, string])[] = [
   ['no-break space', 'a b'],
   ['beyond Latin-1', 'a日'],
   ['emoji', 'a\u{1F600}'],
-  ['line separator', 'a b'],
+  ['line separator', 'a b']
 ]
 
 const ACCEPTED: readonly (readonly [string, string])[] = [
@@ -48,7 +48,7 @@ const ACCEPTED: readonly (readonly [string, string])[] = [
   ['plain', 'text/plain'],
   ['tab and space', 'a\tb c'],
   ['the whole printable range', ' !"#$%&\'()*+,-./0123456789:;<=>?@[\\]^_`{|}~ABCxyz'],
-  ['a percent-encoded filename', "attachment; filename*=UTF-8''caf%C3%A9.pdf"],
+  ['a percent-encoded filename', "attachment; filename*=UTF-8''caf%C3%A9.pdf"]
 ]
 
 describe('isHeaderValue', () => {
@@ -83,14 +83,14 @@ describe('assertHeaderValues', () => {
       expect(details.field).toBe('contentType')
       expect(details.reason).toBe(VALUE_REASON)
       expect(JSON.stringify(details)).not.toContain(value)
-    },
+    }
   )
 
   it('reports the first offending field', () => {
     expect(
       refusal(() => {
         assertHeaderValues({ a: 'x\ny', b: 'x\ry' })
-      }).details.field,
+      }).details.field
     ).toBe('a')
   })
 })
@@ -114,7 +114,7 @@ describe('assertMetadata', () => {
     ['a key with a space', { 'a b': 'v' }],
     ['a key with CRLF', { 'a\r\nx': 'v' }],
     ['a key with a slash', { 'a/b': 'v' }],
-    ['a non-ASCII key', { café: 'v' }],
+    ['a non-ASCII key', { café: 'v' }]
   ])('refuses %s', (_label, metadata) => {
     const { code, details } = refusal(() => {
       assertMetadata(metadata)
@@ -128,7 +128,7 @@ describe('assertMetadata', () => {
     ['a string', 'abc'],
     ['an array', ['a', 'b']],
     ['null', null],
-    ['a number', 5],
+    ['a number', 5]
   ])(
     'refuses metadata that is %s, which is not an object of pairs, without repeating it',
     (_label, metadata) => {
@@ -139,7 +139,7 @@ describe('assertMetadata', () => {
 
       expect(code).toBe('STORAGE_VALIDATION_FAILED')
       expect(details).toStrictEqual({ field: 'metadata', reason: KIND_REASON })
-    },
+    }
   )
 
   it.each(REFUSED)('refuses a value with %s, without repeating it', (_label, value) => {
@@ -167,7 +167,7 @@ describe('copyMetadata', () => {
       get: () => {
         reads += 1
         return reads === 1 ? 'alice' : 'bob'
-      },
+      }
     })
 
     const copy = copyMetadata(metadata)
@@ -180,7 +180,7 @@ describe('copyMetadata', () => {
   it.each([
     ['a string', 'abc'],
     ['an array', ['a', 'b']],
-    ['null', null],
+    ['null', null]
   ])('refuses %s before it is copied', (_label, metadata) => {
     const { code, details } = refusal(() => {
       copyMetadata(metadata as never)
@@ -197,7 +197,7 @@ describe('copyMetadata', () => {
       enumerable: true,
       get: () => {
         throw failure
-      },
+      }
     })
     let thrown: unknown
     try {
@@ -210,7 +210,7 @@ describe('copyMetadata', () => {
     expect((thrown as StorageException).cause).toBe(failure)
     expect(JSON.stringify((thrown as StorageException).getResponse())).not.toContain('SENTINEL')
     expect((thrown as StorageException).getResponse()).toMatchObject({
-      error: { code: 'STORAGE_VALIDATION_FAILED', details: { field: 'metadata' } },
+      error: { code: 'STORAGE_VALIDATION_FAILED', details: { field: 'metadata' } }
     })
   })
 
@@ -220,8 +220,8 @@ describe('copyMetadata', () => {
       'assertMetadata',
       (m: never) => {
         assertMetadata(m)
-      },
-    ],
+      }
+    ]
   ])(
     'wraps an error thrown while %s examines what the metadata is, with the error as the cause',
     (_name, call) => {
@@ -230,7 +230,7 @@ describe('copyMetadata', () => {
       const metadata = {
         get [Symbol.toStringTag](): string {
           throw failure
-        },
+        }
       }
       let thrown: unknown
       try {
@@ -243,9 +243,12 @@ describe('copyMetadata', () => {
       expect((thrown as StorageException).cause).toBe(failure)
       expect(JSON.stringify((thrown as StorageException).getResponse())).not.toContain('SENTINEL')
       expect((thrown as StorageException).getResponse()).toMatchObject({
-        error: { code: 'STORAGE_VALIDATION_FAILED', details: { field: 'metadata', reason: 'could not be read' } },
+        error: {
+          code: 'STORAGE_VALIDATION_FAILED',
+          details: { field: 'metadata', reason: 'could not be read' }
+        }
       })
-    },
+    }
   )
 
   it('tells a Map from an object of pairs even when Object.prototype.toString was replaced after the module loaded', () => {
@@ -253,7 +256,7 @@ describe('copyMetadata', () => {
     Object.defineProperty(Object.prototype, 'toString', {
       value: () => '[object Object]',
       configurable: true,
-      writable: true,
+      writable: true
     })
     try {
       expect(() => {
@@ -263,15 +266,21 @@ describe('copyMetadata', () => {
       Object.defineProperty(Object.prototype, 'toString', {
         value: original,
         configurable: true,
-        writable: true,
+        writable: true
       })
     }
   })
 
   it('refuses to trust a toString slot that is an accessor, even with a value planted on the root prototype', async () => {
     const original = Object.getOwnPropertyDescriptor(Object.prototype, 'toString')!
-    Object.defineProperty(Object.prototype, 'toString', { get: () => original.value as unknown, configurable: true })
-    Object.defineProperty(Object.prototype, 'value', { value: () => '[object Object]', configurable: true })
+    Object.defineProperty(Object.prototype, 'toString', {
+      get: () => original.value as unknown,
+      configurable: true
+    })
+    Object.defineProperty(Object.prototype, 'value', {
+      value: () => '[object Object]',
+      configurable: true
+    })
     let assertLoaded: typeof assertMetadata | undefined
     try {
       await jest.isolateModulesAsync(async () => {

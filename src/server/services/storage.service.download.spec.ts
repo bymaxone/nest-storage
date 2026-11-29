@@ -19,7 +19,7 @@ function makePassthroughValidation(): ValidationService {
   return {
     validate: jest
       .fn()
-      .mockImplementation((input: { body: unknown }) => Promise.resolve({ body: input.body })),
+      .mockImplementation((input: { body: unknown }) => Promise.resolve({ body: input.body }))
   } as unknown as ValidationService
 }
 
@@ -27,7 +27,7 @@ function makeDisabledScanner(): FileScannerService {
   return {
     isEnabled: jest.fn().mockReturnValue(false),
     getMode: jest.fn().mockReturnValue(null),
-    scan: jest.fn(),
+    scan: jest.fn()
   } as unknown as FileScannerService
 }
 
@@ -44,13 +44,13 @@ function makeService(): Harness {
     region: 'us-east-1',
     bucket: 'test-bucket',
     credentials: { accessKeyId: 'k', secretAccessKey: 's' },
-    publicBaseUrl: 'https://cdn.example.com',
+    publicBaseUrl: 'https://cdn.example.com'
   })
   const send = jest.fn()
   const client = { send } as unknown as S3Client
   const s3Provider = {
     isConfigured: (): boolean => true,
-    getClient: (): S3Client => client,
+    getClient: (): S3Client => client
   } as unknown as S3ClientProvider
   const keyResolver = new KeyResolverService(resolved)
   const cache = new IdempotencyCache(100, 60_000, () => 0)
@@ -60,7 +60,7 @@ function makeService(): Harness {
     keyResolver,
     cache,
     makePassthroughValidation(),
-    makeDisabledScanner(),
+    makeDisabledScanner()
   )
   return { service, send }
 }
@@ -98,7 +98,7 @@ describe('StorageService — download', () => {
       ContentLength: 5,
       ContentType: 'text/plain',
       ETag: '"e"',
-      LastModified: lastModified,
+      LastModified: lastModified
     })
     const { stream, metadata } = await service.download({ key: 'a.txt' })
     expect(await collect(stream)).toBe('hello')
@@ -108,7 +108,7 @@ describe('StorageService — download', () => {
       size: 5,
       contentType: 'text/plain',
       etag: '"e"',
-      lastModified,
+      lastModified
     })
   })
 
@@ -120,7 +120,7 @@ describe('StorageService — download', () => {
     expect(firstInput(send)).toMatchObject({
       Range: 'bytes=0-1',
       IfNoneMatch: '"a"',
-      IfMatch: '"b"',
+      IfMatch: '"b"'
     })
   })
 
@@ -153,7 +153,7 @@ describe('StorageService — download', () => {
     send.mockResolvedValue({
       Body: Readable.from([Buffer.from('h'), Buffer.from('i')]),
       ContentLength: 2,
-      ContentType: 'application/octet-stream',
+      ContentType: 'application/octet-stream'
     })
     const { buffer, metadata } = await service.downloadBuffer({ key: 'a.bin' })
     expect(buffer.toString()).toBe('hi')
@@ -167,9 +167,9 @@ describe('StorageService — download', () => {
       Body: new Readable({
         read() {
           this.destroy(new Error('connection reset'))
-        },
+        }
       }),
-      ContentLength: 2,
+      ContentLength: 2
     })
 
     const error: unknown = await service
@@ -178,7 +178,7 @@ describe('StorageService — download', () => {
 
     expect(error).toMatchObject({ code: 'STORAGE_PROVIDER_ERROR' })
     expect(JSON.stringify((error as { getResponse(): unknown }).getResponse())).not.toContain(
-      'connection reset',
+      'connection reset'
     )
   })
 })

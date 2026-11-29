@@ -22,7 +22,7 @@ export function assertMaxBytes(maxBytes: number | undefined): void {
   // `Number.isInteger` is false for every value that is not a number, so no separate type test is needed.
   if (maxBytes !== undefined && (!Number.isInteger(maxBytes) || maxBytes < 1)) {
     throw new StorageException(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED, undefined, {
-      reason: 'maxBytes must be an integer >= 1',
+      reason: 'maxBytes must be an integer >= 1'
     })
   }
 }
@@ -32,7 +32,7 @@ async function readBody(
   stream: NodeJS.ReadableStream,
   metadata: ObjectMetadata,
   maxBytes: number | undefined,
-  context: Record<string, unknown>,
+  context: Record<string, unknown>
 ): Promise<Buffer> {
   if (maxBytes === undefined) {
     return await verdictOf(readStream(stream))
@@ -67,7 +67,7 @@ export async function readDownloadBody(
   metadata: ObjectMetadata,
   maxBytes: number | undefined,
   signal: AbortSignal | undefined,
-  caller: Record<string, unknown>,
+  caller: Record<string, unknown>
 ): Promise<Buffer> {
   const context = { ...caller, op: 'downloadBuffer' }
   try {

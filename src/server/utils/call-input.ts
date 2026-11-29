@@ -12,7 +12,7 @@ import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constant
 function wrongKind(field: string, needs: string): StorageException {
   return new StorageException(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED, undefined, {
     field,
-    reason: `${field} must be ${needs}`,
+    reason: `${field} must be ${needs}`
   })
 }
 
@@ -55,7 +55,9 @@ function hasSignalSurface(signal: unknown): boolean {
   if (typeof signal !== 'object') return false
   const candidate = signal as { aborted?: unknown; addEventListener?: unknown }
   try {
-    return typeof candidate.aborted === 'boolean' && typeof candidate.addEventListener === 'function'
+    return (
+      typeof candidate.aborted === 'boolean' && typeof candidate.addEventListener === 'function'
+    )
   } catch {
     return false
   }
