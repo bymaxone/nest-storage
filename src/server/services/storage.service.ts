@@ -44,13 +44,8 @@ import { failMultipartUpload } from '../utils/multipart-failure'
 import { deleteObjectsChunk } from '../utils/delete-objects'
 import { mapBucketCheckError } from '../errors/bucket-check-error-mapper'
 import { emit } from '../utils/log-event'
-import {
-  bufferFrom,
-  encodeComponent,
-  isRootRefusal,
-  mathMin,
-  objectCreate
-} from '../utils/prototype-guard'
+import { isRootRefusal } from '../utils/prototype-guard'
+import { bufferFrom, encodeComponent, mathMin, objectCreate } from '../utils/prototype-guard'
 import { STORAGE_LOG_EVENTS } from '../utils/log-events'
 import { failureError } from '../utils/provider-failure-log'
 import { toListResult } from '../utils/list-result'
