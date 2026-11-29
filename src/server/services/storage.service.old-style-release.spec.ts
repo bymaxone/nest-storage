@@ -40,7 +40,7 @@ const oldStyle = (then: 'close' | 'error' | undefined, onDestroy: string[]): Str
 
 describe('an old-style source under the default checksum settings', () => {
   let server: Server
-  let moduleRef: TestingModule
+  let moduleRef: TestingModule | undefined
   let storage: StorageService
   let refuses = false
 
@@ -79,7 +79,7 @@ describe('an old-style source under the default checksum settings', () => {
         resolve()
       })
     })
-    await moduleRef.close()
+    await moduleRef?.close()
   })
 
   // An error raised on the request body with nothing listening fails the test that is running.

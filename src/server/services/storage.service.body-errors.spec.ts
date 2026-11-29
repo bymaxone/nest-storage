@@ -99,7 +99,7 @@ const CASES: Record<string, Case> = {
 
 describe('a checksummed upload whose source stream fails', () => {
   let server: Server
-  let moduleRef: TestingModule
+  let moduleRef: TestingModule | undefined
   let storage: StorageService
   let refuses = false
 
@@ -139,7 +139,7 @@ describe('a checksummed upload whose source stream fails', () => {
         resolve()
       })
     })
-    await moduleRef.close()
+    await moduleRef?.close()
   })
 
   const upload = (
