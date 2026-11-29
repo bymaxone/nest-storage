@@ -8,7 +8,7 @@
  * the exit code and the printed diff are what the cases assert.
  */
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -422,6 +422,24 @@ describe('check-api-surface', () => {
     expect(run.status).toBe(1)
     expect(run.stdout).toContain('index.d.cts')
     expect(run.stdout).toContain('removed')
+  })
+
+  it('runs the gate when Node is started through a symlinked path', () => {
+    /*
+     * Scenario: Node resolves a symlink for the module URL and leaves argv[1] as typed. A
+     * guard comparing the two spellings would skip the run and still exit 0, so a changed
+     * declaration with no note must fail through the link too.
+     */
+    const previous = layout('1.4.4', BASE)
+    const current = layout('1.4.5', BASE.replace('    readonly name: string;\n', ''))
+    const link = join(current, 'scripts-link')
+    symlinkSync(resolve(SCRIPT, '..'), link)
+    const run = spawnSync('node', [join(link, 'check-api-surface.mjs'), '--against', previous], {
+      cwd: current,
+      encoding: 'utf8'
+    })
+    expect(run.status).toBe(1)
+    expect(run.stderr).toContain('Apply to a derived backend')
   })
 
   it('picks the highest stable version below the current one', () => {
