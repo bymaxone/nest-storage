@@ -39,8 +39,9 @@ function wholeText(error: StorageException): string {
 
 describe('the body of a failed call', () => {
   let answering: Server
+  // Accepts the request and never answers.
+  const silent = createServer(() => undefined)
   let answeringPort: number
-  let silent: Server
   let silentPort: number
   let closedPort: number
   let moduleRef: TestingModule | undefined
@@ -65,8 +66,6 @@ describe('the body of a failed call', () => {
     })
     await new Promise<void>((resolve) => answering.listen(0, '127.0.0.1', resolve))
     answeringPort = (answering.address() as AddressInfo).port
-    // Accepts the request and never answers.
-    silent = createServer(() => undefined)
     await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve))
     silentPort = (silent.address() as AddressInfo).port
     // A port nothing listens on: bound once to get a free number, then released.

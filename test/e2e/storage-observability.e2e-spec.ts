@@ -64,8 +64,8 @@ describe('Storage E2E — observability', () => {
   }, 60_000)
 
   afterAll(async () => {
-    await moduleRef.close()
-    await minio.container.stop()
+    await moduleRef?.close()
+    await minio?.container.stop()
   })
 
   it('counts what really happened, and the scrape shows it', async () => {

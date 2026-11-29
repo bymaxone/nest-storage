@@ -39,8 +39,8 @@ describe('Storage E2E — signed URLs', () => {
   }, 60_000)
 
   afterAll(async () => {
-    await moduleRef.close()
-    await minio.container.stop()
+    await moduleRef?.close()
+    await minio?.container.stop()
   })
 
   it('issues a GET signed URL that fetches the object body', async () => {
@@ -100,7 +100,7 @@ describe('Storage E2E — signed URLs', () => {
       })
 
       afterAll(async () => {
-        await bound.close()
+        await bound?.close()
       })
 
       const signedHeaders = (url: string): string[] =>

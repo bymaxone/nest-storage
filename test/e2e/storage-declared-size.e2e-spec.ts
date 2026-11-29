@@ -41,8 +41,8 @@ describe('Storage E2E — declared size of a stream', () => {
   }, 60_000)
 
   afterAll(async () => {
-    await moduleRef.close()
-    await minio.container.stop()
+    await moduleRef?.close()
+    await minio?.container.stop()
   })
 
   /** Runs the upload and returns what it rejected with and how long it took. */

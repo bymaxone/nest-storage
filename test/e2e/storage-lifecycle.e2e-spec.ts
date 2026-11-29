@@ -45,8 +45,8 @@ describe('Storage E2E — bucket lifecycle', () => {
   }, 60_000)
 
   afterAll(async () => {
-    await moduleRef.close()
-    await minio.container.stop()
+    await moduleRef?.close()
+    await minio?.container.stop()
   })
 
   /** Writes two rules this library did not write, one filtered by tag, through the raw client. */

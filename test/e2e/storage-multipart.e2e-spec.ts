@@ -35,8 +35,8 @@ describe('Storage E2E — multipart', () => {
   }, 60_000)
 
   afterAll(async () => {
-    await moduleRef.close()
-    await minio.container.stop()
+    await moduleRef?.close()
+    await minio?.container.stop()
   })
 
   it('switches to multipart for a body above the 5 MB threshold', async () => {
