@@ -16,7 +16,7 @@ import {
   follow,
   toText
 } from './prototype-guard'
-import { destroyStream, isBufferLike, type UploadBody } from './stream-utils'
+import { destroyStream, hearErrors, isBufferLike, type UploadBody } from './stream-utils'
 
 /** Thrown into the uploader when its source delivered nothing for the allowed time. */
 export class SourceIdleError extends BuiltinError {
@@ -78,6 +78,12 @@ function readWithinIdleTime<T>(
   )
 }
 
+/** The source's iterator. It listens to the source only from the first read, so the source is heard first. */
+function iteratorOf(source: NodeJS.ReadableStream): AsyncIterator<Buffer | string> {
+  hearErrors(source as Partial<Readable>)
+  return source[asyncIteratorSymbol]() as AsyncIterator<Buffer | string>
+}
+
 function releaseSource(source: NodeJS.ReadableStream, iterator: AsyncIterator<unknown>): void {
   destroyStream(source)
   // A web stream has no destroy(): the iterator holds its lock, and returning it with no
@@ -106,7 +112,7 @@ export function withIdleTimeout(
   idleMs: number,
   toError?: (error: Error) => Error
 ): Readable {
-  const iterator = source[asyncIteratorSymbol]() as AsyncIterator<Buffer | string>
+  const iterator = iteratorOf(source)
   // The runtime is scanned before the first bytes are handed on and again when the source ends, not for every
   // chunk: a scan walks every guarded built-in, and a stream of many chunks would pay it as often.
   let scanned = false
