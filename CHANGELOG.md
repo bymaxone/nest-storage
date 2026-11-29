@@ -13,6 +13,8 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-29
+
 ### Security
 
 - [GHSA-4jg5-4qjr-pq55](https://github.com/bymaxone/nest-storage/security/advisories/GHSA-4jg5-4qjr-pq55) is published for
@@ -1569,4 +1571,5 @@ have regressed from. They are kept because the reasoning is worth having.
 [1.1.25]: https://github.com/bymaxone/nest-storage/compare/v1.1.24...v1.1.25
 [1.1.26]: https://github.com/bymaxone/nest-storage/compare/v1.1.25...v1.1.26
 [1.1.27]: https://github.com/bymaxone/nest-storage/compare/v1.1.26...v1.1.27
-[Unreleased]: https://github.com/bymaxone/nest-storage/compare/v1.1.27...HEAD
+[1.2.0]: https://github.com/bymaxone/nest-storage/compare/v1.1.27...v1.2.0
+[Unreleased]: https://github.com/bymaxone/nest-storage/compare/v1.2.0...HEAD
