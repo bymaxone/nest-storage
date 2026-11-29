@@ -40,8 +40,8 @@ describe('Storage E2E — status of an unavailable store', () => {
   })
 
   afterAll(async () => {
-    await proxy.close()
-    await minio.container.stop().catch(() => undefined)
+    await proxy?.close()
+    await minio?.container.stop().catch(() => undefined)
   })
 
   beforeEach(() => {

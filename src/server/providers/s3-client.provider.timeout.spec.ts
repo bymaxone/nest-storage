@@ -5,7 +5,7 @@
  * `STORAGE_TIMEOUT`.
  * @layer server/providers
  */
-import { createServer, type Server } from 'node:http'
+import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Test, type TestingModule } from '@nestjs/testing'
 import { BymaxStorageModule } from '../bymax-storage.module'
@@ -16,13 +16,12 @@ import { StorageService } from '../services/storage.service'
 jest.setTimeout(15_000)
 
 describe('requestTimeoutMs', () => {
-  let server: Server
+  // Accepts connections and reads the request, but never writes a response.
+  const server = createServer(() => undefined)
   let port: number
   let moduleRef: TestingModule | undefined
 
   beforeAll(async () => {
-    // Accepts connections and reads the request, but never writes a response.
-    server = createServer(() => undefined)
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     port = (server.address() as AddressInfo).port
   })

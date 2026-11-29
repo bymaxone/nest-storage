@@ -72,8 +72,8 @@ describe('Storage E2E — forRootAsync config', () => {
   }, 60_000)
 
   afterAll(async () => {
-    await moduleRef.close()
-    await minio.container.stop()
+    await moduleRef?.close()
+    await minio?.container.stop()
   })
 
   it('bootstraps StorageService from async config and round-trips an upload', async () => {

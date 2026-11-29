@@ -193,10 +193,6 @@ describe('public API: caller strings bound for a header', () => {
     send = jest.spyOn(S3Client.prototype, 'send')
   })
 
-  afterEach(() => {
-    send.mockRestore()
-  })
-
   it('classifies every string option of every per-call interface, and nothing that no longer exists', () => {
     // A new option has to be added to one table, which is the moment to decide whether it is a header.
     const classified = [...Object.keys(HEADER_BOUND), ...Object.keys(NOT_HEADER)].sort()

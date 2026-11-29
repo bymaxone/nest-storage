@@ -62,8 +62,8 @@ describe('Storage E2E — failure reports', () => {
   }, 120_000)
 
   afterAll(async () => {
-    root.destroy()
-    await minio.container.stop()
+    root?.destroy()
+    await minio?.container.stop()
   })
 
   afterEach(async () => {

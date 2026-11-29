@@ -129,8 +129,8 @@ describeSoak('Storage E2E — soak', () => {
   })
 
   afterAll(async () => {
-    await moduleRef.close()
-    await minio.container.stop()
+    await moduleRef?.close()
+    await minio?.container.stop()
   })
 
   it(

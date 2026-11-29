@@ -53,9 +53,9 @@ describe('Storage E2E — header values', () => {
   }, 120_000)
 
   afterAll(async () => {
-    root.destroy()
-    await moduleRef.close()
-    await minio.container.stop()
+    root?.destroy()
+    await moduleRef?.close()
+    await minio?.container.stop()
   })
 
   it('stores a percent-encoded filename* and percent-encoded metadata, and serves them back', async () => {

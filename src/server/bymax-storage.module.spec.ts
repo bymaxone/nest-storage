@@ -185,10 +185,6 @@ describe('BymaxStorageModule', () => {
       warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
     })
 
-    afterEach(() => {
-      warn.mockRestore()
-    })
-
     async function resolvedFor(maxTtlSeconds: number): Promise<ResolvedBymaxStorageOptions> {
       const moduleRef = await Test.createTestingModule({
         imports: [BymaxStorageModule.forRoot({ ...base, signedUrls: { maxTtlSeconds } })]

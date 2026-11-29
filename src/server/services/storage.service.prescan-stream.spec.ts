@@ -6,7 +6,7 @@
  * cannot hide behind a mock.
  * @layer server/services
  */
-import { createServer, type Server } from 'node:http'
+import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Readable } from 'node:stream'
 import { Test, type TestingModule } from '@nestjs/testing'
@@ -40,25 +40,24 @@ function drainingScanner(seen: number[]): IFileScanner {
 }
 
 describe('pre-upload scan of a stream body', () => {
-  let server: Server
+  const server = createServer((req, res) => {
+    const chunks: Buffer[] = []
+    req.on('data', (chunk: Buffer) => chunks.push(chunk))
+    req.on('end', () => {
+      requests.push({
+        method: req.method ?? '',
+        path: (req.url ?? '').split('?')[0] ?? '',
+        body: Buffer.concat(chunks)
+      })
+      res.setHeader('ETag', '"abc"')
+      res.end()
+    })
+  })
   let port: number
   let requests: Recorded[] = []
   let moduleRef: TestingModule | undefined
 
   beforeAll(async () => {
-    server = createServer((req, res) => {
-      const chunks: Buffer[] = []
-      req.on('data', (chunk: Buffer) => chunks.push(chunk))
-      req.on('end', () => {
-        requests.push({
-          method: req.method ?? '',
-          path: (req.url ?? '').split('?')[0] ?? '',
-          body: Buffer.concat(chunks)
-        })
-        res.setHeader('ETag', '"abc"')
-        res.end()
-      })
-    })
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     port = (server.address() as AddressInfo).port
   })

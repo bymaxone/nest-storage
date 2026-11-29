@@ -6,7 +6,7 @@
  * @layer docs
  */
 import { readFileSync } from 'node:fs'
-import { createServer, type Server } from 'node:http'
+import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { compileFunction } from 'node:vm'
@@ -75,19 +75,18 @@ const ENVIRONMENT: Record<string, string> = {
 
 describe('README Quick Start', () => {
   const saved = new Map<string, string | undefined>()
-  let server: Server
+  const server = createServer((req, res) => {
+    req.resume()
+    req.on('end', () => {
+      requests.push({ method: req.method ?? '', url: req.url ?? '' })
+      res.setHeader('ETag', '"readme-etag"')
+      res.end()
+    })
+  })
   let port: number
   let requests: { method: string; url: string }[] = []
 
   beforeAll(async () => {
-    server = createServer((req, res) => {
-      req.resume()
-      req.on('end', () => {
-        requests.push({ method: req.method ?? '', url: req.url ?? '' })
-        res.setHeader('ETag', '"readme-etag"')
-        res.end()
-      })
-    })
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     port = (server.address() as AddressInfo).port
   })

@@ -33,8 +33,8 @@ describe('Storage E2E — validation pipeline', () => {
   }, 60_000)
 
   afterAll(async () => {
-    await moduleRef.close()
-    await minio.container.stop()
+    await moduleRef?.close()
+    await minio?.container.stop()
   })
 
   it('rejects a MIME type outside the whitelist', async () => {

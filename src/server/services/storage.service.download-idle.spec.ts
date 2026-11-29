@@ -4,7 +4,7 @@
  * headers and then either stalls or sends a body the consumer reads at its own pace.
  * @layer server/services
  */
-import { createServer, type Server, type ServerResponse } from 'node:http'
+import { createServer, type ServerResponse } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
 import { Test, type TestingModule } from '@nestjs/testing'
 import { BymaxStorageModule } from '../bymax-storage.module'
@@ -41,7 +41,22 @@ async function until(condition: () => boolean, description: string): Promise<voi
 jest.setTimeout(15_000)
 
 describe('download body idle timeout', () => {
-  let server: Server
+  const server = createServer((_req, res) => {
+    responses.add(res)
+    if (mode === 'stall') {
+      res.writeHead(200, {
+        'content-length': String(4 * MIB),
+        'content-type': 'application/octet-stream'
+      })
+      res.write(Buffer.alloc(1024, 1))
+      return
+    }
+    res.writeHead(200, {
+      'content-length': String(4 * MIB),
+      'content-type': 'application/octet-stream'
+    })
+    res.end(Buffer.alloc(4 * MIB, 2))
+  })
   let port: number
   let mode: 'stall' | 'healthy' = 'stall'
   let moduleRef: TestingModule | undefined
@@ -49,22 +64,6 @@ describe('download body idle timeout', () => {
   const responses = new Set<ServerResponse>()
 
   beforeAll(async () => {
-    server = createServer((_req, res) => {
-      responses.add(res)
-      if (mode === 'stall') {
-        res.writeHead(200, {
-          'content-length': String(4 * MIB),
-          'content-type': 'application/octet-stream'
-        })
-        res.write(Buffer.alloc(1024, 1))
-        return
-      }
-      res.writeHead(200, {
-        'content-length': String(4 * MIB),
-        'content-type': 'application/octet-stream'
-      })
-      res.end(Buffer.alloc(4 * MIB, 2))
-    })
     server.on('connection', (socket) => {
       sockets.add(socket)
       socket.once('close', () => {

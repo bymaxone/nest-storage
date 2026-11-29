@@ -62,8 +62,8 @@ describe('Storage E2E — keyPrefix round trip, conditional reads, scanned strea
   }, 60_000)
 
   afterAll(async () => {
-    await moduleRef.close()
-    await minio.container.stop()
+    await moduleRef?.close()
+    await minio?.container.stop()
   })
 
   it('passes every returned key straight back to head, exists, download, signed GET, copy and delete', async () => {

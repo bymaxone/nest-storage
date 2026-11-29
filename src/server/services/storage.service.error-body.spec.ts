@@ -8,7 +8,7 @@
  * projection and never the SDK's own, and `JSON.stringify` of the exception holds none of it. Driven through the real SDK.
  * @layer server/services
  */
-import { createServer, type Server, type ServerResponse } from 'node:http'
+import { createServer, type ServerResponse } from 'node:http'
 import { createServer as createNetServer } from 'node:net'
 import { inspect } from 'node:util'
 import type { AddressInfo } from 'node:net'
@@ -38,9 +38,20 @@ function wholeText(error: StorageException): string {
 }
 
 describe('the body of a failed call', () => {
-  let answering: Server
+  const answering = createServer((req, res: ServerResponse) => {
+    req.resume()
+    req.on('end', () => {
+      res.statusCode = nextAnswer.status
+      res.setHeader('content-type', 'application/xml')
+      res.setHeader('x-amz-request-id', 'REQ-123')
+      res.end(
+        `<?xml version="1.0" encoding="UTF-8"?><Error><Code>${nextAnswer.code}</Code><Message>${nextAnswer.message}</Message></Error>`
+      )
+    })
+  })
+  // Accepts the request and never answers.
+  const silent = createServer(() => undefined)
   let answeringPort: number
-  let silent: Server
   let silentPort: number
   let closedPort: number
   let moduleRef: TestingModule | undefined
@@ -52,21 +63,8 @@ describe('the body of a failed call', () => {
   }
 
   beforeAll(async () => {
-    answering = createServer((req, res: ServerResponse) => {
-      req.resume()
-      req.on('end', () => {
-        res.statusCode = nextAnswer.status
-        res.setHeader('content-type', 'application/xml')
-        res.setHeader('x-amz-request-id', 'REQ-123')
-        res.end(
-          `<?xml version="1.0" encoding="UTF-8"?><Error><Code>${nextAnswer.code}</Code><Message>${nextAnswer.message}</Message></Error>`
-        )
-      })
-    })
     await new Promise<void>((resolve) => answering.listen(0, '127.0.0.1', resolve))
     answeringPort = (answering.address() as AddressInfo).port
-    // Accepts the request and never answers.
-    silent = createServer(() => undefined)
     await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve))
     silentPort = (silent.address() as AddressInfo).port
     // A port nothing listens on: bound once to get a free number, then released.

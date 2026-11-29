@@ -32,8 +32,8 @@ describe('Storage E2E — list + copy + deleteMany', () => {
   }, 60_000)
 
   afterAll(async () => {
-    await moduleRef.close()
-    await minio.container.stop()
+    await moduleRef?.close()
+    await minio?.container.stop()
   })
 
   beforeEach(async () => {

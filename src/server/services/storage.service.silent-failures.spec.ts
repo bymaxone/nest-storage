@@ -5,7 +5,7 @@
  * idempotency entries that promise the deleted object.
  * @layer server/services
  */
-import { createServer, type Server, type ServerResponse } from 'node:http'
+import { createServer, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Readable } from 'node:stream'
 import { Logger } from '@nestjs/common'
@@ -40,7 +40,14 @@ function detailsOf(error: unknown): Record<string, unknown> {
 }
 
 describe('silent failures', () => {
-  let server: Server
+  const server = createServer((req, res) => {
+    const chunks: Buffer[] = []
+    req.on('data', (chunk: Buffer) => chunks.push(chunk))
+    req.on('end', () => {
+      const url = new URL(req.url ?? '/', 'http://stand-in')
+      respond({ method: req.method ?? '', url, body: Buffer.concat(chunks).toString(), res })
+    })
+  })
   let port: number
   let mode: Mode = {}
   let calls: string[] = []
@@ -131,14 +138,6 @@ describe('silent failures', () => {
   }
 
   beforeAll(async () => {
-    server = createServer((req, res) => {
-      const chunks: Buffer[] = []
-      req.on('data', (chunk: Buffer) => chunks.push(chunk))
-      req.on('end', () => {
-        const url = new URL(req.url ?? '/', 'http://stand-in')
-        respond({ method: req.method ?? '', url, body: Buffer.concat(chunks).toString(), res })
-      })
-    })
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     port = (server.address() as AddressInfo).port
   })

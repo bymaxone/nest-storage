@@ -33,8 +33,8 @@ describe('Storage E2E — basic ops', () => {
   }, 60_000)
 
   afterAll(async () => {
-    await moduleRef.close()
-    await minio.container.stop()
+    await moduleRef?.close()
+    await minio?.container.stop()
   })
 
   it('uploads, heads, downloads, and idempotently deletes a small object', async () => {
