@@ -32,6 +32,9 @@ note on each entry is the compatibility contract — read it, not the number.
   idle guard off, `download()` handed it back as a stream it was not.
   **Apply to a derived backend:** nothing to change unless your S3 client answers `GetObject` with a `Blob`.
 
+- The server bundle ceilings are 36142 B brotli (ESM) and 36162 B (CJS), the measured 36112 B and 36132 B plus 30 B.
+  Dropping the session token's redundant `undefined` check made the compressed ESM output 48 B larger, not smaller.
+
 ## [1.2.0] - 2026-11-29
 
 ### Security

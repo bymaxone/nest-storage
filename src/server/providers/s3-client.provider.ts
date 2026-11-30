@@ -136,7 +136,7 @@ export class S3ClientProvider implements OnModuleInit, OnApplicationShutdown {
   /** Null-prototype, so nothing planted on the root reaches the SDK's reads of it. */
   private credentials(): NonNullable<S3ClientConfig['credentials']> {
     const { accessKeyId, secretAccessKey, sessionToken } = this.options.credentials
-    const token = sessionToken === undefined || sessionToken === '' ? undefined : sessionToken
+    const token = sessionToken === '' ? undefined : sessionToken
     return objectAssign(objectCreate(null) as object, {
       accessKeyId,
       secretAccessKey,
