@@ -56,6 +56,10 @@
     "reason": "Transpiles the progress helpers to a temporary directory and runs them in a child node process that counts unhandled rejections; the code it exercises runs outside the instrumented process, so it can kill no mutant."
   },
   {
+    "file": "src/server/services/storage.service.early-body-error.process.spec.ts",
+    "reason": "Transpiles the library to a temporary directory and runs a download driver in a child node process that counts the errors reaching the process; the code it exercises runs outside the instrumented process, so it can kill no mutant."
+  },
+  {
     "file": "src/server/utils/prototype-guard.source.spec.ts",
     "reason": "Reads src/server/utils/prototype-guard.ts as text and scans it with the TypeScript compiler API; it executes no code of it, and under Stryker that text is the instrumented copy, which the scan is not written to read; the mutation run leaves it out by name pattern in jest.stryker.config.ts. Leaving it out can only show a survivor, never hide one."
   },
