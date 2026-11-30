@@ -92,7 +92,8 @@ export type ProviderFailureReason =
  * @returns The fixed reason.
  */
 export function providerFailureReason(err: unknown): ProviderFailureReason {
-  const failure = (err ?? {}) as FailureLike
+  const source = err ?? {}
+  const failure = source as FailureLike
   const status = failure.$metadata?.httpStatusCode
   // The SDK's own timeouts (`requestTimeoutMs`, a socket that went silent) carry this name, with no code
   // or with `ETIMEDOUT`, which is also a cut connection's code: the name decides that one. A connection

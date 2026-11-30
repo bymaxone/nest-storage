@@ -41,7 +41,8 @@ const UNSUPPORTED_STATUSES = new BuiltinSet([405, 501])
  * @returns `true` for `NoSuchLifecycleConfiguration`.
  */
 export function isNoLifecycleConfiguration(err: unknown): boolean {
-  const e = (err ?? {}) as AwsLikeError
+  const source = err ?? {}
+  const e = source as AwsLikeError
   return (e.Code ?? e.name) === 'NoSuchLifecycleConfiguration'
 }
 
@@ -60,7 +61,8 @@ export function mapLifecycleError(
   context: Record<string, unknown>
 ): StorageException {
   const mapped = mapAwsError(err, context)
-  const e = (err ?? {}) as AwsLikeError
+  const source = err ?? {}
+  const e = source as AwsLikeError
   const name = e.Code ?? e.name
   const status = e.$metadata?.httpStatusCode ?? 0
   const details = (mapped.getResponse() as { error: { details: Record<string, unknown> } }).error

@@ -18,9 +18,9 @@ import {
 // Taken when the module loads, so that replacing `Object.prototype.toString` later changes nothing here.
 const toStringSlot = objectGetOwnPropertyDescriptor(objectPrototype, 'toString')
 // A descriptor is an ordinary object: `value` is read only when the descriptor has it, never off the root prototype.
-const objectToString = (
+const toStringValue: unknown =
   toStringSlot !== undefined && objectHasOwn(toStringSlot, 'value') ? toStringSlot.value : undefined
-) as (this: unknown) => string
+const objectToString = toStringValue as (this: unknown) => string
 
 /** RFC 9110 field-value characters this library accepts: tab, space and printable ASCII. */
 const HEADER_VALUE = /^[\t \x21-\x7E]*$/
