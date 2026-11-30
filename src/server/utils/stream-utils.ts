@@ -100,7 +100,7 @@ function firstTime(seen: WeakSet<object>, stream: object): boolean {
  * listening is uncaught. One listener for each stream, however often this is asked. Anything
  * without `on` is left alone.
  */
-function hearErrors(stream: Partial<Readable>): void {
+export function hearErrors(stream: Partial<Readable>): void {
   if (typeof stream.on !== 'function' || !firstTime(HEARD, stream)) return
   stream.on('error', () => undefined)
 }

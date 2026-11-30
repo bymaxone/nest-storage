@@ -541,6 +541,12 @@ describe('StorageService — getPublicUrl', () => {
     expect(service.getPublicUrl('a.png')).toBe('https://cdn.example.com/latest/test/a.png')
   })
 
+  it('appends the bucket to a base with no path whose host ends in the bucket name', () => {
+    // No path, so no path segment: the trailing "a" of the host is not a segment named "a".
+    const { service } = makeService({ cdnBaseUrl: 'https://cdn-a' }, { bucket: 'a' })
+    expect(service.getPublicUrl('x.png')).toBe('https://cdn-a/a/x.png')
+  })
+
   it('does not duplicate a bucket that is a genuine trailing path segment of the base', () => {
     // A base whose path ends in "/test" already carries the bucket segment.
     const { service } = makeService(

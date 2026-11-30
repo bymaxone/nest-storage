@@ -611,6 +611,21 @@ describe('stream-utils', () => {
       expect(live.listenerCount('error')).toBe(once)
     })
 
+    /** The stream handed back in place of a failed one already hears its own error, before any consumer subscribes. */
+    it('hands back a failed stream whose error is already heard', () => {
+      const source = new Readable({ read() {} })
+      source.on('error', () => undefined)
+      source.destroy(new Error('boom'))
+
+      const held = holdSource(source)
+      const heard = held.listenerCount('error')
+      // Heard here too, so the assertion below fails the test rather than an uncaught error ending the worker.
+      held.on('error', () => undefined)
+
+      expect(held).not.toBe(source)
+      expect(heard).toBe(1)
+    })
+
     it('ignores an absent body and a body that cannot be destroyed', () => {
       expect(() => {
         destroyStream(undefined as unknown as NodeJS.ReadableStream)
@@ -668,6 +683,8 @@ describe('stream-utils', () => {
 
     it('rejects when the stream errors', async () => {
       const source = new Readable({ read() {} })
+      // Heard before it fails, so a read that never subscribes fails this test instead of ending the worker.
+      source.on('error', () => undefined)
       source.destroy(new Error('boom'))
 
       await expect(readStreamUpTo(source, 10)).rejects.toThrow('boom')
