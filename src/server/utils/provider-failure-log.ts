@@ -77,7 +77,7 @@ function textField(value: unknown): string | undefined {
  *   kind, is left out. Never throws.
  */
 export function projectProviderFailure(err: unknown): ProviderFailureView {
-  const source = typeof err === 'object' && err !== null ? err : {}
+  const source = typeof err === 'object' ? err : {}
   const failure = source as FailureLike
   const message = describeError(err)
     .replace(SECRET_IN_MESSAGE, '$1=[redacted]')

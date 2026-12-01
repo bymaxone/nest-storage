@@ -32,6 +32,16 @@ describe('projectProviderFailure', () => {
     expect(projectProviderFailure(boom)).not.toHaveProperty('name')
   })
 
+  it('reads no field off a null and does not throw', () => {
+    // `typeof null` is 'object': the reads on it throw, and each one leaves its field out.
+    let view: ReturnType<typeof projectProviderFailure> | undefined
+
+    expect(() => {
+      view = projectProviderFailure(null)
+    }).not.toThrow()
+    expect(view).toEqual({ message: 'null' })
+  })
+
   it('leaves out a field the error does not have or holds as another kind, and takes a null or a string as the message', () => {
     expect(projectProviderFailure(null)).toEqual({ message: 'null' })
     expect(projectProviderFailure('boom')).toEqual({ message: 'boom' })
