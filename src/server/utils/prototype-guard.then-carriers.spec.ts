@@ -107,6 +107,48 @@ describe('markHandled on a promise whose species cannot be read', () => {
   })
 })
 
+describe('markHandled on a promise that rejects', () => {
+  /** Counts the rejections that reach the process while `body` runs and two turns after it. */
+  async function unhandledDuring(body: () => void): Promise<number> {
+    let unhandled = 0
+    const seen = (): void => {
+      unhandled += 1
+    }
+    process.on('unhandledRejection', seen)
+    try {
+      body()
+      await new Promise((resolve) => setImmediate(resolve))
+      await new Promise((resolve) => setImmediate(resolve))
+    } finally {
+      process.off('unhandledRejection', seen)
+    }
+    return unhandled
+  }
+
+  it('leaves no unhandled rejection behind', async () => {
+    const unhandled = await unhandledDuring(() => {
+      markHandled(Promise.reject(new Error('refused')))
+    })
+
+    expect(unhandled).toBe(0)
+  })
+
+  it('leaves no unhandled rejection behind when its species cannot be read', async () => {
+    const unhandled = await unhandledDuring(() => {
+      const broken = Promise.reject(new Error('refused'))
+      Reflect.defineProperty(broken, 'constructor', {
+        get() {
+          throw new Error('species read')
+        },
+        configurable: true
+      })
+      markHandled(broken)
+    })
+
+    expect(unhandled).toBe(0)
+  })
+})
+
 describe('follow and a thenable that is a function', () => {
   it('follows the then of a callable, as a resolution would', () => {
     const answers: unknown[] = []

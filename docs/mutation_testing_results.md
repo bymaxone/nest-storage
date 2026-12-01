@@ -202,3 +202,35 @@ Scheduled full run (`Mutation (full)` workflow) on the tree at `16e5048`.
 The weekly runs after this one, up to the most recent, measured nothing: the workflow skips when
 no file that can move the score changed since the last measured revision, and none did. The score
 above therefore stands for the current `src/` until a source change triggers a new measurement.
+
+## Runtime errors no test can turn into a kill
+
+Stryker reports a mutant as `RuntimeError` when the worker running it dies, or the module fails
+before any test runs. The score leaves those mutants out. The mutants below cannot be written as a
+test failure. They are named by file, function and mutator, since line numbers move with every edit:
+
+- **`checkedPromise`, the load-time check of the `Promise` constructor, in both
+  `src/server/utils/prototype-guard.ts` and `src/observability/storage-health.ts`.** Each file has
+  its own copy, and each copy has the mutants listed here. Each one
+  makes the check refuse the engine `Promise`, so the module throws "The Promise constructor is not
+  the engine one: refusing to load." while it loads, and every importing suite fails before its
+  first test. The mutants:
+  - StringLiteral: `'constructor'` becomes `""`
+  - StringLiteral: `'value'` becomes `""`
+  - ConditionalExpression: the refusal condition becomes `true`
+  - EqualityOperator: the `!==` between the candidate's `prototype` and the engine prototype
+    becomes `===`
+  - StringLiteral: `'prototype'` becomes `""`
+
+  For both copies, `src/server/utils/decision-hop.spec.ts` shows the refusal and the clean load
+  directly.
+- **`fieldsOf` in `prototype-guard.ts`, the `target === globalThis` branch.** ConditionalExpression makes the
+  condition `false`, and BlockStatement empties the block. Each one sends a global binding, which
+  may be a lazy accessor, down the descriptor path meant for the other built-ins. Node then aborts with
+  `FATAL ERROR: v8::NamedPropertyDescriptorCallback Invalid property descriptor.` and SIGABRT. That
+  is a fatal error in the engine, which no test can catch.
+
+A full run on a release revision must show exactly the mutants listed here as `RuntimeError` in
+`prototype-guard.ts` and `storage-health.ts`. Any other `RuntimeError` in those files is a
+regression the release has to explain, and so is a listed mutant that the run reports as survived
+or not covered.
