@@ -36,7 +36,14 @@ import { callDetails, callerFields } from '../utils/call-details'
 import { clampTtl } from '../utils/ttl-clamp'
 import { assertMimeAllowed } from '../utils/mime-allowed'
 import { assertHeaderValues, assertMetadata, copyMetadata } from '../utils/header-value'
-import { assertCleanRoot } from '../utils/prototype-guard'
+import {
+  BuiltinSet,
+  arrayFrom,
+  assertCleanRoot,
+  numberIsFinite,
+  numberIsInteger,
+  toText
+} from '../utils/prototype-guard'
 import { allOf, stepOf, verdictOf } from '../utils/settle-or-cut'
 
 /** The `GetObject` a download URL signs, with the response overrides the caller asked for. */
@@ -82,21 +89,22 @@ function putPresignOptions(
   ttl: number,
   acl: 'public-read' | undefined
 ): { expiresIn: number; signableHeaders: Set<string>; unhoistableHeaders?: Set<string> } {
-  if (acl === undefined) return { expiresIn: ttl, signableHeaders: new Set(['content-type']) }
+  if (acl === undefined)
+    return { expiresIn: ttl, signableHeaders: new BuiltinSet(['content-type']) }
   return {
     expiresIn: ttl,
-    signableHeaders: new Set(['content-type', 'x-amz-acl']),
-    unhoistableHeaders: new Set(['x-amz-acl'])
+    signableHeaders: new BuiltinSet(['content-type', 'x-amz-acl']),
+    unhoistableHeaders: new BuiltinSet(['x-amz-acl'])
   }
 }
 
 /** Refuses a part count that is not an integer from 1 to the provider's maximum. */
 function assertPartCount(parts: number): void {
-  if (!Number.isInteger(parts) || parts < 1 || parts > MAX_MULTIPART_PARTS) {
+  if (!numberIsInteger(parts) || parts < 1 || parts > MAX_MULTIPART_PARTS) {
     throw new StorageException(STORAGE_ERROR_CODES.STORAGE_INVALID_PART_COUNT, undefined, {
-      reason: `parts must be an integer from 1 to ${String(MAX_MULTIPART_PARTS)}`,
+      reason: `parts must be an integer from 1 to ${toText(MAX_MULTIPART_PARTS)}`,
       // Only a number is repeated: any other value is the caller's to keep.
-      ...(Number.isFinite(parts) ? { provided: parts } : {})
+      ...(numberIsFinite(parts) ? { provided: parts } : {})
     })
   }
 }
@@ -333,7 +341,7 @@ export class SignedUrlService {
     const client = this.s3Provider.getClient()
     const opts = { expiresIn: ttl }
 
-    const partNums = Array.from({ length: parts }, (_, i) => i + 1)
+    const partNums = arrayFrom({ length: parts }, (_, i) => i + 1)
     const partUrls = await allOf(
       partNums.map(async (partNumber) => {
         const cmd = new UploadPartCommand({

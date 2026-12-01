@@ -5,17 +5,24 @@
  */
 import { Transform, pipeline, type Readable } from 'node:stream'
 import { destroyStream, onSourceLost, prematureClose, SOURCE_LOST } from './stream-utils'
+import {
+  BuiltinError,
+  bufferAlloc,
+  bufferByteLength,
+  bufferConcat,
+  toText
+} from './prototype-guard'
 
 /** Which bound a stream crossed: the configured maximum, or the size its caller declared. */
 export type SizeLimitKind = 'max' | 'declared'
 
 /** Raised, as the read error of the guarded stream, when more bytes arrive than the limit allows. */
-export class SizeLimitError extends Error {
+export class SizeLimitError extends BuiltinError {
   constructor(
     readonly limitBytes: number,
     readonly kind: SizeLimitKind
   ) {
-    super(`The upload body is longer than ${String(limitBytes)} bytes`)
+    super(`The upload body is longer than ${toText(limitBytes)} bytes`)
     this.name = 'SizeLimitError'
   }
 }
@@ -39,7 +46,7 @@ export function withSizeLimit(
   let seen = 0
   const guard = new Transform({
     transform(chunk: Buffer | string, _encoding, callback) {
-      seen += Buffer.byteLength(chunk)
+      seen += bufferByteLength(chunk)
       if (seen > limitBytes) {
         callback(new SizeLimitError(limitBytes, kind))
         return
@@ -67,13 +74,13 @@ export function withSizeLimit(
 }
 
 /** Raised, as the read error of a size-bounded stream, when the source ends before its declared size. */
-export class SizeShortfallError extends Error {
+export class SizeShortfallError extends BuiltinError {
   constructor(
     readonly declaredBytes: number,
     readonly receivedBytes: number
   ) {
     super(
-      `The upload body has ${String(receivedBytes)} bytes, fewer than the ${String(declaredBytes)} declared`
+      `The upload body has ${toText(receivedBytes)} bytes, fewer than the ${toText(declaredBytes)} declared`
     )
     this.name = 'SizeShortfallError'
   }
@@ -101,7 +108,7 @@ function closeAsLost(guard: Transform): () => void {
  */
 export function withExactSize(source: NodeJS.ReadableStream, declaredBytes: number): Readable {
   let seen = 0
-  let held: Buffer = Buffer.alloc(0)
+  let held: Buffer = bufferAlloc(0)
   const guard = new Transform({
     // `decodeStrings` is on, so a chunk that arrives as a string has already become a `Buffer`.
     transform(bytes: Buffer, _encoding, callback) {
@@ -110,7 +117,7 @@ export function withExactSize(source: NodeJS.ReadableStream, declaredBytes: numb
         callback(new SizeLimitError(declaredBytes, 'declared'))
         return
       }
-      const all = Buffer.concat([held, bytes])
+      const all = bufferConcat([held, bytes])
       held = all.subarray(all.byteLength - 1)
       callback(null, all.subarray(0, all.byteLength - 1))
     },
@@ -132,7 +139,7 @@ export function withExactSize(source: NodeJS.ReadableStream, declaredBytes: numb
     ended = true
   })
   source.once('error', (err: unknown) => {
-    guard.destroy(err instanceof Error ? err : new Error(String(err)))
+    guard.destroy(err instanceof BuiltinError ? err : new BuiltinError(toText(err)))
   })
   onSourceLost(source, () => ended, closeAsLost(guard))
   guard.once('close', () => {

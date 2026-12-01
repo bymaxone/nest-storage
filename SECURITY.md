@@ -110,9 +110,16 @@ makes on built-ins and on the promises a verdict travels on are best-effort hard
 late, such as a polyfill or an instrumentation agent. They are not a security boundary, and code that is
 hostile and in the same process can defeat them. Keep untrusted code out of the process, or isolate it.
 
+The global built-ins the guard compares (`Buffer`, `Number`, `Error`, the `Object` statics and the rest of its list)
+are read once, when the library loads, and used from those copies: a global replaced afterwards is refused at the
+check, and an accessor that answers differently after the check changes nothing the library uses.
+
 Known limits:
 
 - A host callback runs after the last check and can change what the call goes on to report.
+- A method on a built-in prototype (`Buffer.prototype`, `Array.prototype` and the others the guard compares) is
+  still looked up at each use; it is compared only when the guard checks, so one swapped between a check and a use
+  is not seen.
 - A `then` or a `Promise[Symbol.species]` that is planted and erased again inside one call is not seen.
 - A replacement made before the library is imported is not seen, and a dependency that reads `Promise` statics
   itself is not covered.

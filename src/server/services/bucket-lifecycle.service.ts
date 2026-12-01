@@ -33,7 +33,13 @@ import {
 } from '../utils/request-fields'
 import { isNoLifecycleConfiguration, mapLifecycleError } from '../errors/lifecycle-error-mapper'
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
-import { assertCleanRoot } from '../utils/prototype-guard'
+import {
+  BuiltinMap,
+  assertCleanRoot,
+  numberIsInteger,
+  objectEntries,
+  toText
+} from '../utils/prototype-guard'
 import { verdictOf } from '../utils/settle-or-cut'
 
 /**
@@ -43,7 +49,7 @@ import { verdictOf } from '../utils/settle-or-cut'
 const LEGACY_PREFIX_KEY = 'Prefix' as string
 
 function legacyPrefix(rule: BucketLifecycleRule): string | undefined {
-  const value: unknown = new Map(Object.entries(rule)).get(LEGACY_PREFIX_KEY)
+  const value: unknown = new BuiltinMap(objectEntries(rule)).get(LEGACY_PREFIX_KEY)
   return typeof value === 'string' ? value : undefined
 }
 
@@ -64,7 +70,7 @@ function ruleInvalid(reason: string): StorageException {
 
 /** A day count must be a positive integer, whichever rule it belongs to. */
 function assertDays(field: string, value: unknown): asserts value is number {
-  if (!Number.isInteger(value) || (value as number) < 1) {
+  if (!numberIsInteger(value) || (value as number) < 1) {
     throw ruleInvalid(`${field} must be an integer of at least 1`)
   }
 }
@@ -327,7 +333,7 @@ export class BucketLifecycleService {
       throw ruleInvalid('Rule id must be a non-empty string')
     }
     if (id.length > MAX_RULE_ID_LENGTH) {
-      throw ruleInvalid(`Rule id must be at most ${String(MAX_RULE_ID_LENGTH)} characters`)
+      throw ruleInvalid(`Rule id must be at most ${toText(MAX_RULE_ID_LENGTH)} characters`)
     }
   }
 

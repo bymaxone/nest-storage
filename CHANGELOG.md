@@ -15,6 +15,12 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ### Fixed
 
+- The global built-ins the runtime guard compares (`Buffer`, `Number`, `Error`, the `Object` statics and the rest of
+  its list) are read once when the library loads, and every source uses a copy taken at load. Before, the library read each
+  global at every use, so a global redefined as an accessor that answered the real built-in while the guard checked
+  and another value afterwards was used: a stream could be read as that value, a fraction accepted as an integer and
+  an error built by it. A method on a built-in prototype is still looked up at each use.
+
 - A download whose body is a web `ReadableStream` (the SDK's fetch handler) is now cancelled when the idle guard
   fails a read that is still pending; before, the guard failed the read and left the web stream open. `download()`
   hands back a Node stream over it in both modes of the guard.
@@ -25,6 +31,10 @@ note on each entry is the compatibility contract — read it, not the number.
   `STORAGE_PROVIDER_ERROR` (`details.reason` `'GetObject returned a body that is not a stream'`). Before, with the
   idle guard off, `download()` handed it back as a stream it was not.
   **Apply to a derived backend:** nothing to change unless your S3 client answers `GetObject` with a `Blob`.
+
+- The server bundle ceilings are 36159 B brotli (ESM) and 36230 B (CJS), the measured 36129 B and 36200 B plus 30 B.
+  Dropping two redundant checks (the session token's `undefined` operand and the provider-failure projection's `null`
+  operand) made the compressed ESM output 65 B larger, not smaller.
 
 ## [1.2.0] - 2026-11-29
 

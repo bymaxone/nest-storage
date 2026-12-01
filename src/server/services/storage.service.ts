@@ -45,6 +45,7 @@ import { deleteObjectsChunk } from '../utils/delete-objects'
 import { mapBucketCheckError } from '../errors/bucket-check-error-mapper'
 import { emit } from '../utils/log-event'
 import { isRootRefusal } from '../utils/prototype-guard'
+import { bufferFrom, encodeComponent, mathMin, objectCreate } from '../utils/prototype-guard'
 import { STORAGE_LOG_EVENTS } from '../utils/log-events'
 import { failureError } from '../utils/provider-failure-log'
 import { toListResult } from '../utils/list-result'
@@ -151,7 +152,7 @@ export class StorageService {
   async upload(request: UploadOptions): Promise<UploadResult> {
     assertCleanRoot()
     // Filled as the fields are read: a field that throws leaves the ones read before it here, the body included.
-    const copy: Partial<UploadOptions> = Object.create(null) as Partial<UploadOptions>
+    const copy: Partial<UploadOptions> = objectCreate(null) as Partial<UploadOptions>
     try {
       // One read of each field of the caller's request; a field that throws when read is the library's refusal.
       const options = readOnce(request, UPLOAD_KEYS, copy) as UploadOptions
@@ -271,7 +272,7 @@ export class StorageService {
     // A buffer is copied: the caller still holds it, and a change they make while the scan runs would
     // otherwise be stored without having been scanned.
     if (isBufferLike(body)) {
-      return settles(Buffer.from(body))
+      return settles(bufferFrom(body))
     }
     return await verdictOf(bufferStreamForScan(body, context, declaredSize, this.options))
   }
@@ -685,7 +686,7 @@ export class StorageService {
     this.assertConfigured()
     const bucket = this.resolveBucket(options.bucket)
     assertIntegerInput(options.maxKeys, 'maxKeys', 1)
-    const maxKeys = Math.min(options.maxKeys ?? MAX_LIST_KEYS, MAX_LIST_KEYS)
+    const maxKeys = mathMin(options.maxKeys ?? MAX_LIST_KEYS, MAX_LIST_KEYS)
     const prefix = options.prefix
       ? this.keyResolver.normalize(options.prefix)
       : this.keyResolver.getPrefix()
@@ -738,7 +739,7 @@ export class StorageService {
             Key: destKey,
             // `CopySource` must be URL-encoded per path segment; the slashes that
             // separate the segments stay literal so the bucket/key boundaries hold.
-            CopySource: `/${sourceBucket}/${sourceKey.split('/').map(encodeURIComponent).join('/')}`,
+            CopySource: `/${sourceBucket}/${sourceKey.split('/').map(encodeComponent).join('/')}`,
             CacheControl: options.cacheControl ?? this.options.defaultCacheControl,
             // Modern S3 refuses ACLs (Object Ownership) and R2 was not measured; see header-utils.
             ACL: acl,

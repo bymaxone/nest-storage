@@ -27,7 +27,8 @@ export function mapBucketCheckError(
   err: unknown,
   context: Record<string, unknown>
 ): StorageException {
-  const failure = (err ?? {}) as HeadBucketFailure
+  const source = err ?? {}
+  const failure = source as HeadBucketFailure
   const status = failure.$metadata?.httpStatusCode
   const details = {
     ...context,

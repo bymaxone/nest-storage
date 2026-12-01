@@ -8,18 +8,20 @@ import { brotliCompressSync, constants as zlibConstants } from 'node:zlib'
  * carries the full NestJS module surface; the AWS SDK is a peer dependency and
  * stays external, so the shipped bundle is library code only. The shared entry
  * is types and constants. Both the ESM and the CJS build are measured, at maximum brotli quality. A ceiling is the measured size plus 30 B, and
- * the number is stated where it is changed.
+ * the number is stated where it is changed. The server ceilings are the measured 36129 B (ESM) and 36200 B
+ * (CJS) plus 30 B. Brotli size does not follow source length here, so a ceiling is measured again after any
+ * source change, a shorter one included.
  */
 const BUDGETS = [
   {
     name: 'server (NestJS module + AWS SDK externals)',
     path: 'dist/server/index.mjs',
-    brotli: 35_772
+    brotli: 36_159
   },
   {
     name: 'server CJS (NestJS module + AWS SDK externals)',
     path: 'dist/server/index.cjs',
-    brotli: 35_857
+    brotli: 36_230
   },
   {
     name: 'observability (metrics contributor + readiness indicator)',

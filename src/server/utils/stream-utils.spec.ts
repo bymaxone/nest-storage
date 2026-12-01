@@ -15,6 +15,7 @@ import {
   isReadable,
   peekFirstBytes,
   readStream,
+  SOURCE_LOST,
   toUploadBody
 } from './stream-utils'
 
@@ -300,6 +301,13 @@ describe('stream-utils', () => {
       expect(isBufferLike(Buffer.from('x'))).toBe(true)
       expect(isBufferLike(new Uint8Array([1]))).toBe(true)
       expect(isBufferLike(Readable.from(['x']))).toBe(false)
+    })
+  })
+
+  describe('SOURCE_LOST', () => {
+    it('is a symbol described as source-lost, the name a debugger and String() show for the event', () => {
+      // The description is the only text the event carries.
+      expect(SOURCE_LOST.description).toBe('source-lost')
     })
   })
 

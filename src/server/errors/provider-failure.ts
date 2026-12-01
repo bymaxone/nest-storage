@@ -4,6 +4,7 @@
  * @layer server/errors
  */
 import { HttpStatus } from '@nestjs/common'
+import { BuiltinRegExp, BuiltinSet, arrayIsArray } from '../utils/prototype-guard'
 
 /**
  * What the failure says about the provider: `unavailable` (it could not be reached, or it answered with
@@ -23,7 +24,7 @@ interface FailureLike {
 }
 
 /** Node's error codes for a connection that could not be made or was cut. */
-const UNREACHABLE_CODES: ReadonlySet<string> = new Set([
+const UNREACHABLE_CODES: ReadonlySet<string> = new BuiltinSet([
   'ECONNREFUSED',
   'ECONNRESET',
   'ECONNABORTED',
@@ -42,7 +43,7 @@ const UNREACHABLE_CODES: ReadonlySet<string> = new Set([
  * `socket hang up`), at the start of the message or right after the wrapper's prefix. That is only read
  * when there is no HTTP answer: a message the provider wrote belongs to an answer, and may say anything.
  */
-const UNREACHABLE_IN_MESSAGE = new RegExp(
+const UNREACHABLE_IN_MESSAGE = new BuiltinRegExp(
   `^(?:AWS SDK error wrapper for \\w+: )?(?:(?:connect|read|write|getaddrinfo) (?:${[...UNREACHABLE_CODES].join('|')})\\b|socket hang up)`
 )
 
@@ -50,7 +51,7 @@ const UNREACHABLE_IN_MESSAGE = new RegExp(
 const ADDRESSES_FAILED = 'AWS SDK error wrapper for AggregateError'
 
 /** The provider answers with these when the access key or the signature is wrong. */
-const CREDENTIAL_CODES: ReadonlySet<string> = new Set([
+const CREDENTIAL_CODES: ReadonlySet<string> = new BuiltinSet([
   'InvalidAccessKeyId',
   'SignatureDoesNotMatch'
 ])
@@ -58,7 +59,7 @@ const CREDENTIAL_CODES: ReadonlySet<string> = new Set([
 /** Whether the failure is a connection that could not be made or was cut, however the SDK reports it. */
 function cutConnection(failure: FailureLike, noAnswer: boolean): boolean {
   const codes = [failure.code, (failure.cause as FailureLike | undefined)?.code]
-  if (Array.isArray(failure.errors)) {
+  if (arrayIsArray(failure.errors)) {
     codes.push(...failure.errors.map((inner: FailureLike) => inner.code))
   }
   if (codes.some((code) => typeof code === 'string' && UNREACHABLE_CODES.has(code))) {
@@ -91,7 +92,8 @@ export type ProviderFailureReason =
  * @returns The fixed reason.
  */
 export function providerFailureReason(err: unknown): ProviderFailureReason {
-  const failure = (err ?? {}) as FailureLike
+  const source = err ?? {}
+  const failure = source as FailureLike
   const status = failure.$metadata?.httpStatusCode
   // The SDK's own timeouts (`requestTimeoutMs`, a socket that went silent) carry this name, with no code
   // or with `ETIMEDOUT`, which is also a cut connection's code: the name decides that one. A connection

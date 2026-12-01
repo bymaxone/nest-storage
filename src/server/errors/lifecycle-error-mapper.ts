@@ -8,6 +8,7 @@
 import { StorageException } from './storage-exception'
 import { mapAwsError } from './aws-error-mapper'
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
+import { BuiltinSet } from '../utils/prototype-guard'
 
 interface AwsLikeError {
   name?: string
@@ -16,21 +17,21 @@ interface AwsLikeError {
 }
 
 /** Error names that mean the provider does not implement the lifecycle API. */
-const UNSUPPORTED_NAMES = new Set<string | undefined>([
+const UNSUPPORTED_NAMES = new BuiltinSet<string | undefined>([
   'NotImplemented',
   'XNotImplemented',
   'MethodNotAllowed'
 ])
 
 /** Error names that mean the provider refused the configuration it was sent. */
-const REJECTED_NAMES = new Set<string | undefined>([
+const REJECTED_NAMES = new BuiltinSet<string | undefined>([
   'MalformedXML',
   'InvalidArgument',
   'InvalidRequest',
   'BadRequest'
 ])
 
-const UNSUPPORTED_STATUSES = new Set([405, 501])
+const UNSUPPORTED_STATUSES = new BuiltinSet([405, 501])
 
 /**
  * Whether a `GetBucketLifecycleConfiguration` failure only means that the bucket
@@ -40,7 +41,8 @@ const UNSUPPORTED_STATUSES = new Set([405, 501])
  * @returns `true` for `NoSuchLifecycleConfiguration`.
  */
 export function isNoLifecycleConfiguration(err: unknown): boolean {
-  const e = (err ?? {}) as AwsLikeError
+  const source = err ?? {}
+  const e = source as AwsLikeError
   return (e.Code ?? e.name) === 'NoSuchLifecycleConfiguration'
 }
 
@@ -59,7 +61,8 @@ export function mapLifecycleError(
   context: Record<string, unknown>
 ): StorageException {
   const mapped = mapAwsError(err, context)
-  const e = (err ?? {}) as AwsLikeError
+  const source = err ?? {}
+  const e = source as AwsLikeError
   const name = e.Code ?? e.name
   const status = e.$metadata?.httpStatusCode ?? 0
   const details = (mapped.getResponse() as { error: { details: Record<string, unknown> } }).error

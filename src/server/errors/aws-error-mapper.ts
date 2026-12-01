@@ -20,7 +20,8 @@ interface AwsLikeError {
 
 /** The provider's code for a failure, or the error's name when it sent none. */
 function awsCodeOf(err: unknown): unknown {
-  const e = (err ?? {}) as AwsLikeError
+  const source = err ?? {}
+  const e = source as AwsLikeError
   return e.Code ?? e.name
 }
 
@@ -91,7 +92,8 @@ function mapAnsweredStatus(
 export function mapAwsError(err: unknown, context?: Record<string, unknown>): StorageException {
   // The library's own refusal (raised inside a send) keeps its code and status.
   if (isRootRefusal(err)) return err as StorageException
-  const e = (err ?? {}) as AwsLikeError
+  const source = err ?? {}
+  const e = source as AwsLikeError
   const httpStatus = e.$metadata?.httpStatusCode
   const awsCode = awsCodeOf(err)
   const requestId = e.$metadata?.requestId

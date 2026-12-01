@@ -28,6 +28,13 @@ import {
 } from './option-keys'
 import { readField } from '../utils/read-once'
 import { MAX_SIGNED_URL_TTL_SECONDS } from '../../shared/constants/default-ttls.constants'
+import {
+  mathMin,
+  objectAssign,
+  objectCreate,
+  objectDefineProperty,
+  toBoolean
+} from '../utils/prototype-guard'
 
 /**
  * The keys of an option group that hold a value, read by name: a key set to `undefined` or `null` means "use
@@ -40,7 +47,7 @@ function definedOnly<T extends object, const K extends readonly (keyof T)[]>(
   keys: K & NamesEveryKey<T, K>
 ): Partial<T> {
   // No prototype: a key planted on `Object.prototype` must not read as a value of a group that never set it.
-  const picked = Object.create(null) as Partial<T>
+  const picked = objectCreate(null) as Partial<T>
   for (const key of keys) {
     const value =
       group === undefined ? undefined : (readField(group, key as string) as T[keyof T] | undefined)
@@ -58,7 +65,7 @@ function resolveSignedUrls(
   configured: BymaxStorageModuleOptions['signedUrls']
 ): ResolvedBymaxStorageOptions['signedUrls'] {
   const merged = { ...DEFAULT_SIGNED_URLS, ...definedOnly(configured, SIGNED_URL_KEYS) }
-  return { ...merged, maxTtlSeconds: Math.min(merged.maxTtlSeconds, MAX_SIGNED_URL_TTL_SECONDS) }
+  return { ...merged, maxTtlSeconds: mathMin(merged.maxTtlSeconds, MAX_SIGNED_URL_TTL_SECONDS) }
 }
 
 /**
@@ -76,10 +83,11 @@ function attachCredentials(
   // reporter or a spread. Non-enumerable removes it from `JSON.stringify`,
   // spread and `util.inspect`; the accessor also hides it from
   // `inspect({ showHidden: true })`. Reads are unchanged.
-  Object.defineProperty(resolved, 'credentials', {
+  const get = (): ResolvedBymaxStorageOptions['credentials'] => credentials
+  objectDefineProperty(resolved, 'credentials', {
     // No prototype: a key planted on the root object prototype must not become a field of the descriptor.
     __proto__: null,
-    get: (): ResolvedBymaxStorageOptions['credentials'] => credentials,
+    get,
     enumerable: false,
     configurable: false
   } as PropertyDescriptor)
@@ -127,11 +135,12 @@ function optionalSettings(
  */
 export function applyDefaults(options: BymaxStorageModuleOptions): ResolvedBymaxStorageOptions {
   // No prototype: a key planted on `Object.prototype` must not read as a credential that was never given.
-  const credentials = Object.assign(
-    Object.create(null) as typeof options.credentials,
+  const credentials = objectAssign(
+    objectCreate(null) as typeof options.credentials,
     options.credentials
   )
-  const hasCredentials = Boolean(credentials.accessKeyId) && Boolean(credentials.secretAccessKey)
+  const hasCredentials =
+    toBoolean(credentials.accessKeyId) && toBoolean(credentials.secretAccessKey)
 
   const publicBaseUrl =
     options.publicBaseUrl ?? `${trimTrailingSlashes(options.endpoint)}/${options.bucket}`
@@ -163,7 +172,7 @@ export function applyDefaults(options: BymaxStorageModuleOptions): ResolvedBymax
 
   // No prototype either: the services read the optional fields (`validation`, `scanner`, `cdnBaseUrl`, ...) off this
   // object when they were not configured, and a key planted on `Object.prototype` must not answer for them.
-  const bare = Object.assign(Object.create(null) as typeof resolved, resolved)
+  const bare = objectAssign(objectCreate(null) as typeof resolved, resolved)
   attachCredentials(bare, credentials)
 
   return bare as ResolvedBymaxStorageOptions
