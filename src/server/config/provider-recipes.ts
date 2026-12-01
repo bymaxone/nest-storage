@@ -50,7 +50,7 @@ interface MinIOInput {
 }
 
 /** The non-AWS checksum opt-out shared by every S3-compatible provider. */
-const NON_AWS_CHECKSUM = literal({
+const NON_AWS_CHECKSUM = /*#__PURE__*/ literal({
   requestChecksumCalculation: 'WHEN_REQUIRED',
   responseChecksumValidation: 'WHEN_REQUIRED'
 })
@@ -85,7 +85,7 @@ function toCredentials(input: {
  *     validation: { mimeWhitelist: ['image/*'] },
  *   })
  */
-export const providerRecipes = literal({
+export const providerRecipes = /*#__PURE__*/ literal({
   /** AWS S3 — keeps the SDK's default checksum behaviour (`'WHEN_SUPPORTED'`). */
   awsS3(input: BaseInput): BymaxStorageModuleOptions {
     return {

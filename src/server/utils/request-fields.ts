@@ -75,7 +75,7 @@ export const UPLOAD_KEYS = keysOf<UploadOptions>()([
   'onProgress'
 ])
 const LIFECYCLE_BUCKET_KEYS = keysOf<LifecycleBucketOptions>()(['bucket'])
-const LIFECYCLE_RULE_KEYS = literal([
+const LIFECYCLE_RULE_KEYS = /*#__PURE__*/ literal([
   'id',
   'prefix',
   'expirationDays',

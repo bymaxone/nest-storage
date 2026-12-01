@@ -5,7 +5,7 @@
  */
 import { literal } from '../../shared/utils/literal'
 
-export const STORAGE_LOG_EVENTS = literal({
+export const STORAGE_LOG_EVENTS = /*#__PURE__*/ literal({
   ttlClamped: 'STORAGE_TTL_CLAMPED',
   credentialsMissing: 'STORAGE_CREDENTIALS_MISSING',
   clientReady: 'STORAGE_CLIENT_READY',

@@ -96,7 +96,7 @@ function copyScanner(impl: unknown): unknown {
 }
 
 /** The groups and their key lists; the arrays of the `validation` group are copied once more, below. */
-const GROUPS = literal({
+const GROUPS = /*#__PURE__*/ literal({
   credentials: CREDENTIAL_KEYS,
   signedUrls: SIGNED_URL_KEYS,
   multipart: MULTIPART_KEYS,
