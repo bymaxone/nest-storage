@@ -602,9 +602,13 @@ describe('stream-utils', () => {
       failed.destroy()
       const before = failed.listenerCount('error')
 
-      holdSource(failed)
+      const held = holdSource(failed)
+      const heard = held.listenerCount('error')
+      // Heard here too, so the assertion below fails the test rather than an uncaught error ending the worker.
+      held.on('error', () => undefined)
       for (let call = 0; call < 12; call += 1) destroyStream(failed)
 
+      expect(heard).toBe(1)
       expect(failed.listenerCount('error') - before).toBe(1)
     })
 

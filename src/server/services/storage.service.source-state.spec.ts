@@ -732,15 +732,22 @@ describe('peekFirstBytes on a spent source', () => {
 
   /** A destroy that reports its error later must find a listener, or the process fails. */
   it('hears the late error of a destroyed source', async () => {
+    let deliver: () => void = () => undefined
     const source = new Readable({
       read: () => undefined,
       destroy: (_error, done) => {
-        setImmediate(done, new Error('late'))
+        deliver = () => {
+          done(new Error('late'))
+        }
       }
     })
     source.destroy()
 
     const { head, replacementBody } = await peekFirstBytes(source, 2)
+    // Checked before the error is delivered: a peek that leaves it unheard fails this test instead
+    // of ending the worker on an unhandled 'error' event.
+    expect(source.listenerCount('error')).toBeGreaterThan(0)
+    deliver()
     await expect(readStream(replacementBody as Readable)).rejects.toMatchObject({
       code: 'ERR_STREAM_PREMATURE_CLOSE',
       message: 'Premature close'
