@@ -19,7 +19,7 @@ note on each entry is the compatibility contract — read it, not the number.
   so a bundler drops the tables a consumer does not import. Without the mark, a consumer that imported one constant
   from `./shared` kept the whole error-code table (1458 B minified instead of 26 B). This affected only unreleased
   commits on `main`; no published version carried it. `pnpm size` now bundles that single-constant consumer and
-  fails above 56 B.
+  fails above the budget in `scripts/check-tree-shaking.mjs`.
 
 - The global built-ins the runtime guard compares (`Buffer`, `Number`, `Error`, the `Object` statics and the rest of
   its list) are read once when the library loads, and every source uses a copy taken at load. Before, the library read each
