@@ -30,19 +30,24 @@ function readable(error: unknown): string {
 }
 
 describe('credentials in a URL option', () => {
-  const carrying: [string, BymaxStorageModuleOptions][] = [
-    ['endpoint', { ...BASE, endpoint: `https://${KEY}:${SECRET}@s3.example.com` }],
-    ['publicBaseUrl', { ...BASE, publicBaseUrl: `https://${KEY}:${SECRET}@cdn.example.com` }],
-    ['cdnBaseUrl', { ...BASE, cdnBaseUrl: `https://${KEY}:${SECRET}@cdn.example.com` }],
+  // Each configuration is built inside its test, so a recipe that fails fails that test and not the file's load.
+  const carrying: [string, () => BymaxStorageModuleOptions][] = [
+    ['endpoint', () => ({ ...BASE, endpoint: `https://${KEY}:${SECRET}@s3.example.com` })],
     [
       'publicBaseUrl',
-      providerRecipes.cloudflareR2({
-        accountId: 'acct',
-        bucket: 'b',
-        accessKeyId: 'k',
-        secretAccessKey: 's',
-        customDomain: `https://${KEY}:${SECRET}@media.example.com`
-      })
+      () => ({ ...BASE, publicBaseUrl: `https://${KEY}:${SECRET}@cdn.example.com` })
+    ],
+    ['cdnBaseUrl', () => ({ ...BASE, cdnBaseUrl: `https://${KEY}:${SECRET}@cdn.example.com` })],
+    [
+      'publicBaseUrl',
+      () =>
+        providerRecipes.cloudflareR2({
+          accountId: 'acct',
+          bucket: 'b',
+          accessKeyId: 'k',
+          secretAccessKey: 's',
+          customDomain: `https://${KEY}:${SECRET}@media.example.com`
+        })
     ]
   ]
 
@@ -51,7 +56,7 @@ describe('credentials in a URL option', () => {
     (name, options) => {
       let thrown: unknown
       try {
-        BymaxStorageModule.forRoot(options)
+        BymaxStorageModule.forRoot(options())
       } catch (error) {
         thrown = error
       }
@@ -65,7 +70,7 @@ describe('credentials in a URL option', () => {
 
   it.each(carrying)('forRootAsync refuses it too: %s', async (name, options) => {
     const compiled = Test.createTestingModule({
-      imports: [BymaxStorageModule.forRootAsync({ useFactory: () => options })]
+      imports: [BymaxStorageModule.forRootAsync({ useFactory: options })]
     }).compile()
 
     const error: unknown = await compiled.catch((err: unknown) => err)
