@@ -16,6 +16,7 @@ import {
 import { arrayIsArray, bindTo, objectCreate, objectEntries } from '../utils/prototype-guard'
 import { readField } from '../utils/read-once'
 import { isBoundedLength, OVERSIZED_ARRAY } from './option-array-bound'
+import { literal } from '../../shared/utils/literal'
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -95,13 +96,13 @@ function copyScanner(impl: unknown): unknown {
 }
 
 /** The groups and their key lists; the arrays of the `validation` group are copied once more, below. */
-const GROUPS = {
+const GROUPS = literal({
   credentials: CREDENTIAL_KEYS,
   signedUrls: SIGNED_URL_KEYS,
   multipart: MULTIPART_KEYS,
   validation: VALIDATION_KEYS,
   scanner: SCANNER_KEYS
-} as const
+})
 
 /**
  * Reads every known key of the module options once and returns the plain copy.

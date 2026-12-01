@@ -3,7 +3,9 @@
  * moment it is written and its fields, in the README "Log events" table.
  * @layer server/utils
  */
-export const STORAGE_LOG_EVENTS = {
+import { literal } from '../../shared/utils/literal'
+
+export const STORAGE_LOG_EVENTS = literal({
   ttlClamped: 'STORAGE_TTL_CLAMPED',
   credentialsMissing: 'STORAGE_CREDENTIALS_MISSING',
   clientReady: 'STORAGE_CLIENT_READY',
@@ -18,7 +20,7 @@ export const STORAGE_LOG_EVENTS = {
   scanCleanupFailed: 'STORAGE_SCAN_CLEANUP_FAILED',
   existsFailed: 'STORAGE_EXISTS_FAILED',
   deleteNotFound: 'STORAGE_DELETE_NOT_FOUND'
-} as const
+})
 
 /** The code of a log event. */
 export type StorageLogEvent = (typeof STORAGE_LOG_EVENTS)[keyof typeof STORAGE_LOG_EVENTS]
