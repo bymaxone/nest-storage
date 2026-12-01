@@ -16,7 +16,13 @@ import { S3Client, type S3ClientConfig } from '@aws-sdk/client-s3'
 import { BYMAX_STORAGE_OPTIONS } from '../bymax-storage.constants'
 import type { ResolvedBymaxStorageOptions } from '../config/resolved-options'
 import { emit } from '../utils/log-event'
-import { assertCleanRoot } from '../utils/prototype-guard'
+import {
+  BuiltinError,
+  assertCleanRoot,
+  objectAssign,
+  objectCreate,
+  toBoolean
+} from '../utils/prototype-guard'
 import { STORAGE_LOG_EVENTS } from '../utils/log-events'
 
 /**
@@ -75,7 +81,7 @@ export class S3ClientProvider implements OnModuleInit, OnApplicationShutdown {
    */
   getClient(): S3Client {
     if (!this.client) {
-      throw new Error('S3Client is not available — storage is not configured')
+      throw new BuiltinError('S3Client is not available — storage is not configured')
     }
     return this.client
   }
@@ -86,7 +92,7 @@ export class S3ClientProvider implements OnModuleInit, OnApplicationShutdown {
    * @returns `true` once the client exists, `false` otherwise.
    */
   isConfigured(): boolean {
-    return Boolean(this.client)
+    return toBoolean(this.client)
   }
 
   private resolveClient(): S3Client {
@@ -130,10 +136,11 @@ export class S3ClientProvider implements OnModuleInit, OnApplicationShutdown {
   /** Null-prototype, so nothing planted on the root reaches the SDK's reads of it. */
   private credentials(): NonNullable<S3ClientConfig['credentials']> {
     const { accessKeyId, secretAccessKey, sessionToken } = this.options.credentials
-    return Object.assign(Object.create(null) as object, {
+    const token = sessionToken === '' ? undefined : sessionToken
+    return objectAssign(objectCreate(null) as object, {
       accessKeyId,
       secretAccessKey,
-      sessionToken: sessionToken === undefined || sessionToken === '' ? undefined : sessionToken
+      sessionToken: token
     }) as NonNullable<S3ClientConfig['credentials']>
   }
 }

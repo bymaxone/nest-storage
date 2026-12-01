@@ -8,11 +8,12 @@
 
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import { StorageException } from '../errors/storage-exception'
+import { objectAssign, objectCreate, objectGetPrototypeOf, objectHasOwn } from './prototype-guard'
 
 // Taken when the module loads, so that replacing `Object.prototype.hasOwnProperty` (or any property of the root
 // prototype) later changes nothing here: finding where a field lives reads no property of the root.
-const hasOwn = Object.hasOwn
-const getPrototypeOf = Object.getPrototypeOf as (value: object) => object | null
+const hasOwn = objectHasOwn
+const getPrototypeOf = objectGetPrototypeOf as (value: object) => object | null
 
 /**
  * Reads one field of a caller's object, leaving out a value that only the realm's root prototype supplies.
@@ -66,7 +67,7 @@ export function readOptionalField(source: unknown, key: string): unknown {
 export function readOnce<T extends object, K extends keyof T>(
   request: T,
   keys: readonly K[],
-  into: Partial<Pick<T, K>> = Object.create(null) as Partial<Pick<T, K>>
+  into: Partial<Pick<T, K>> = objectCreate(null) as Partial<Pick<T, K>>
 ): Pick<T, K> {
   const copy = into as Pick<T, K>
   try {
@@ -95,5 +96,5 @@ export function readOnce<T extends object, K extends keyof T>(
  * @returns A new object with no prototype holding the fields of `request` and then `fields`.
  */
 export function withFields<T extends object>(request: T, fields: Partial<T>): T {
-  return Object.assign(Object.create(null) as T, request, fields)
+  return objectAssign(objectCreate(null) as T, request, fields)
 }

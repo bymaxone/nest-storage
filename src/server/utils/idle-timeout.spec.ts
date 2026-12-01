@@ -6,6 +6,7 @@
 import { PassThrough, Readable } from 'node:stream'
 import { runInNewContext } from 'node:vm'
 import { EventEmitter } from 'node:events'
+import { ReadableStream } from 'node:stream/web'
 import { guardIdleBody, SourceIdleError, withIdleTimeout } from './idle-timeout'
 
 async function collect(stream: AsyncIterable<unknown>): Promise<string> {
@@ -569,5 +570,21 @@ describe('withIdleTimeout released early', () => {
     await new Promise((resolve) => setImmediate(resolve))
     expect(returned).not.toHaveBeenCalled()
     expect(source.destroyed).toBe(true)
+  })
+})
+
+describe('withIdleTimeout releasing a web stream', () => {
+  it('cancels a web stream source when the wrapper is destroyed with no read pending', async () => {
+    // A web stream has no destroy() of its own: it is released by returning the iterator that holds its lock.
+    let cancelled = false
+    const source = new ReadableStream({
+      cancel: () => {
+        cancelled = true
+      }
+    })
+    const wrapper = withIdleTimeout(source as unknown as NodeJS.ReadableStream, 1000)
+    wrapper.destroy()
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(cancelled).toBe(true)
   })
 })

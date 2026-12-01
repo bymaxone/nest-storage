@@ -13,6 +13,7 @@ import { describeError } from './describe-error'
 import { emit } from './log-event'
 import { STORAGE_LOG_EVENTS } from './log-events'
 import { escapeForLog } from './log-value'
+import { BuiltinError, objectDefineProperty } from './prototype-guard'
 
 /**
  * Secrets that can sit in a message, as `name=value`: a presigned URL's signature and credentials, the
@@ -50,13 +51,15 @@ const MAX_FIELD_LENGTH = 128
 
 /** What `read` returns, or `undefined` when reading it throws: a getter of the host's or the driver's must not break a log line. */
 function readOrUndefined<T>(read: () => T): T | undefined {
-  // prettier-ignore
+  return outcomeOf(read).value
+}
+
+/** `{ value }` with what `read` returns, or no value when it throws. */
+function outcomeOf<T>(read: () => T): { readonly value: T | undefined } {
   try {
-    return read()
-  }
-  // Stryker disable next-line BlockStatement: an empty catch block ends the function with `undefined`, which is what `return undefined` returns (equivalent).
-  catch {
-    return undefined
+    return { value: read() }
+  } catch {
+    return { value: undefined }
   }
 }
 
@@ -74,7 +77,8 @@ function textField(value: unknown): string | undefined {
  *   kind, is left out. Never throws.
  */
 export function projectProviderFailure(err: unknown): ProviderFailureView {
-  const failure = (typeof err === 'object' && err !== null ? err : {}) as FailureLike
+  const source = typeof err === 'object' ? err : {}
+  const failure = source as FailureLike
   const message = describeError(err)
     .replace(SECRET_IN_MESSAGE, '$1=[redacted]')
     .replace(BARE_ACCESS_KEY_ID, '[redacted-key-id]')
@@ -101,10 +105,10 @@ export function projectProviderFailure(err: unknown): ProviderFailureView {
  */
 export function failureError(err: unknown): Error {
   const view = projectProviderFailure(err)
-  const error = new Error(view.message)
+  const error = new BuiltinError(view.message)
   if (view.name !== undefined) error.name = view.name
   if (view.awsCode !== undefined)
-    Object.defineProperty(error, 'awsCode', {
+    objectDefineProperty(error, 'awsCode', {
       __proto__: null,
       value: view.awsCode,
       enumerable: true

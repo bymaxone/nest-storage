@@ -45,6 +45,7 @@ import { IdempotencyCache } from './utils/idempotency-cache'
 import { emit } from './utils/log-event'
 import { STORAGE_LOG_EVENTS } from './utils/log-events'
 import { verdictOf } from './utils/settle-or-cut'
+import { BuiltinError } from './utils/prototype-guard'
 
 /** Refuses what made the options unreadable with the library's own code, keeping the host's error as the cause. */
 function refuseUnreadable(error: unknown): never {
@@ -276,6 +277,8 @@ export class BymaxStorageModule {
         inject: [factoryToken]
       }
     }
-    throw new Error('BymaxStorageModule.forRootAsync requires useFactory, useClass, or useExisting')
+    throw new BuiltinError(
+      'BymaxStorageModule.forRootAsync requires useFactory, useClass, or useExisting'
+    )
   }
 }

@@ -4,6 +4,8 @@
  * returns mock GetObject responses.
  * @layer server/services
  */
+import { createServer, get, type IncomingMessage } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { Readable } from 'node:stream'
 import type { S3Client } from '@aws-sdk/client-s3'
 import { StorageService } from './storage.service'
@@ -133,6 +135,36 @@ describe('StorageService — download', () => {
     const details = detailsOf(err)
     expect(details.key).toBe('missing')
     expect(details).not.toHaveProperty('bucket')
+  })
+
+  it('refuses a body that is not a stream with STORAGE_PROVIDER_ERROR', async () => {
+    // A request handler that answers with a Blob is refused before the caller sees the body.
+    const { service, send } = makeService()
+    send.mockResolvedValue({ Body: new Blob(['abc']) })
+    const err = await service.download({ key: 'a.txt' }).catch((e: unknown) => e)
+    expect((err as StorageException).code).toBe('STORAGE_PROVIDER_ERROR')
+    expect(detailsOf(err)).toMatchObject({
+      key: 'a.txt',
+      reason: 'GetObject returned a body that is not a stream'
+    })
+  })
+
+  it('hands back the IncomingMessage the SDK answers with in Node', async () => {
+    // The SDK's Node handler answers with an http.IncomingMessage; it passes as the Node stream it is.
+    const server = createServer((_req, res) => res.end('served'))
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    try {
+      const { port } = server.address() as AddressInfo
+      const message = await new Promise<IncomingMessage>((resolve) =>
+        get({ port, host: '127.0.0.1' }, resolve)
+      )
+      const { service, send } = makeService()
+      send.mockResolvedValue({ Body: message })
+      const { stream } = await service.download({ key: 'a.txt' })
+      expect(await collect(stream)).toBe('served')
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
   })
 
   it('maps a provider failure through mapAwsError with the download op context', async () => {

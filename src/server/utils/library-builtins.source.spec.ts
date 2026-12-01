@@ -7,6 +7,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import ts from 'typescript'
 import { assertCleanRoot } from './prototype-guard'
 
 /** The server sources, where the files a verdict passes through live. */
@@ -30,13 +31,89 @@ function sources(dir: string): string[] {
  */
 const LOAD_TIME_CAPTURES = [
   /^const \w+(?:: \(\) => number)? = (?:Object\.\w+|Date\.now)\.bind\((?:Object|Date)\)/gm,
-  /Reflect\.get\(candidate, 'prototype'\)/g
+  /Reflect\.get\(candidate, 'prototype'\)/g,
+  /new Error\('The Promise constructor is not the engine one: refusing to load\.'\)/g
 ]
 
 function withoutLoadTimeCaptures(path: string, source: string): string {
   return path.endsWith('storage-health.ts')
     ? LOAD_TIME_CAPTURES.reduce((rest, capture) => rest.replace(capture, ''), source)
     : source
+}
+
+/** The global bindings the guard compares with its baseline (`GLOBALS` in the guard module). */
+const COMPARED_GLOBALS = new Set([
+  'Object',
+  'Function',
+  'Array',
+  'String',
+  'RegExp',
+  'Symbol',
+  'Reflect',
+  'Map',
+  'Set',
+  'WeakMap',
+  'Error',
+  'TypeError',
+  'Number',
+  'Math',
+  'JSON',
+  'encodeURIComponent',
+  'Boolean',
+  'Uint8Array',
+  'ArrayBuffer',
+  'Buffer',
+  'process',
+  'URL'
+])
+
+/**
+ * The global object itself, under each name it has in Node. A property read on it reaches every compared global
+ * whatever the property is called, so any reference to it outside the guard module is refused as a whole.
+ */
+const GLOBAL_OBJECTS = new Set(['globalThis', 'global'])
+
+/** Whether `node` names something rather than reading a binding: a property, a member, a declaration or an import. */
+function namesSomething(node: ts.Identifier): boolean {
+  const parent = node.parent
+  return (
+    ((ts.isPropertyAccessExpression(parent) ||
+      ts.isPropertyAssignment(parent) ||
+      ts.isPropertyDeclaration(parent) ||
+      ts.isPropertySignature(parent) ||
+      ts.isMethodDeclaration(parent) ||
+      ts.isMethodSignature(parent) ||
+      ts.isVariableDeclaration(parent) ||
+      ts.isParameter(parent) ||
+      ts.isFunctionDeclaration(parent) ||
+      ts.isClassDeclaration(parent)) &&
+      parent.name === node) ||
+    ts.isImportSpecifier(parent) ||
+    ts.isExportSpecifier(parent)
+  )
+}
+
+/**
+ * Every reference to a compared global in a value position of `source`, as `path:line Name`. A type, an interface
+ * and an `implements` clause are skipped: they are erased and read nothing at run time.
+ */
+function liveGlobalReferences(path: string, source: string): string[] {
+  const file = ts.createSourceFile(path, source, ts.ScriptTarget.ES2022, true)
+  const found: string[] = []
+  const visit = (node: ts.Node): void => {
+    if (ts.isTypeNode(node) && !ts.isExpressionWithTypeArguments(node)) return
+    if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) return
+    if (ts.isHeritageClause(node) && node.token === ts.SyntaxKind.ImplementsKeyword) return
+    const scanned =
+      ts.isIdentifier(node) && (COMPARED_GLOBALS.has(node.text) || GLOBAL_OBJECTS.has(node.text))
+    if (scanned && !namesSomething(node)) {
+      const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1
+      found.push(`${path}:${String(line)} ${node.text}`)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return found
 }
 
 const text = sources(srcRoot)
@@ -48,25 +125,7 @@ const text = sources(srcRoot)
   .replace(/stryMutAct_9fa48\([^)]*\)/g, '')
 
 /** Calls whose replacement the guard refuses: the baseline holds the built-in. */
-const DETECTED = new Set([
-  'Object.*',
-  'Array.*',
-  'Reflect.*',
-  'Number.isInteger',
-  'Number.isFinite',
-  'Math.min',
-  'JSON.stringify',
-  'Buffer.byteLength',
-  'Buffer.concat',
-  'Buffer.isBuffer',
-  'Buffer.from',
-  'Buffer.alloc',
-  'ArrayBuffer.isView',
-  'encodeURIComponent',
-  'String',
-  'Number',
-  'Boolean'
-])
+const DETECTED = new Set(['Object.*', 'Array.*', 'Reflect.*'])
 
 /** Calls the guard does not detect, each with the reason it cannot move a limit or a request. */
 const EXEMPT: Record<string, string> = {
@@ -124,10 +183,8 @@ const OUTSIDE_METHODS: Record<string, string> = {
   has: 'called on Set and Map (in the baseline), never a URLSearchParams',
   delete:
     "called on Map and the library's own storage call (the first in the baseline), never a URLSearchParams",
-  entries: 'the static `Object.entries` (detected), never a URLSearchParams',
   keys: 'called on a Map iterator source (in the baseline), never a URLSearchParams',
-  slice: 'called on strings and arrays (in the baseline), never an ArrayBuffer',
-  byteLength: 'the static `Buffer.byteLength` (detected); no DataView or ArrayBuffer receiver'
+  slice: 'called on strings and arrays (in the baseline), never an ArrayBuffer'
 }
 
 function outsideMethodsCalled(): string[] {
@@ -161,7 +218,8 @@ describe('library built-in calls', () => {
 
   it('builds every property descriptor without a prototype', () => {
     // A key planted on the root object prototype must not become a field of a descriptor.
-    const definitions = [...text.matchAll(/Object\.defineProperty\(/g)].length
+    const definitions = [...text.matchAll(/\b(?:Object\.defineProperty|objectDefineProperty)\(/g)]
+      .length
     const bare = [...text.matchAll(/__proto__: null,/g)].length
     expect(definitions).toBeGreaterThan(0)
     expect(bare).toBe(definitions)
@@ -269,6 +327,59 @@ describe('library built-in calls', () => {
     // `Reflect` static off the global; the guard module holds captured copies for the sources to use.
     const live = [...text.matchAll(/\.(?:apply|call|bind)\(|\bReflect\.\w+\(/g)].map((m) => m[0])
     expect(live).toEqual([])
+  })
+
+  it('reads no global the guard compares, except through the copies the guard module took at load', () => {
+    // The guard compares these bindings with its baseline only when it checks. A source that read one at each use
+    // would take what a host accessor on the global answers after the check, so every reference outside the guard
+    // module, in any value position (a call, `new`, `instanceof`, `extends`, a property read), is refused; a type
+    // annotation reads nothing at run time and is not a reference.
+    const found = sources(srcRoot)
+      .filter((path) => !path.endsWith('prototype-guard.ts'))
+      .flatMap((path) =>
+        liveGlobalReferences(path, withoutLoadTimeCaptures(path, readFileSync(path, 'utf8')))
+      )
+    expect(found).toEqual([])
+  })
+
+  it('scans for exactly the globals the guard compares', () => {
+    const guard = readFileSync(join(__dirname, 'prototype-guard.ts'), 'utf8')
+    const list = /const GLOBALS = \[([^\]]*)\]/.exec(guard)?.[1] ?? ''
+    const names = [...list.matchAll(/'(\w+)'/g)].map((m) => m[1] ?? '')
+    expect(names.sort()).toEqual([...COMPARED_GLOBALS].sort())
+  })
+
+  it('finds a live reference in each value position, and none in a type or a property name', () => {
+    // The scan above can only pass on sources it would fail on; this is the evidence it reads each position.
+    const sample = [
+      'const a = Buffer.from(x)',
+      'const b = new Error(m)',
+      'const c = y instanceof Uint8Array',
+      'class D extends Error {}',
+      'const e = Number.MAX_SAFE_INTEGER',
+      'const f = String(z)',
+      'const g = { Map }',
+      'let h: Buffer | Error | Map<string, Set<number>>',
+      'const i = obj.Buffer',
+      'const j = { Number: 1 }',
+      'interface K { URL: URL }',
+      'const l = globalThis.Buffer',
+      "const m = globalThis['Number']",
+      'const n = global.process',
+      'const o = obj.globalThis'
+    ].join('\n')
+    expect(liveGlobalReferences('sample.ts', sample)).toEqual([
+      'sample.ts:1 Buffer',
+      'sample.ts:2 Error',
+      'sample.ts:3 Uint8Array',
+      'sample.ts:4 Error',
+      'sample.ts:5 Number',
+      'sample.ts:6 String',
+      'sample.ts:7 Map',
+      'sample.ts:12 globalThis',
+      'sample.ts:13 globalThis',
+      'sample.ts:14 global'
+    ])
   })
 
   it('accepts the realm as loaded', () => {

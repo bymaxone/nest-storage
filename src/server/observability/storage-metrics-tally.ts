@@ -13,10 +13,17 @@ import {
   type StorageOperation,
   type StorageOutcome
 } from './storage-operations'
+import { MAX_NUMBER, mathMin, numberIsFinite, objectFromEntries } from '../utils/prototype-guard'
+
+/** One value for each member of a closed set, made by `make`. */
+function recordOf<K extends string, V>(keys: readonly K[], make: (key: K) => V): Record<K, V> {
+  const entries = keys.map((key): [K, V] => [key, make(key)])
+  return objectFromEntries(entries) as Record<K, V>
+}
 
 /** A zeroed count for each member of a closed set. */
 function zeroed<K extends string>(keys: readonly K[]): Record<K, number> {
-  return Object.fromEntries(keys.map((key) => [key, 0])) as Record<K, number>
+  return recordOf(keys, () => 0)
 }
 
 /** Told how long an operation took, once it ended. Typed to return a value: a listener typed `void` can still return a promise. */
@@ -30,9 +37,7 @@ export type DurationListener = (operation: StorageOperation, seconds: number) =>
  */
 @Injectable()
 export class StorageMetricsTally {
-  readonly #operations = Object.fromEntries(
-    STORAGE_OPERATIONS.map((operation) => [operation, zeroed(STORAGE_OUTCOMES)])
-  ) as Record<StorageOperation, Record<StorageOutcome, number>>
+  readonly #operations = recordOf(STORAGE_OPERATIONS, () => zeroed(STORAGE_OUTCOMES))
   readonly #scans = zeroed(SCAN_VERDICTS)
   readonly #listeners: DurationListener[] = []
   #bytesUploaded = 0
@@ -49,8 +54,8 @@ export class StorageMetricsTally {
    * counter accepts, and a scrape that read it would fail whole.
    */
   bytesUploaded(bytes: number | undefined): void {
-    if (typeof bytes === 'number' && Number.isFinite(bytes) && Math.min(bytes, 0) === 0)
-      this.#bytesUploaded = Math.min(this.#bytesUploaded + bytes, Number.MAX_VALUE)
+    if (typeof bytes === 'number' && numberIsFinite(bytes) && mathMin(bytes, 0) === 0)
+      this.#bytesUploaded = mathMin(this.#bytesUploaded + bytes, MAX_NUMBER)
   }
 
   /** A scan ended as `verdict`. */
@@ -72,9 +77,7 @@ export class StorageMetricsTally {
     readonly scans: Readonly<Record<ScanVerdict, number>>
   } {
     return {
-      operations: Object.fromEntries(
-        STORAGE_OPERATIONS.map((operation) => [operation, { ...this.#operations[operation] }])
-      ) as Record<StorageOperation, Record<StorageOutcome, number>>,
+      operations: recordOf(STORAGE_OPERATIONS, (operation) => ({ ...this.#operations[operation] })),
       bytesUploaded: this.#bytesUploaded,
       scans: { ...this.#scans }
     }

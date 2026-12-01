@@ -110,9 +110,8 @@ async function follow<T, R>(
 
 /** The answer with no prototype, so no `then` anywhere is looked up when it is resolved with. */
 function answerOf(status: 'up' | 'down'): HealthIndicatorResult {
-  const answer = create(null)
-  answer.status = status
-  return answer as unknown as HealthIndicatorResult
+  const answer = { status, __proto__: null }
+  return answer
 }
 
 /** The outcome of one readiness check. */

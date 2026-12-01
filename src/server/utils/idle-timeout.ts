@@ -9,13 +9,19 @@ import { Readable } from 'node:stream'
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import { StorageException } from '../errors/storage-exception'
 import { describeError } from './describe-error'
-import { assertCleanRoot, follow } from './prototype-guard'
-import { destroyStream, isBufferLike, type UploadBody } from './stream-utils'
+import {
+  BuiltinError,
+  assertCleanRoot,
+  asyncIteratorSymbol,
+  follow,
+  toText
+} from './prototype-guard'
+import { destroyStream, hearErrors, isBufferLike, type UploadBody } from './stream-utils'
 
 /** Thrown into the uploader when its source delivered nothing for the allowed time. */
-export class SourceIdleError extends Error {
+export class SourceIdleError extends BuiltinError {
   constructor(readonly idleMs: number) {
-    super(`The upload source delivered no bytes for ${String(idleMs)} ms`)
+    super(`The upload source delivered no bytes for ${toText(idleMs)} ms`)
     this.name = 'SourceIdleError'
   }
 }
@@ -67,9 +73,15 @@ function readWithinIdleTime<T>(
       if (over) return
       over = true
       clearTimeout(timer)
-      onError(isError(error) ? error : new Error(describeError(error)))
+      onError(isError(error) ? error : new BuiltinError(describeError(error)))
     }
   )
+}
+
+/** The source's iterator. It listens to the source only from the first read, so the source is heard first. */
+function iteratorOf(source: NodeJS.ReadableStream): AsyncIterator<Buffer | string> {
+  hearErrors(source as Partial<Readable>)
+  return source[asyncIteratorSymbol]() as AsyncIterator<Buffer | string>
 }
 
 function releaseSource(source: NodeJS.ReadableStream, iterator: AsyncIterator<unknown>): void {
@@ -100,7 +112,7 @@ export function withIdleTimeout(
   idleMs: number,
   toError?: (error: Error) => Error
 ): Readable {
-  const iterator = source[Symbol.asyncIterator]() as AsyncIterator<Buffer | string>
+  const iterator = iteratorOf(source)
   // The runtime is scanned before the first bytes are handed on and again when the source ends, not for every
   // chunk: a scan walks every guarded built-in, and a stream of many chunks would pay it as often.
   let scanned = false

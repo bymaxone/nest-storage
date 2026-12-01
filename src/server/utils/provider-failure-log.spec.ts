@@ -32,6 +32,16 @@ describe('projectProviderFailure', () => {
     expect(projectProviderFailure(boom)).not.toHaveProperty('name')
   })
 
+  it('reads no field off a null and does not throw', () => {
+    // `typeof null` is 'object': the reads on it throw, and each one leaves its field out.
+    let view: ReturnType<typeof projectProviderFailure> | undefined
+
+    expect(() => {
+      view = projectProviderFailure(null)
+    }).not.toThrow()
+    expect(view).toEqual({ message: 'null' })
+  })
+
   it('leaves out a field the error does not have or holds as another kind, and takes a null or a string as the message', () => {
     expect(projectProviderFailure(null)).toEqual({ message: 'null' })
     expect(projectProviderFailure('boom')).toEqual({ message: 'boom' })
@@ -145,6 +155,19 @@ describe('a failure whose fields cannot be read', () => {
   it.each(['name', 'Code', '$metadata'])('is projected without the %s it cannot read', (field) => {
     expect(projectProviderFailure(throwingGetter(field)).message).toBe('m')
     expect(failureError(throwingGetter(field)).message).toBe('m')
+  })
+
+  it('takes no field from the root prototype in place of one whose getter throws', () => {
+    // A key planted on Object.prototype after the operation's scan must not stand in for the unread field.
+    const failure = throwingGetter('name')
+    Object.defineProperty(Object.prototype, 'value', { value: 'planted', configurable: true })
+    let projected: object
+    try {
+      projected = projectProviderFailure(failure)
+    } finally {
+      Reflect.deleteProperty(Object.prototype, 'value')
+    }
+    expect(projected).toEqual({ message: 'm' })
   })
 
   it('is logged, and the call being logged is not replaced by the getter', () => {

@@ -1,5 +1,5 @@
 /**
- * @fileoverview Tests for SignedUrlService (GET and multipart presigning).
+ * @fileoverview Tests for SignedUrlService (GET, PUT under a MIME whitelist, and multipart presigning).
  * @layer server/services
  */
 
