@@ -222,9 +222,8 @@ test failure. They are named by file, function and mutator, since line numbers m
     becomes `===`
   - StringLiteral: `'prototype'` becomes `""`
 
-  For the copy in `prototype-guard.ts`, `src/server/utils/decision-hop.spec.ts` shows the refusal
-  and the clean load directly: a forging function, a slot that is not a function, and a getter are
-  refused, and an untouched slot loads.
+  For both copies, `src/server/utils/decision-hop.spec.ts` shows the refusal and the clean load
+  directly.
 - **`fieldsOf` in `prototype-guard.ts`, the `target === globalThis` branch.** ConditionalExpression makes the
   condition `false`, and BlockStatement empties the block. Each one sends a global binding, which
   may be a lazy accessor, down the descriptor path meant for the other built-ins. Node then aborts with
