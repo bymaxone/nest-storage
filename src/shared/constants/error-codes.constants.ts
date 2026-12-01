@@ -10,7 +10,7 @@ import { literal } from '../utils/literal'
  * Stable string error codes returned in error responses. Host apps and clients
  * pattern-match on these: they MUST NOT change between minor versions.
  */
-export const STORAGE_ERROR_CODES = literal({
+export const STORAGE_ERROR_CODES = /*#__PURE__*/ literal({
   STORAGE_NOT_CONFIGURED: 'STORAGE_NOT_CONFIGURED',
   STORAGE_KEY_INVALID: 'STORAGE_KEY_INVALID',
   STORAGE_BODY_MISSING: 'STORAGE_BODY_MISSING',

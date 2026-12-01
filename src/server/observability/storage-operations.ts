@@ -8,7 +8,7 @@ import { StorageException } from '../errors/storage-exception'
 import { literal } from '../../shared/utils/literal'
 
 /** The operations the library counts and times. */
-export const STORAGE_OPERATIONS = literal([
+export const STORAGE_OPERATIONS = /*#__PURE__*/ literal([
   'upload',
   'download',
   'head',
@@ -26,10 +26,10 @@ export const STORAGE_OPERATIONS = literal([
 ])
 
 /** What an operation ended as. */
-export const STORAGE_OUTCOMES = literal(['success', 'not_found', 'aborted', 'error'])
+export const STORAGE_OUTCOMES = /*#__PURE__*/ literal(['success', 'not_found', 'aborted', 'error'])
 
 /** What a scan ended as. */
-export const SCAN_VERDICTS = literal(['clean', 'infected', 'unknown', 'timeout', 'error'])
+export const SCAN_VERDICTS = /*#__PURE__*/ literal(['clean', 'infected', 'unknown', 'timeout', 'error'])
 
 /** One of {@link STORAGE_OPERATIONS}. */
 export type StorageOperation = (typeof STORAGE_OPERATIONS)[number]

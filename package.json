@@ -72,7 +72,7 @@
     "mutation:dry-run": "stryker run --dryRunOnly",
     "prepublishOnly": "pnpm clean && pnpm typecheck && pnpm lint && pnpm check:mutants && pnpm check:function-length && pnpm test:cov:all && pnpm build && pnpm size && pnpm check:published",
     "release": "npm publish --provenance --access public",
-    "size": "node scripts/check-dist-fresh.mjs && node scripts/check-size.mjs",
+    "size": "node scripts/check-dist-fresh.mjs && node scripts/check-size.mjs && node scripts/check-tree-shaking.mjs",
     "test": "jest",
     "test:all": "pnpm test && pnpm test:e2e",
     "test:cov": "jest --coverage",

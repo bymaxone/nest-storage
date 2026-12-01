@@ -25,13 +25,13 @@ export const DEFAULT_PUBLIC_READ = false
 export const DEFAULT_CHECKSUM_CALCULATION = 'WHEN_SUPPORTED'
 export const DEFAULT_CHECKSUM_VALIDATION = 'WHEN_SUPPORTED'
 
-export const DEFAULT_SIGNED_URLS = literal({
+export const DEFAULT_SIGNED_URLS = /*#__PURE__*/ literal({
   defaultGetTtlSeconds: DEFAULT_SIGNED_URL_TTL_SECONDS,
   defaultPutTtlSeconds: DEFAULT_SIGNED_URL_TTL_SECONDS,
   maxTtlSeconds: MAX_SIGNED_URL_TTL_SECONDS
 })
 
-export const DEFAULT_MULTIPART = literal({
+export const DEFAULT_MULTIPART = /*#__PURE__*/ literal({
   thresholdBytes: DEFAULT_MULTIPART_THRESHOLD_BYTES,
   partSizeBytes: DEFAULT_MULTIPART_PART_SIZE_BYTES,
   queueSize: DEFAULT_MULTIPART_QUEUE_SIZE
