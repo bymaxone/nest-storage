@@ -624,6 +624,7 @@ describe('validateOptions: what precedes the authority', () => {
     ['\\\\host/a@b', false],
     ['user@host', true],
     ['host/a@b', false],
+    ['https://host/ a@b', false],
     ['//a://user@host', false]
   ])('reads an endpoint of %s as carrying credentials: %s', (endpoint, refused) => {
     // a scheme with slashes, slashes only, and neither: only an `@` in the authority counts, and a

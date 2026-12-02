@@ -95,10 +95,7 @@ export function parsedCarriesCredentials(value: string): boolean {
  */
 function authorityCarriesCredentials(text: string): boolean {
   const afterScheme = text.replace(/^[a-z][a-z\d+.-]*:/i, '')
-  // Stryker disable next-line StringLiteral: what replaces the leading slashes holds no `/`, `?`, `#` or `@`, so the search and the `@` test give the same answer whatever it is (equivalent).
-  const rest = afterScheme.replace(/^[/\\]+/, '')
-  const end = rest.search(/[/?#]/)
-  return (end === -1 ? rest : rest.slice(0, end)).includes('@')
+  return afterScheme.replace(/[/\\]*([^/?#]*)[\s\S]*/, '$1').includes('@')
 }
 
 /**

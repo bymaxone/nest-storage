@@ -307,7 +307,6 @@ interface SilenceBound {
 }
 
 /** No bound: with `ms` at `0` no clock starts, so the error is never used. */
-// Stryker disable next-line ObjectLiteral: with no `ms` no clock starts either.
 const UNBOUNDED: SilenceBound = { ms: 0, error: new BuiltinError() }
 
 interface Silence {
@@ -320,7 +319,7 @@ interface Silence {
  * calls `silent`. `0` starts none.
  */
 function watchSilence(idleMs: number, silent: () => void): Silence {
-  const timer = idleMs > 0 ? setTimeout(silent, idleMs) : undefined
+  const timer = idleMs === 0 ? undefined : setTimeout(silent, idleMs)
   return {
     heard: () => {
       timer?.refresh()
