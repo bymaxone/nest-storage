@@ -711,12 +711,12 @@ describe('stream-utils', () => {
         let released = 0
         let at = 0
         const iterator = {
-          next: (): Promise<IteratorResult<Buffer>> =>
-            Promise.resolve(
-              at < chunks.length
-                ? { done: false, value: chunks[at++] ?? Buffer.alloc(0) }
-                : { done: true, value: undefined }
-            ),
+          next: (): Promise<IteratorResult<Buffer>> => {
+            const chunk = chunks[at]
+            if (chunk === undefined) return Promise.resolve({ done: true, value: undefined })
+            at += 1
+            return Promise.resolve({ done: false, value: chunk })
+          },
           return: (): Promise<IteratorResult<Buffer>> => {
             released += 1
             return Promise.resolve({ done: true, value: undefined })
