@@ -714,7 +714,7 @@ describe('stream-utils', () => {
           next: (): Promise<IteratorResult<Buffer>> =>
             Promise.resolve(
               at < chunks.length
-                ? { done: false, value: chunks[at++]! }
+                ? { done: false, value: chunks[at++] ?? Buffer.alloc(0) }
                 : { done: true, value: undefined }
             ),
           return: (): Promise<IteratorResult<Buffer>> => {

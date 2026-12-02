@@ -15,6 +15,7 @@ import { applyDefaults } from '../config/apply-defaults'
 import type { BymaxStorageModuleOptions } from '../interfaces/storage-module-options.interface'
 import type { ValidationService } from './validation.service'
 import type { FileScannerService } from './file-scanner.service'
+import { ok } from 'node:assert/strict'
 
 /** Stub ValidationService that passes everything through unchanged. */
 function makePassthroughValidation(): ValidationService {
@@ -73,7 +74,9 @@ function makeService(
 /** Returns the command input of the first `send` call. */
 function firstInput(send: jest.Mock): Record<string, unknown> {
   const calls = send.mock.calls as [{ input: Record<string, unknown> }][]
-  return calls[0]![0].input
+  const [call] = calls
+  ok(call, 'the client was called')
+  return call[0].input
 }
 
 /** Builds a `ListObjectsV2` output, defaulting to an empty page. */

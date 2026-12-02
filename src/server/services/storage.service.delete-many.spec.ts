@@ -15,6 +15,7 @@ import { applyDefaults } from '../config/apply-defaults'
 import type { BymaxStorageModuleOptions } from '../interfaces/storage-module-options.interface'
 import type { ValidationService } from './validation.service'
 import type { FileScannerService } from './file-scanner.service'
+import { ok } from 'node:assert/strict'
 
 function makePassthroughValidation(): ValidationService {
   return {
@@ -68,7 +69,9 @@ function makeService(
 
 function firstInput(send: jest.Mock): Record<string, unknown> {
   const calls = send.mock.calls as [{ input: Record<string, unknown> }][]
-  return calls[0]![0].input
+  const [call] = calls
+  ok(call, 'the client was called')
+  return call[0].input
 }
 
 /** Builds a `DeleteObjects` output. */
@@ -198,7 +201,7 @@ describe('StorageService.deleteMany', () => {
       { key: 'a.txt', error: 'rejected' },
       { key: 'b.txt', error: 'rejected' }
     ])
-    expect(typeof result.failed[0]!.error).toBe('string')
+    expect(typeof result.failed[0]?.error).toBe('string')
   })
 
   it('reports a rejection value with no usable toString instead of throwing', async () => {

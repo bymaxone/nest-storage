@@ -15,9 +15,12 @@ import { FileScannerService } from '../services/file-scanner.service'
 import { INTRINSIC_PROMISE, tagged } from './prototype-guard'
 import { abortable } from './abort-support'
 import { allOf, mirrorOf, settleOrCut, verdictOf } from './settle-or-cut'
+import { ok } from 'node:assert/strict'
 
 const proto: object = Promise.prototype
-const realConstructor = Object.getOwnPropertyDescriptor(proto, 'constructor')!
+const foundConstructor = Object.getOwnPropertyDescriptor(proto, 'constructor')
+ok(foundConstructor, 'the descriptor is present on the target')
+const realConstructor: PropertyDescriptor = foundConstructor
 
 /**
  * What a host's call does: leaves one-shot accessors on `Promise.prototype` for `constructor` and `then`, each
@@ -25,7 +28,8 @@ const realConstructor = Object.getOwnPropertyDescriptor(proto, 'constructor')!
  * while the await itself reads a forged constructor and a forged `then`.
  */
 function plantForgery(answer: unknown): void {
-  const thenKey = Object.getOwnPropertyDescriptor(proto, 'then')!
+  const thenKey = Object.getOwnPropertyDescriptor(proto, 'then')
+  ok(thenKey, 'the descriptor is present on the target')
   Reflect.defineProperty(proto, 'then', {
     configurable: true,
     get() {
@@ -74,7 +78,9 @@ function plantOneShot(answer: unknown): void {
   })
 }
 
-const realThen = Object.getOwnPropertyDescriptor(proto, 'then')!
+const foundThen = Object.getOwnPropertyDescriptor(proto, 'then')
+ok(foundThen, 'the descriptor is present on the target')
+const realThen: PropertyDescriptor = foundThen
 
 function restoreConstructor(): void {
   Reflect.defineProperty(proto, 'constructor', realConstructor)
@@ -224,7 +230,8 @@ describe('the hop every decision path goes through', () => {
   })
 
   it('refuses without an unhandled rejection when the engine species getter throws', async () => {
-    const species = Object.getOwnPropertyDescriptor(INTRINSIC_PROMISE, Symbol.species)!
+    const species = Object.getOwnPropertyDescriptor(INTRINSIC_PROMISE, Symbol.species)
+    ok(species, 'the descriptor is present on the target')
     const unhandled: unknown[] = []
     const listener = (reason: unknown): void => {
       unhandled.push(reason)
@@ -293,7 +300,8 @@ describe('the hop every decision path goes through', () => {
 
   it('pins the constructor of a promise it hands back so it cannot be redefined or reassigned', () => {
     const pinned = tagged(Promise.resolve(1))
-    const descriptor = Object.getOwnPropertyDescriptor(pinned, 'constructor')!
+    const descriptor = Object.getOwnPropertyDescriptor(pinned, 'constructor')
+    ok(descriptor, 'the descriptor is present on the target')
 
     expect(descriptor.value).toBe(INTRINSIC_PROMISE)
     expect(descriptor.configurable).toBe(false)
@@ -376,7 +384,8 @@ describe('the hop every decision path goes through', () => {
   })
 
   it('refuses an item whose species throws and leaves no unhandled rejection behind', async () => {
-    const species = Object.getOwnPropertyDescriptor(INTRINSIC_PROMISE, Symbol.species)!
+    const species = Object.getOwnPropertyDescriptor(INTRINSIC_PROMISE, Symbol.species)
+    ok(species, 'the descriptor is present on the target')
     const unhandled: unknown[] = []
     const listener = (reason: unknown): void => {
       unhandled.push(reason)
@@ -526,7 +535,8 @@ describe('the hop every decision path goes through', () => {
   })
 
   it('hands a mirror of a promise whose species throws a refusal, never a hang', async () => {
-    const species = Object.getOwnPropertyDescriptor(INTRINSIC_PROMISE, Symbol.species)!
+    const species = Object.getOwnPropertyDescriptor(INTRINSIC_PROMISE, Symbol.species)
+    ok(species, 'the descriptor is present on the target')
     const work = Promise.resolve('x')
     let mirror: Promise<undefined>
     Reflect.defineProperty(INTRINSIC_PROMISE, Symbol.species, {

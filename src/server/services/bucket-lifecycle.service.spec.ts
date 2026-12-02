@@ -17,6 +17,7 @@ import type { S3ClientProvider } from '../providers/s3-client.provider'
 import { KeyResolverService } from './key-resolver.service'
 import { applyDefaults } from '../config/apply-defaults'
 import type { BymaxStorageModuleOptions } from '../interfaces/storage-module-options.interface'
+import { ok } from 'node:assert/strict'
 
 interface Harness {
   service: BucketLifecycleService
@@ -152,7 +153,9 @@ describe('BucketLifecycleService.get', () => {
     const [read] = await service.get()
     expect(read).toMatchObject({ Filter: { Prefix: 'expiring/' } })
     send.mockResolvedValueOnce({ Rules: [stored] }).mockResolvedValueOnce({})
-    await service.upsert({ id: 'expire-tmp', prefix: read!.Filter!.Prefix!, expirationDays: 7 })
+    const prefix = read?.Filter?.Prefix
+    ok(prefix, 'the rule read back carries a prefix')
+    await service.upsert({ id: 'expire-tmp', prefix, expirationDays: 7 })
     expect(putRules(send, 2)).toEqual([stored])
   })
 

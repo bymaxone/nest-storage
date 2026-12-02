@@ -6,6 +6,7 @@
 import { StorageException } from '../errors/storage-exception'
 import { abortable } from './abort-support'
 import { nothing, settleOrCut, verdictOf, type Cut } from './settle-or-cut'
+import { ok } from 'node:assert/strict'
 
 /** A promise that settles when the test says so, built without a static of `Promise`. */
 function deferred<T>(): {
@@ -114,7 +115,8 @@ describe('settleOrCut', () => {
 
   it('builds the box without reading Object.create, so a replacement that restores itself and forges the answer is never called', async () => {
     /* `Object.create` is replaced while the work runs; its result is a thenable that puts the original back and answers `forged`. */
-    const original = Object.getOwnPropertyDescriptor(Object, 'create')!
+    const original = Object.getOwnPropertyDescriptor(Object, 'create')
+    ok(original, 'the descriptor is present on the target')
     const nativeCreate = Object.create.bind(Object) as (
       prototype: object | null
     ) => Record<string, unknown>
@@ -236,8 +238,11 @@ describe('settleOrCut', () => {
 
 const proto = Promise.prototype as unknown as Record<string, unknown>
 const nativeThen = Promise.prototype.then
-const ownDescriptor = (name: string): PropertyDescriptor =>
-  Object.getOwnPropertyDescriptor(proto, name)!
+const ownDescriptor = (name: string): PropertyDescriptor => {
+  const found = Object.getOwnPropertyDescriptor(proto, name)
+  ok(found, 'the descriptor is present on the target')
+  return found
+}
 class Impostor {}
 
 /** The two entry points that carry a verdict, called the same way. */

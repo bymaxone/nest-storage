@@ -14,6 +14,7 @@ import { applyDefaults } from '../config/apply-defaults'
 import type { BymaxStorageModuleOptions } from '../interfaces/storage-module-options.interface'
 import type { ValidationService } from './validation.service'
 import type { FileScannerService } from './file-scanner.service'
+import { ok } from 'node:assert/strict'
 
 const DEFAULT_CACHE_CONTROL = 'public, max-age=31536000, immutable'
 
@@ -71,7 +72,9 @@ function makeService(
 
 function firstInput(send: jest.Mock): Record<string, unknown> {
   const calls = send.mock.calls as [{ input: Record<string, unknown> }][]
-  return calls[0]![0].input
+  const [call] = calls
+  ok(call, 'the client was called')
+  return call[0].input
 }
 
 describe('StorageService.copy', () => {

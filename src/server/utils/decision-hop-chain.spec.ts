@@ -13,9 +13,11 @@ import { ValidationService } from '../services/validation.service'
 import { FileScannerService } from '../services/file-scanner.service'
 import { assertCleanRoot, INTRINSIC_PROMISE, isRootRefusal, settles } from './prototype-guard'
 import { readStream, readStreamUpTo } from './stream-utils'
+import { ok } from 'node:assert/strict'
 
 const proto: object = Object.getPrototypeOf(Promise.resolve()) as object
-const realConstructor = Object.getOwnPropertyDescriptor(proto, 'constructor')!
+const realConstructor = Object.getOwnPropertyDescriptor(proto, 'constructor')
+ok(realConstructor, 'the descriptor is present on the target')
 const typedArray: object = Object.getPrototypeOf(Uint8Array.prototype) as object
 
 /** The carriers a returned Buffer or stream reads `then` through, one per prototype above them. */
@@ -188,7 +190,8 @@ describe('a returned value that carries a `then`', () => {
   })
 
   it('refuses every use once `Promise[Symbol.species]` was replaced after the library loaded', () => {
-    const real = Object.getOwnPropertyDescriptor(INTRINSIC_PROMISE, Symbol.species)!
+    const real = Object.getOwnPropertyDescriptor(INTRINSIC_PROMISE, Symbol.species)
+    ok(real, 'the descriptor is present on the target')
     Reflect.defineProperty(INTRINSIC_PROMISE, Symbol.species, {
       configurable: true,
       get: () => Promise
@@ -238,7 +241,8 @@ describe('a returned value that carries a `then`', () => {
 describe('a stream the library reads', () => {
   /** Leaves a constructor accessor that forges the next bare await of a promise, then restores itself. */
   function plantStepForgery(): void {
-    const real = Object.getOwnPropertyDescriptor(proto, 'constructor')!
+    const real = Object.getOwnPropertyDescriptor(proto, 'constructor')
+    ok(real, 'the descriptor is present on the target')
     Reflect.defineProperty(proto, 'constructor', {
       configurable: true,
       get(this: object) {
@@ -361,7 +365,8 @@ describe('the readiness of a bucket that is down', () => {
   }
 
   const promiseConstructor = proto.constructor as PromiseConstructor
-  const species = Object.getOwnPropertyDescriptor(promiseConstructor, Symbol.species)!
+  const species = Object.getOwnPropertyDescriptor(promiseConstructor, Symbol.species)
+  ok(species, 'the descriptor is present on the target')
 
   afterEach(() => {
     Reflect.defineProperty(promiseConstructor, Symbol.species, species)
