@@ -240,9 +240,8 @@ describe('library built-in calls', () => {
 
   it('builds no promise with the live Promise constructor outside the guard', () => {
     // `new Promise(` reads the global at each call, so a host that replaced it after load would build the promise
-    // that carries a verdict, a chunk or a readiness answer. A site is exempt only with the reason it decides
-    // nothing the library reports; every other site builds from the constructor captured at load.
-    const EXEMPT_SITES: Record<string, string> = {}
+    // that carries a verdict, a chunk or a readiness answer. No site is exempt: every site builds from the
+    // constructor captured at load.
     const folders = [srcRoot]
     const found = folders.flatMap((folder) =>
       sources(folder)
@@ -256,8 +255,7 @@ describe('library built-in calls', () => {
         })
     )
 
-    expect(found.filter((file) => !(file in EXEMPT_SITES))).toEqual([])
-    expect(Object.keys(EXEMPT_SITES).filter((file) => !found.includes(file))).toEqual([])
+    expect(found).toEqual([])
   })
 
   it('reads no verdict, id or size through a static of Promise or through `then`', () => {
