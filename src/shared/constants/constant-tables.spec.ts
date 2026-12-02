@@ -13,6 +13,13 @@ import {
   DEFAULT_VIDEO_MIME_WHITELIST
 } from './mime-types.constants'
 import { STORAGE_ERROR_CODES } from './error-codes.constants'
+import {
+  DEFAULT_MULTIPART_PART_SIZE_BYTES,
+  DEFAULT_MULTIPART_QUEUE_SIZE,
+  DEFAULT_MULTIPART_THRESHOLD_BYTES,
+  DEFAULT_SIGNED_URL_TTL_SECONDS,
+  MAX_SIGNED_URL_TTL_SECONDS
+} from './default-ttls.constants'
 
 describe('constant tables', () => {
   it('holds exactly the published error codes, each equal to its name', () => {
@@ -84,6 +91,23 @@ describe('constant tables', () => {
       thresholdBytes: 5_242_880,
       partSizeBytes: 5_242_880,
       queueSize: 4
+    })
+  })
+
+  it('holds exactly the published TTL and multipart constants', () => {
+    // Exported from the shared entry point; a changed number moves every default built from it.
+    expect({
+      DEFAULT_SIGNED_URL_TTL_SECONDS,
+      MAX_SIGNED_URL_TTL_SECONDS,
+      DEFAULT_MULTIPART_THRESHOLD_BYTES,
+      DEFAULT_MULTIPART_PART_SIZE_BYTES,
+      DEFAULT_MULTIPART_QUEUE_SIZE
+    }).toStrictEqual({
+      DEFAULT_SIGNED_URL_TTL_SECONDS: 300,
+      MAX_SIGNED_URL_TTL_SECONDS: 604_800,
+      DEFAULT_MULTIPART_THRESHOLD_BYTES: 5_242_880,
+      DEFAULT_MULTIPART_PART_SIZE_BYTES: 5_242_880,
+      DEFAULT_MULTIPART_QUEUE_SIZE: 4
     })
   })
 })
