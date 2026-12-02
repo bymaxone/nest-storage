@@ -508,7 +508,8 @@ export async function readStreamUpTo(
 ): Promise<Buffer | undefined> {
   const chunks: Buffer[] = []
   let total = 0
-  let within = true as boolean
+  const initiallyWithin = true
+  let within = initiallyWithin as boolean
   await verdictOf(
     readUnlessSilent(source, idle, (chunk) => {
       const buf = typeof chunk === 'string' ? bufferFrom(chunk) : (chunk as Buffer)

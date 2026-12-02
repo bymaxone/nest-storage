@@ -46,7 +46,8 @@ import { verdictOf } from '../utils/settle-or-cut'
  * The rule-level `Prefix` that AWS deprecated in favour of `Filter`, read by key so the
  * deprecated declaration is not referenced. Rules written before `Filter` existed still carry it.
  */
-const LEGACY_PREFIX_KEY = 'Prefix' as string
+const legacyPrefixKey = 'Prefix'
+const LEGACY_PREFIX_KEY = legacyPrefixKey as string
 
 function legacyPrefix(rule: BucketLifecycleRule): string | undefined {
   const value: unknown = new BuiltinMap(objectEntries(rule)).get(LEGACY_PREFIX_KEY)

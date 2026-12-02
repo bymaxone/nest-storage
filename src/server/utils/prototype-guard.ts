@@ -107,7 +107,8 @@ const defineOwn = Object.defineProperty.bind(Object) as (
   descriptor: PropertyDescriptor
 ) => unknown
 const create = Object.create.bind(Object) as (prototype: null) => Record<string, unknown>
-const symbolFor = reflectGet(Symbol, 'for') as (key: string) => symbol
+const symbolForRead = reflectGet(Symbol, 'for')
+const symbolFor = symbolForRead as (key: string) => symbol
 
 /*
  * The built-ins the rest of the library uses, each read from its global once, here. The guard compares a global
@@ -203,8 +204,10 @@ const CHAIN_LIMIT = 64
 const exemptSymbol = symbolFor('$$jest-protect-from-deletion')
 const setHas = reflectGet(Set.prototype, 'has')
 const standardNames = new Set(STANDARD_NAMES)
-const weakHas = reflectGet(WeakSet.prototype, 'has') as (key: object) => boolean
-const weakAdd = reflectGet(WeakSet.prototype, 'add') as (key: object) => unknown
+const weakHasRead = reflectGet(WeakSet.prototype, 'has')
+const weakHas = weakHasRead as (key: object) => boolean
+const weakAddRead = reflectGet(WeakSet.prototype, 'add')
+const weakAdd = weakAddRead as (key: object) => unknown
 /** Promises whose species lookup threw: they are refused, though marking them as handled pinned their constructor. */
 const speciesBroken = new WeakSet()
 /**
@@ -235,7 +238,8 @@ const intrinsicPromisePrototype = getPrototype(
 /** The `Promise` constructor of the engine, as {@link intrinsicPromisePrototype} names it. */
 export const INTRINSIC_PROMISE = checkedPromise(intrinsicPromisePrototype)
 /** The engine's own `then`, read at load, to mark a started promise as handled whatever `then` is now. */
-const intrinsicThen = reflectGet(intrinsicPromisePrototype, 'then') as (
+const intrinsicThenRead = reflectGet(intrinsicPromisePrototype, 'then')
+const intrinsicThen = intrinsicThenRead as (
   this: Promise<unknown>,
   onFulfilled: () => void,
   onRejected: () => void
@@ -368,7 +372,8 @@ export function dispatch<R>(fn: Callable<R>, thisArg: unknown, args: readonly un
  * @returns The bound function.
  */
 export function bindTo<F extends Callable>(fn: F, thisArg: unknown): F {
-  return apply(functionBind as () => unknown, fn, [thisArg]) as F
+  const bound: unknown = apply(functionBind as () => unknown, fn, [thisArg])
+  return bound as F
 }
 
 /**
@@ -662,7 +667,8 @@ function refusal(planted: number, replaced: number): StorageException {
  */
 export function isRootRefusal(error: unknown): boolean {
   // `WeakSet.prototype.has` answers `false` for a primitive or `null`, so no type test comes first.
-  return apply(weakHas as () => unknown, raised, [error]) as boolean
+  const refused: unknown = apply(weakHas as () => unknown, raised, [error])
+  return refused as boolean
 }
 
 /**

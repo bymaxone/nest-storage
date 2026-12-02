@@ -137,11 +137,12 @@ export class S3ClientProvider implements OnModuleInit, OnApplicationShutdown {
   private credentials(): NonNullable<S3ClientConfig['credentials']> {
     const { accessKeyId, secretAccessKey, sessionToken } = this.options.credentials
     const token = sessionToken === '' ? undefined : sessionToken
-    return objectAssign(objectCreate(null) as object, {
+    const credentials = objectAssign(objectCreate(null) as object, {
       accessKeyId,
       secretAccessKey,
       sessionToken: token
-    }) as NonNullable<S3ClientConfig['credentials']>
+    })
+    return credentials as NonNullable<S3ClientConfig['credentials']>
   }
 }
 
