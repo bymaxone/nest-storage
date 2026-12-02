@@ -95,7 +95,7 @@ export function parsedCarriesCredentials(value: string): boolean {
  */
 function authorityCarriesCredentials(text: string): boolean {
   const afterScheme = text.replace(/^[a-z][a-z\d+.-]*:/i, '')
-  return afterScheme.replace(/^[/\\]*([^/?#]*)[\s\S]*$/, '$1').includes('@')
+  return afterScheme.replace(/[/\\]*([^/?#]*)[\s\S]*/, '$1').includes('@')
 }
 
 /**
