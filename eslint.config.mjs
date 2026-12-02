@@ -96,6 +96,10 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': 'off' }
   },
   {
+    // The unbound-method rule is off for specs because a Jest assertion such as
+    // `expect(service.method).toHaveBeenCalled()` passes a method without calling it. The rule's own
+    // documentation (typescript-eslint.io/rules/unbound-method, "When Not To Use It") names this case
+    // and says to disable the rule for test files; the Jest-aware replacement lives in eslint-plugin-jest.
     files: ['**/*.spec.ts'],
     rules: {
       '@typescript-eslint/unbound-method': 'off',
