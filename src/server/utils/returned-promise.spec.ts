@@ -9,6 +9,7 @@ import { Observed } from '../observability/storage-observer'
 import { StorageTracing } from '../observability/storage-tracing'
 import { abortable } from './abort-support'
 import { settleOrCut, verdictOf } from './settle-or-cut'
+import { ok } from 'node:assert/strict'
 
 /** What the host's tracer does when a span starts. */
 let onSpanStart: () => void = () => undefined
@@ -40,7 +41,8 @@ interface Window {
 
 function openWindow(): Window {
   class Replacement<T> extends Promise<T> {}
-  const constructorKey = Object.getOwnPropertyDescriptor(Promise.prototype, 'constructor')!
+  const constructorKey = Object.getOwnPropertyDescriptor(Promise.prototype, 'constructor')
+  ok(constructorKey, 'the descriptor is present on the target')
   const original = Promise.prototype.then
   const receivers: unknown[] = []
   Promise.prototype.then = function recording(this: Promise<unknown>, ...args: unknown[]) {

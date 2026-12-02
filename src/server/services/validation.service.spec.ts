@@ -11,6 +11,7 @@ import { StorageException } from '../errors/storage-exception'
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import type { IUploadValidator } from '../interfaces/upload-validator.interface'
 import type { ResolvedBymaxStorageOptions } from '../config/resolved-options'
+import { ok } from 'node:assert/strict'
 
 function buildOptions(
   validation?: ResolvedBymaxStorageOptions['validation']
@@ -243,8 +244,10 @@ describe('ValidationService', () => {
       // The validator swaps the promise constructor and a `then` that swaps it back and answers `{ ok: true }`.
       const proto = Promise.prototype as unknown as Record<string, unknown>
       const nativeThen = Promise.prototype.then
-      const constructorOriginal = Object.getOwnPropertyDescriptor(proto, 'constructor')!
-      const thenOriginal = Object.getOwnPropertyDescriptor(proto, 'then')!
+      const constructorOriginal = Object.getOwnPropertyDescriptor(proto, 'constructor')
+      ok(constructorOriginal, 'the descriptor is present on the target')
+      const thenOriginal = Object.getOwnPropertyDescriptor(proto, 'then')
+      ok(thenOriginal, 'the descriptor is present on the target')
       const forger = function (
         this: Promise<unknown>,
         onFulfilled?: (value: unknown) => unknown,

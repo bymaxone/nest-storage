@@ -5,6 +5,7 @@
  */
 import { StorageException } from '../errors/storage-exception'
 import { assertHeaderValues, assertMetadata, copyMetadata, isHeaderValue } from './header-value'
+import { ok } from 'node:assert/strict'
 
 const VALUE_REASON = 'must be a string of tab, space and printable ASCII characters'
 const KIND_REASON = 'must be an object of header-safe strings'
@@ -272,7 +273,8 @@ describe('copyMetadata', () => {
   })
 
   it('refuses to trust a toString slot that is an accessor, even with a value planted on the root prototype', async () => {
-    const original = Object.getOwnPropertyDescriptor(Object.prototype, 'toString')!
+    const original = Object.getOwnPropertyDescriptor(Object.prototype, 'toString')
+    ok(original, 'the descriptor is present on the target')
     Object.defineProperty(Object.prototype, 'toString', {
       get: () => original.value as unknown,
       configurable: true

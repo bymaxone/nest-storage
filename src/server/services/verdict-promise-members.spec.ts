@@ -11,6 +11,7 @@ import { isRootRefusal } from '../utils/prototype-guard'
 import { BYMAX_STORAGE_OPTIONS, BYMAX_STORAGE_FILE_SCANNER } from '../bymax-storage.constants'
 import { StorageException } from '../errors/storage-exception'
 import type { IFileScanner } from '../interfaces/file-scanner.interface'
+import { ok } from 'node:assert/strict'
 
 const CLEAN = { status: 'clean' }
 const nativeResolve = Promise.resolve.bind(Promise)
@@ -62,7 +63,8 @@ async function under(apply: () => () => void, call: () => Promise<unknown>): Pro
 }
 
 function patch(target: object, name: PropertyKey, value: unknown): () => void {
-  const original = Object.getOwnPropertyDescriptor(target, name)!
+  const original = Object.getOwnPropertyDescriptor(target, name)
+  ok(original, 'the descriptor is present on the target')
   Object.defineProperty(target, name, { ...original, value })
   return () => {
     Object.defineProperty(target, name, original)
@@ -70,7 +72,8 @@ function patch(target: object, name: PropertyKey, value: unknown): () => void {
 }
 
 function patchSpecies(value: unknown): () => void {
-  const original = Object.getOwnPropertyDescriptor(Promise, Symbol.species)!
+  const original = Object.getOwnPropertyDescriptor(Promise, Symbol.species)
+  ok(original, 'the descriptor is present on the target')
   Object.defineProperty(Promise, Symbol.species, { ...original, get: () => value })
   return () => {
     Object.defineProperty(Promise, Symbol.species, original)
@@ -238,7 +241,8 @@ describe('verdict paths and the members of Promise', () => {
 
   it('refuses a scan when a replaced then restores the constructor before the verdict is read', async () => {
     /* The forger swaps the constructor so `await` looks `then` up, and its `then` swaps it back. */
-    const original = Object.getOwnPropertyDescriptor(proto, 'constructor')!
+    const original = Object.getOwnPropertyDescriptor(proto, 'constructor')
+    ok(original, 'the descriptor is present on the target')
     const forger = function (
       this: Promise<unknown>,
       onFulfilled?: (value: unknown) => unknown,
@@ -296,15 +300,18 @@ describe('verdict paths and the members of Promise', () => {
     /* The rejection path is checked too, so a failure is not trusted either. */
     const failing: IFileScanner = {
       scan: () => {
+        const real = Object.getOwnPropertyDescriptor(proto, 'constructor')
+        ok(real, 'the descriptor is present on the target')
         Object.defineProperty(proto, 'constructor', {
-          ...Object.getOwnPropertyDescriptor(proto, 'constructor')!,
+          ...real,
           value: Impostor
         })
         return nativeReject(new Error('scanner down'))
       }
     }
     const service = await serviceFor(failing)
-    const original = Object.getOwnPropertyDescriptor(proto, 'constructor')!
+    const original = Object.getOwnPropertyDescriptor(proto, 'constructor')
+    ok(original, 'the descriptor is present on the target')
     try {
       const outcome = await outcomeOf(() => service.scan(input))
       expect(rejectionOf(outcome)).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED' })

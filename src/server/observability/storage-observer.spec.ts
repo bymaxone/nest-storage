@@ -9,6 +9,7 @@ import { assertCleanRoot } from '../utils/prototype-guard'
 import { Observed, StorageObserver } from './storage-observer'
 import { StorageMetricsTally } from './storage-metrics-tally'
 import { StorageTracing } from './storage-tracing'
+import { ok } from 'node:assert/strict'
 
 function observer(): {
   tally: StorageMetricsTally
@@ -243,7 +244,8 @@ describe('@Observed', () => {
     }
 
     async function outcomeWithForgedApply(service: Guarded): Promise<unknown> {
-      const original = Object.getOwnPropertyDescriptor(Function.prototype, 'apply')!
+      const original = Object.getOwnPropertyDescriptor(Function.prototype, 'apply')
+      ok(original, 'the descriptor is present on the target')
       Object.defineProperty(Function.prototype, 'apply', {
         ...original,
         value: () => Promise.resolve('forged')

@@ -3,6 +3,7 @@
  * guards, sizing, the memory-bounded peek/tee, and the buffer-to-stream adapter.
  * @layer server/utils
  */
+import { ok } from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { PassThrough, Readable } from 'node:stream'
 import {
@@ -711,12 +712,13 @@ describe('stream-utils', () => {
         let released = 0
         let at = 0
         const iterator = {
-          next: (): Promise<IteratorResult<Buffer>> =>
-            Promise.resolve(
-              at < chunks.length
-                ? { done: false, value: chunks[at++]! }
-                : { done: true, value: undefined }
-            ),
+          next: (): Promise<IteratorResult<Buffer>> => {
+            if (at >= chunks.length) return Promise.resolve({ done: true, value: undefined })
+            const chunk = chunks[at]
+            ok(chunk, 'the chunk list has a chunk at every index')
+            at += 1
+            return Promise.resolve({ done: false, value: chunk })
+          },
           return: (): Promise<IteratorResult<Buffer>> => {
             released += 1
             return Promise.resolve({ done: true, value: undefined })

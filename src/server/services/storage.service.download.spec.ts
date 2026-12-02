@@ -16,6 +16,7 @@ import { IdempotencyCache } from '../utils/idempotency-cache'
 import { applyDefaults } from '../config/apply-defaults'
 import type { ValidationService } from './validation.service'
 import type { FileScannerService } from './file-scanner.service'
+import { ok } from 'node:assert/strict'
 
 function makePassthroughValidation(): ValidationService {
   return {
@@ -70,7 +71,9 @@ function makeService(): Harness {
 /** Returns the command input of the first `send` call. */
 function firstInput(send: jest.Mock): Record<string, unknown> {
   const calls = send.mock.calls as [{ input: Record<string, unknown> }][]
-  return calls[0]![0].input
+  const [call] = calls
+  ok(call, 'the client was called')
+  return call[0].input
 }
 
 /** Extracts the `error.details` map from a rejected StorageException promise. */

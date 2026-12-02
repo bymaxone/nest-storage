@@ -21,6 +21,7 @@ import type { BymaxStorageModuleOptions } from '../interfaces/storage-module-opt
 import type { UploadOptions } from '../interfaces/upload-options.interface'
 import type { ValidationService } from './validation.service'
 import type { FileScannerService } from './file-scanner.service'
+import { ok } from 'node:assert/strict'
 
 function makePassthroughValidation(): ValidationService {
   return {
@@ -109,7 +110,9 @@ function uploadOf(overrides: Partial<UploadOptions> = {}): UploadOptions {
 /** Returns the constructor options of the first `Upload` instantiation. */
 function uploaderOptions(): Record<string, unknown> {
   const calls = UploadMock.mock.calls as [Record<string, unknown>][]
-  return calls[0]![0]
+  const [call] = calls
+  ok(call, 'the client was called')
+  return call[0]
 }
 
 beforeEach(() => {
