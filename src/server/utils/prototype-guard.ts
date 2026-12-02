@@ -48,7 +48,6 @@ const REFLECT_CALLS = [
   'set',
   'setPrototypeOf'
 ]
-const FIELDS = ['value', 'get', 'set', 'writable', 'enumerable', 'configurable']
 /** Global bindings compared by the value they resolve to. */
 const GLOBALS = [
   'Object',
@@ -80,7 +79,7 @@ const root: object = Object.prototype
 /** Carriers whose own `then` would make every array or function a thenable that `await` or a resolution calls. */
 const arrayPrototype: object = Array.prototype
 const functionPrototype: object = Function.prototype
-const reflectGet = Reflect.get.bind(Reflect) as (target: object, key: PropertyKey) => unknown
+export const reflectGet = Reflect.get.bind(Reflect) as (target: object, key: PropertyKey) => unknown
 const apply = Reflect.apply.bind(Reflect)
 const functionBind = reflectGet(Function.prototype, 'bind')
 const ownKeys = Reflect.ownKeys.bind(Reflect)
@@ -285,12 +284,12 @@ function handleWithoutSpecies(work: object): void {
  * @param own - A native promise built by this library.
  * @returns The same promise.
  */
-export function tagged<P extends Promise<unknown>>(own: P): P {
+export function tagged<T>(own: Promise<T>): Promise<T> {
   if (pinConstructor(own)) return own
   // Frozen or already pinned otherwise: the promise cannot be vouched for, so it is not handed on. Its own
   // outcome is marked as handled and the caller gets the refusal in its place.
   markHandled(own)
-  return refused() as unknown as P
+  return refused()
 }
 
 /** Pins `constructor` on `own` without a prototype on the descriptor; false when the promise refuses it. */
@@ -468,15 +467,14 @@ function fieldsOf(target: object, key: string | symbol): unknown[] {
     return [reflectGet(target, key)]
   }
   const descriptor = getDescriptor(target, key)
-  // Stryker disable next-line ArrayDeclaration: a constant first element is the same at load and at every check (equivalent).
-  const fields: unknown[] = []
-  let at = 0
-  const fieldsEnd = FIELDS.length
-  while (at !== fieldsEnd) {
-    fields[fields.length] = field(descriptor, item(FIELDS, at))
-    at += 1
-  }
-  return fields
+  return [
+    field(descriptor, 'value'),
+    field(descriptor, 'get'),
+    field(descriptor, 'set'),
+    field(descriptor, 'writable'),
+    field(descriptor, 'enumerable'),
+    field(descriptor, 'configurable')
+  ]
 }
 
 const entries: Entry[] = []
@@ -499,8 +497,7 @@ function captureAll(target: object): void {
 
 /** The built-ins a decision path calls live: functions, prototypes and the iterator prototypes. */
 function baselineTargets(): object[] {
-  // Stryker disable next-line ArrayDeclaration: any array yields the same iterator prototype (equivalent).
-  const arrayIterator = getPrototype([][Symbol.iterator]())
+  const arrayIterator = getPrototype(Array.prototype[Symbol.iterator]())
   const list: object[] = [
     root,
     Object,
@@ -527,8 +524,7 @@ function baselineTargets(): object[] {
     URL.prototype,
     arrayIterator,
     getPrototype(arrayIterator),
-    // Stryker disable next-line StringLiteral: any string yields the same iterator prototype (equivalent).
-    getPrototype(''[Symbol.iterator]()),
+    getPrototype(String.prototype[Symbol.iterator]()),
     getPrototype(new Map()[Symbol.iterator]()),
     getPrototype(new Set()[Symbol.iterator]())
   ]

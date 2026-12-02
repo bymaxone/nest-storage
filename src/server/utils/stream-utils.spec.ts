@@ -655,6 +655,18 @@ describe('stream-utils', () => {
       expect(body?.toString()).toBe('abcd')
     })
 
+    it('waits for a slow source when no idle bound is given', async () => {
+      async function* slow(): AsyncGenerator<Buffer> {
+        yield Buffer.from('ab')
+        await new Promise<void>((resolve) => setTimeout(resolve, 40))
+        yield Buffer.from('cd')
+      }
+
+      const body = await readStreamUpTo(Readable.from(slow()), 10)
+
+      expect(body?.toString()).toBe('abcd')
+    })
+
     it('accepts a body exactly as long as the limit', async () => {
       const body = await readStreamUpTo(Readable.from([Buffer.from('abcd')]), 4)
 

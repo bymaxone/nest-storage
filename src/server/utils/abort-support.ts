@@ -9,7 +9,7 @@ import { PassThrough, type Readable } from 'node:stream'
 import { StorageException } from '../errors/storage-exception'
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import { assertAbortSignal } from './call-input'
-import { markHandled, tagged } from './prototype-guard'
+import { markHandled, reflectGet, tagged } from './prototype-guard'
 import { nothing, settleOrCut, verdictOf } from './settle-or-cut'
 import { SOURCE_LOST } from './stream-utils'
 
@@ -135,7 +135,7 @@ export function bindToSignal(client: S3Client, signal: AbortSignal): SignalBound
   const bound = new Proxy(client, {
     get(target, property) {
       if (property !== 'send') {
-        return (target as unknown as Record<string | symbol, unknown>)[property]
+        return reflectGet(target, property)
       }
       return (command: Parameters<S3Client['send']>[0], options?: object) => {
         if (command instanceof CreateMultipartUploadCommand) {
@@ -208,8 +208,7 @@ async function waitUnlessAborted<T>(
       () => {
         cut.reject(requestAborted(signal, context))
       },
-      // Stryker disable next-line BooleanLiteral: `release.abort()` removes the listener, and a signal aborts once, so `once` is not observable (equivalent).
-      { once: true, signal: release.signal }
+      { signal: release.signal }
     )
     return () => {
       release.abort()
