@@ -79,6 +79,13 @@ const root: object = Object.prototype
 /** Carriers whose own `then` would make every array or function a thenable that `await` or a resolution calls. */
 const arrayPrototype: object = Array.prototype
 const functionPrototype: object = Function.prototype
+/**
+ * `Reflect.get` bound at load time, so a later replacement of `Reflect.get` is not seen.
+ *
+ * @param target - The object to read from.
+ * @param key - The property to read; the receiver defaults to `target`.
+ * @returns The property value, as `target[key]` would give it.
+ */
 export const reflectGet = Reflect.get.bind(Reflect) as (target: object, key: PropertyKey) => unknown
 const apply = Reflect.apply.bind(Reflect)
 const functionBind = reflectGet(Function.prototype, 'bind')
