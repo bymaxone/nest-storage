@@ -19,9 +19,6 @@ const config: Config = {
   collectCoverageFrom: undefined,
   coverageThreshold: undefined,
   testTimeout: 60_000,
-  // Testcontainers keeps a background reaper connection alive for the process;
-  // force a clean exit once the suite (which stops the container) has finished.
-  forceExit: true,
   moduleNameMapper: {
     '^@bymax-one/nest-storage/shared$': '<rootDir>/src/shared/index.ts',
     '^@bymax-one/nest-storage$': '<rootDir>/src/server/index.ts'
