@@ -13,6 +13,8 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-01
+
 ### Fixed
 
 - Every constant table built through the internal `literal()` helper at module load is marked `/*#__PURE__*/`,
@@ -1601,4 +1603,5 @@ have regressed from. They are kept because the reasoning is worth having.
 [1.1.26]: https://github.com/bymaxone/nest-storage/compare/v1.1.25...v1.1.26
 [1.1.27]: https://github.com/bymaxone/nest-storage/compare/v1.1.26...v1.1.27
 [1.2.0]: https://github.com/bymaxone/nest-storage/compare/v1.1.27...v1.2.0
-[Unreleased]: https://github.com/bymaxone/nest-storage/compare/v1.2.0...HEAD
+[1.2.1]: https://github.com/bymaxone/nest-storage/compare/v1.2.0...v1.2.1
+[Unreleased]: https://github.com/bymaxone/nest-storage/compare/v1.2.1...HEAD
