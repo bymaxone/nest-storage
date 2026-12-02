@@ -74,7 +74,7 @@ const ts = createRequire(join(ROOT, 'package.json'))('typescript')
  * read from the built declaration file so it cannot drift from `dist/`. */
 function publicImports() {
   const entry = join(ROOT, 'dist', 'server', 'index.d.ts')
-  const program = ts.createProgram({ rootNames: [entry], options: { skipLibCheck: true } })
+  const program = ts.createProgram({ rootNames: [entry], options: { skipLibCheck: false } })
   const checker = program.getTypeChecker()
   const source = program.getSourceFile(entry)
   const moduleSymbol = source && checker.getSymbolAtLocation(source)
