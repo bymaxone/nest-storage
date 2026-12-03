@@ -30,7 +30,7 @@ const config: Config = {
   // Stryker sandboxes hold copies of the package and its specs.
   modulePathIgnorePatterns: ['<rootDir>/.stryker-tmp/'],
   maxWorkers: '50%',
-  collectCoverageFrom: ['src/**/*.ts', '!**/index.ts', '!**/*.spec.ts'],
+  collectCoverageFrom: ['src/**/*.ts', '!**/*.spec.ts'],
   coveragePathIgnorePatterns: ['/node_modules/', '/dist/'],
   coverageThreshold: {
     global: {
