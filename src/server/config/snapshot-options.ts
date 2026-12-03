@@ -68,7 +68,8 @@ function copyArray(value: unknown): unknown {
  */
 function copyValidator(entry: unknown): unknown {
   if (!isObject(entry)) return entry
-  const name = readField(entry, 'name') as string | undefined
+  const rawName = readField(entry, 'name')
+  const name = rawName as string | undefined
   const validate = readField(entry, 'validate')
   return {
     ...(name === undefined ? {} : { name }),

@@ -165,9 +165,8 @@ export class FileScannerService {
     const status = readOptionalField(result, 'status')
     const engine = scannerLabel(readOptionalField(result, 'engine'))
     const threat = scannerLabel(readOptionalField(result, 'threat'))
-    const details = scannerDetailsForLog(
-      readOptionalField(result, 'details') as Record<string, unknown> | undefined
-    )
+    const rawDetails = readOptionalField(result, 'details')
+    const details = scannerDetailsForLog(rawDetails as Record<string, unknown> | undefined)
 
     if (status === 'clean') {
       return result as FileScanResult

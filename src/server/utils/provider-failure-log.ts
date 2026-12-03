@@ -107,12 +107,14 @@ export function failureError(err: unknown): Error {
   const view = projectProviderFailure(err)
   const error = new BuiltinError(view.message)
   if (view.name !== undefined) error.name = view.name
-  if (view.awsCode !== undefined)
-    objectDefineProperty(error, 'awsCode', {
+  if (view.awsCode !== undefined) {
+    const descriptor = {
       __proto__: null,
       value: view.awsCode,
       enumerable: true
-    } as PropertyDescriptor)
+    }
+    objectDefineProperty(error, 'awsCode', descriptor)
+  }
   return error
 }
 

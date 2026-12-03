@@ -84,13 +84,14 @@ function attachCredentials(
   // spread and `util.inspect`; the accessor also hides it from
   // `inspect({ showHidden: true })`. Reads are unchanged.
   const get = (): ResolvedBymaxStorageOptions['credentials'] => credentials
-  objectDefineProperty(resolved, 'credentials', {
+  const descriptor = {
     // No prototype: a key planted on the root object prototype must not become a field of the descriptor.
     __proto__: null,
     get,
     enumerable: false,
     configurable: false
-  } as PropertyDescriptor)
+  }
+  objectDefineProperty(resolved, 'credentials', descriptor)
 }
 
 /**
