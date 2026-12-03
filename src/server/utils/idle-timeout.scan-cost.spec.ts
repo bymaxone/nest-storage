@@ -63,7 +63,7 @@ describe('the root scans of the idle guard', () => {
 
   it('still refuse a key planted after the first chunk and left in place, before the stream ends', async () => {
     // The chunks after the first carry no scan, so the plant is caught by the scan made when the source ends.
-    const root = Object.prototype as unknown as Record<string, unknown>
+    const root = Object.prototype as Record<string, unknown>
     // A source whose second step plants the key, so the plant is made after the first chunk was handed on.
     let steps = 0
     const source = {

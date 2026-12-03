@@ -7,7 +7,7 @@ import { StorageException } from '../errors/storage-exception'
 import type * as Guard from './prototype-guard'
 import { assertCleanRoot, isRootRefusal } from './prototype-guard'
 
-const root = Object.prototype as unknown as Record<string | symbol, unknown>
+const root = Object.prototype as Record<string | symbol, unknown>
 
 /** Global bindings the guard compares by the value they resolve to, other than those with their own row. */
 const BOUND_GLOBALS = [

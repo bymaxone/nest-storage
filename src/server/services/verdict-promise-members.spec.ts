@@ -194,7 +194,7 @@ describe('verdict paths and the members of Promise', () => {
 
   it('refuses a scan when a then is planted on the root prototype, whatever the verdict', async () => {
     /* A planted `then` would make the verdict object a thenable that answers for itself. */
-    const root = Object.prototype as unknown as Record<string, unknown>
+    const root = Object.prototype as Record<string, unknown>
     let rejection: unknown
     // The outcome is kept in a variable: an object returned through a promise would itself be a thenable here.
     const run = async (): Promise<void> => {

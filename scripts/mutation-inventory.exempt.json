@@ -4,6 +4,10 @@
     "reason": "Tests scripts/check-api-surface.mjs, a CI tool outside the mutate list. It is a plain .mjs script with no import from src/, so the mutation run has no mutant that relates to this spec."
   },
   {
+    "file": "src/check-double-assertions.spec.ts",
+    "reason": "Tests scripts/check-double-assertions.mjs, a CI tool outside the mutate list, by running it on throwaway git repositories. It imports nothing from src/, so no mutant of src/ can select it."
+  },
+  {
     "file": "src/check-file-length.spec.ts",
     "reason": "Tests scripts/check-file-length.mjs, a CI tool outside the mutate list. It is a plain .mjs script with no import from src/, so the mutation run has no mutant that relates to this spec."
   },
