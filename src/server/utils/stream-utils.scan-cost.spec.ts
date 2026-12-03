@@ -64,7 +64,7 @@ describe('the root scans of a stream read', () => {
 
   it('still refuse a key planted on the root prototype while the read runs and left in place', async () => {
     // The chunks carry no scan, so the plant is caught by the scan that closes the read, not lost.
-    const root = Object.prototype as unknown as Record<string, unknown>
+    const root = Object.prototype as Record<string, unknown>
     const source = Readable.from(
       (function* () {
         yield Buffer.alloc(8, 1)

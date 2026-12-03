@@ -186,7 +186,7 @@ describe('bufferStreamForScan', () => {
    * own code, whichever way the body would have been sent.
    */
   it.each([3, THRESHOLD])('keeps the runtime refusal as it is (declared %d)', async (declared) => {
-    const root = Object.prototype as unknown as Record<string, unknown>
+    const root = Object.prototype as Record<string, unknown>
     root.plantedBeforeScanRead = true
     try {
       await expect(

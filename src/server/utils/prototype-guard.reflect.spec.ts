@@ -23,7 +23,7 @@ const LANGUAGE_FUNCTIONS = [
   'setPrototypeOf'
 ] as const
 
-const reflect = Reflect as unknown as Record<string, (...args: unknown[]) => unknown>
+const reflect = Reflect as Record<string, (...args: unknown[]) => unknown>
 
 function refusalOf(check: () => void): unknown {
   try {

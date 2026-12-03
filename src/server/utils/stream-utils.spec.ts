@@ -74,7 +74,7 @@ describe('readStream', () => {
   it('refuses a changed runtime before it reads the first chunk from the source', async () => {
     // The root is checked when the read starts, so a key planted on Object.prototype stops the call
     // before the source is asked for anything, instead of after it has been read.
-    const root = Object.prototype as unknown as Record<string, unknown>
+    const root = Object.prototype as Record<string, unknown>
     let reads = 0
     const source = {
       [Symbol.asyncIterator]: () => ({
@@ -98,7 +98,7 @@ describe('readStream', () => {
   it('refuses a changed runtime before it takes the iterator, so a source that opens a resource there is not opened', async () => {
     // A source may open a resource in Symbol.asyncIterator() and release it in next() or return(); taking the
     // iterator first and refusing afterwards would leave that resource opened and never released.
-    const root = Object.prototype as unknown as Record<string, unknown>
+    const root = Object.prototype as Record<string, unknown>
     let opened = 0
     const source = {
       [Symbol.asyncIterator]: () => {
@@ -132,7 +132,7 @@ describe('readStream', () => {
 
   it('refuses a changed runtime before peek attaches to the source, so the source is not read', async () => {
     // peek wires a data listener on the caller's stream, which starts it flowing; the check must come first.
-    const root = Object.prototype as unknown as Record<string, unknown>
+    const root = Object.prototype as Record<string, unknown>
     let reads = 0
     const source = new Readable({
       read() {

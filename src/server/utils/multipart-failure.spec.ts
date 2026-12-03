@@ -13,7 +13,7 @@ const logger = { warn: jest.fn() } as unknown as Logger
 
 /** The error `assertCleanRoot` raises while a key is planted on the root prototype. */
 function refusal(): unknown {
-  const root = Object.prototype as unknown as Record<string, unknown>
+  const root = Object.prototype as Record<string, unknown>
   root.planted = 1
   try {
     assertCleanRoot()

@@ -85,7 +85,7 @@ describe('settleOrCut', () => {
 
   it('hands the answer on in a box, so a then planted before the answer is handed on is never called', async () => {
     /* The planted `then` erases itself and answers clean; only a box without a prototype is never asked for it. */
-    const root = Object.prototype as unknown as Record<string, unknown>
+    const root = Object.prototype as Record<string, unknown>
     const work = deferred<{ status: string }>()
     const wait = settleOrCut(work.promise, () => () => undefined)
     queueMicrotask(() => {
@@ -149,7 +149,7 @@ describe('settleOrCut', () => {
 
   it('refuses an object answer when the release plants a then that answers for the return', async () => {
     /* The release runs after the wait; a self-erasing then planted there must not answer for the return. */
-    const root = Object.prototype as unknown as Record<string, unknown>
+    const root = Object.prototype as Record<string, unknown>
     const release = (): void => {
       Object.defineProperty(root, 'then', {
         configurable: true,
@@ -219,7 +219,7 @@ describe('settleOrCut', () => {
 
   it('refuses an outcome when the runtime changed while the work ran', async () => {
     /* A key planted on the root prototype after the work started refuses the answer. */
-    const root = Object.prototype as unknown as Record<string, unknown>
+    const root = Object.prototype as Record<string, unknown>
     const work = deferred<string>()
     const wait = settleOrCut(work.promise, () => () => undefined)
     root.planted = 1

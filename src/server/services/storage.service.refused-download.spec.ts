@@ -16,7 +16,7 @@ import { StorageObserver } from '../observability/storage-observer'
 import { StorageMetricsTally } from '../observability/storage-metrics-tally'
 import { StorageTracing } from '../observability/storage-tracing'
 
-const root = Object.prototype as unknown as Record<string, unknown>
+const root = Object.prototype as Record<string, unknown>
 
 /** A service whose `send` answers with `body` and plants a key `depth` microtasks later. */
 function planted(
