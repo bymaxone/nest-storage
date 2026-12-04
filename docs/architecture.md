@@ -18,10 +18,10 @@ The entire library wraps a single `@aws-sdk/client-s3` `S3Client`. There is no p
 
 ### 1.3 Two subpath exports
 
-| Subpath | Purpose |
-|---|---|
-| `.` (server) | NestJS module, services, provider recipes, DI tokens, interfaces, errors |
-| `./shared` | Framework-free types (`UploadResult`, `ObjectMetadata`, `ListedObject`, `SignedUrlResult`) + `STORAGE_ERROR_CODES` |
+| Subpath      | Purpose                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `.` (server) | NestJS module, services, provider recipes, DI tokens, interfaces, errors                                           |
+| `./shared`   | Framework-free types (`UploadResult`, `ObjectMetadata`, `ListedObject`, `SignedUrlResult`) + `STORAGE_ERROR_CODES` |
 
 The shared subpath has zero `@nestjs/*` imports — it can be used safely in edge workers, browser code, or other non-NestJS contexts.
 
@@ -47,13 +47,13 @@ The module is global so that `StorageService` and `SignedUrlService` can be inje
 
 All internal providers are registered behind `Symbol()` tokens defined in `bymax-storage.constants.ts`:
 
-| Token | Provides |
-|---|---|
-| `BYMAX_STORAGE_OPTIONS` | `ResolvedStorageOptions` |
-| `BYMAX_STORAGE_S3_CLIENT` | `S3Client` instance (raw — for advanced ops) |
-| `BYMAX_STORAGE_UPLOAD_VALIDATORS` | `IUploadValidator[]` |
-| `BYMAX_STORAGE_FILE_SCANNER` | `IFileScanner` (or `NoOpFileScanner`) |
-| `BYMAX_STORAGE_IDEMPOTENCY_CACHE` | `IdempotencyCache` |
+| Token                             | Provides                                     |
+| --------------------------------- | -------------------------------------------- |
+| `BYMAX_STORAGE_OPTIONS`           | `ResolvedStorageOptions`                     |
+| `BYMAX_STORAGE_S3_CLIENT`         | `S3Client` instance (raw — for advanced ops) |
+| `BYMAX_STORAGE_UPLOAD_VALIDATORS` | `IUploadValidator[]`                         |
+| `BYMAX_STORAGE_FILE_SCANNER`      | `IFileScanner` (or `NoOpFileScanner`)        |
+| `BYMAX_STORAGE_IDEMPOTENCY_CACHE` | `IdempotencyCache`                           |
 
 `BYMAX_STORAGE_S3_CLIENT` is **exported** (public surface) so consumers can inject the raw client for provider-specific operations not covered by `StorageService`.
 
@@ -68,6 +68,7 @@ All internal providers are registered behind `Symbol()` tokens defined in `bymax
 The `S3Client` is created lazily in `onModuleInit`, not in the constructor. This allows the module to register successfully even when credentials are absent (missing credentials at init time produce a warning log; the first operation will fail with `STORAGE_NOT_CONFIGURED` rather than crashing the application at startup — the "silent failure on init" principle from the original `SpacesService`).
 
 The S3Client config is built from `ResolvedStorageOptions`, including:
+
 - `endpoint`, `region`, `forcePathStyle`, `credentials`, `maxAttempts`
 - `requestChecksumCalculation`, `responseChecksumValidation` (the non-AWS checksum opt-out fields; see §7)
 
@@ -160,11 +161,11 @@ This asymmetry is intentional: rejecting TTL ≤ 0 prevents a degenerate (immedi
 
 The idempotency cache stores `UploadResult` objects keyed by `idempotencyKey`. It prevents duplicate uploads when the same logical object is submitted more than once (e.g. retry after a network timeout on the client side).
 
-| Property | Default | Notes |
-|---|---|---|
-| Max entries | 1 000 | LRU eviction when full |
-| TTL per entry | 24 h | Entries expire after 24 hours regardless of LRU position |
-| Scope | Per process instance | Not shared across replicas |
+| Property      | Default              | Notes                                                    |
+| ------------- | -------------------- | -------------------------------------------------------- |
+| Max entries   | 1 000                | LRU eviction when full                                   |
+| TTL per entry | 24 h                 | Entries expire after 24 hours regardless of LRU position |
+| Scope         | Per process instance | Not shared across replicas                               |
 
 **Multi-replica caveat:** two pods can each receive the same `idempotencyKey` simultaneously and both upload the object. A distributed `IIdempotencyStore` (backed by Redis or a DB) is planned for v0.2.
 
@@ -183,7 +184,7 @@ The shared constant:
 ```typescript
 const NON_AWS_CHECKSUM = literal({
   requestChecksumCalculation: 'WHEN_REQUIRED',
-  responseChecksumValidation: 'WHEN_REQUIRED',
+  responseChecksumValidation: 'WHEN_REQUIRED'
 })
 ```
 
@@ -191,14 +192,14 @@ is spread into every non-AWS recipe. If you add a new provider recipe for an S3-
 
 ### 8.2 Provider-specific notes
 
-| Recipe | Key specifics |
-|---|---|
-| `awsS3` | Keeps SDK default checksums; sets `serverSideEncryption: 'AES256'` by default; `publicBaseUrl` is the virtual-hosted bucket URL |
-| `cloudflareR2` | `region: 'auto'`; `publicBaseUrl` = `customDomain` (REQUIRED — the S3 API endpoint does not serve public reads); NON_AWS_CHECKSUM |
-| `backblazeB2` | `forcePathStyle: false` (B2 supports both styles but virtual-hosted is preferred); NON_AWS_CHECKSUM |
-| `digitalOceanSpaces` | Sets `cdnBaseUrl` to the `.cdn.digitaloceanspaces.com` host; `defaultPublicRead: true`; NON_AWS_CHECKSUM |
-| `minio` | `forcePathStyle: true` (path-style is required for MinIO); `region` defaults to `'us-east-1'`; NON_AWS_CHECKSUM |
-| `wasabi` | Virtual-hosted; NON_AWS_CHECKSUM |
+| Recipe               | Key specifics                                                                                                                     |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `awsS3`              | Keeps SDK default checksums; sets `serverSideEncryption: 'AES256'` by default; `publicBaseUrl` is the virtual-hosted bucket URL   |
+| `cloudflareR2`       | `region: 'auto'`; `publicBaseUrl` = `customDomain` (REQUIRED — the S3 API endpoint does not serve public reads); NON_AWS_CHECKSUM |
+| `backblazeB2`        | `forcePathStyle: false` (B2 supports both styles but virtual-hosted is preferred); NON_AWS_CHECKSUM                               |
+| `digitalOceanSpaces` | Sets `cdnBaseUrl` to the `.cdn.digitaloceanspaces.com` host; `defaultPublicRead: true`; NON_AWS_CHECKSUM                          |
+| `minio`              | `forcePathStyle: true` (path-style is required for MinIO); `region` defaults to `'us-east-1'`; NON_AWS_CHECKSUM                   |
+| `wasabi`             | Virtual-hosted; NON_AWS_CHECKSUM                                                                                                  |
 
 ---
 

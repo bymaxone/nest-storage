@@ -66,6 +66,7 @@
     "check:published": "node scripts/check-published-surface.mjs",
     "check:runtime": "node scripts/check-consumer-runtime.mjs",
     "clean": "rm -rf dist coverage",
+    "format:check": "prettier --check .",
     "lint": "eslint src && node --test scripts/check-dist-fresh.test.mjs && node --test scripts/check-mutation-directives.test.mjs && node --test scripts/git-env-isolation.test.mjs && node --test scripts/spec-teardown.test.mjs && node scripts/check-trufflehog-version.mjs && node --test scripts/check-trufflehog-version.test.mjs",
     "lint:fix": "eslint src --fix",
     "mutation": "stryker run",

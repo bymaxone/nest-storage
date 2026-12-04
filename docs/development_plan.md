@@ -33,6 +33,7 @@
 ### 1.1 Development strategy
 
 The implementation follows the **TDD red-green-refactor** protocol with vertically sliced phases:
+
 - Each phase delivers **usable functionality** (not just "ready code") — at the end of each phase, the lib can be installed in a NestJS fixture app and exercised against local MinIO
 - **Tests precede implementation** in every file with non-trivial logic (services, utils, validators, scanners, providers)
 - **Per-phase coverage gate**: **100% line/branch on every file implemented in the phase** (Bymax lib floor), with extra mutation focus on critical paths (key resolver, validation pipeline, AWS SDK → `StorageException` error mapping, TTL clamp). The published artifact is gated at 100% global by `jest.coverage.config.ts` (`prepublishOnly`)
@@ -44,30 +45,30 @@ The phase order respects the dependency graph (Appendix A): S3 client before upl
 
 ### 1.2 Guiding principles
 
-| Principle | Practical application |
-|---|---|
-| **TS strict, zero `any`** | Compiler in `strict: true`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`. No exceptions: the AWS SDK API is strongly typed, so no `any` is needed. |
-| **JSDoc on every exported symbol** | Every `export` of class, function, interface, constant carries JSDoc with `@example` when applicable. |
-| **English in code and comments** | Identifiers, internal messages, comments, JSDoc — all in English. Documentation (`docs/`) in English. |
-| **Zero `dependencies`** | `package.json` ships `"dependencies": {}`. Everything via peer dep. Reduces supply chain. |
-| **Provider-agnostic by design** | No provider-specific code (DigitalOcean, R2, B2) leaks into the public API. Specifics live in `provider-recipes.ts` (config snippets). |
-| **Stream-first** | APIs accept `Buffer | NodeJS.ReadableStream | Uint8Array`. Multipart uses `@aws-sdk/lib-storage` to never load large files into memory. |
-| **Security by default** | SSE recommended, short default TTL on signed URLs, silent clamp on `maxTtlSeconds`, mandatory path traversal guard, opt-in validation. |
-| **Dependency inversion** | `IUploadValidator` and `IFileScanner` define the contracts. The consumer plugs in implementations (ClamAV, AWS Macie, magic-byte sniffing). |
-| **Silent failure on init when credentials are missing** | Preserves the original `SpacesService` behavior — module registers, operations fail with `STORAGE_NOT_CONFIGURED` (HTTP 503). Allows dev without credentials. |
-| **Idempotent delete** | `delete()` does not throw on 404 — just a warning. Preserves canonical REST semantics. |
-| **Conventional Commits** | `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`. Drives the semver bump on release. |
+| Principle                                               | Practical application                                                                                                                                          |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **TS strict, zero `any`**                               | Compiler in `strict: true`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`. No exceptions: the AWS SDK API is strongly typed, so no `any` is needed. |
+| **JSDoc on every exported symbol**                      | Every `export` of class, function, interface, constant carries JSDoc with `@example` when applicable.                                                          |
+| **English in code and comments**                        | Identifiers, internal messages, comments, JSDoc — all in English. Documentation (`docs/`) in English.                                                          |
+| **Zero `dependencies`**                                 | `package.json` ships `"dependencies": {}`. Everything via peer dep. Reduces supply chain.                                                                      |
+| **Provider-agnostic by design**                         | No provider-specific code (DigitalOcean, R2, B2) leaks into the public API. Specifics live in `provider-recipes.ts` (config snippets).                         |
+| **Stream-first**                                        | APIs accept `Buffer                                                                                                                                            | NodeJS.ReadableStream | Uint8Array`. Multipart uses `@aws-sdk/lib-storage` to never load large files into memory. |
+| **Security by default**                                 | SSE recommended, short default TTL on signed URLs, silent clamp on `maxTtlSeconds`, mandatory path traversal guard, opt-in validation.                         |
+| **Dependency inversion**                                | `IUploadValidator` and `IFileScanner` define the contracts. The consumer plugs in implementations (ClamAV, AWS Macie, magic-byte sniffing).                    |
+| **Silent failure on init when credentials are missing** | Preserves the original `SpacesService` behavior — module registers, operations fail with `STORAGE_NOT_CONFIGURED` (HTTP 503). Allows dev without credentials.  |
+| **Idempotent delete**                                   | `delete()` does not throw on 404 — just a warning. Preserves canonical REST semantics.                                                                         |
+| **Conventional Commits**                                | `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`. Drives the semver bump on release.                                                                   |
 
 ### 1.3 Status legend
 
-| Symbol | Meaning |
-| --- | --- |
-| 📋 | ToDo |
-| 🔄 | In Progress |
-| 👀 | Review |
-| ✅ | Done |
-| ⛔ | Blocked |
-| 🟡 | Partial |
+| Symbol | Meaning     |
+| ------ | ----------- |
+| 📋     | ToDo        |
+| 🔄     | In Progress |
+| 👀     | Review      |
+| ✅     | Done        |
+| ⛔     | Blocked     |
+| 🟡     | Partial     |
 
 ### 1.4 Progress
 
@@ -77,14 +78,14 @@ The phase order respects the dependency graph (Appendix A): S3 client before upl
 
 ### 1.5 Phase dashboard
 
-| ID | Phase | Status | Progress | Complexity | Last updated |
-| --- | --- | --- | --- | --- | --- |
-| 1 | [Foundation + S3 Client + Config](./tasks/phase-01-foundation-s3-client-config.md) | ✅ Done | 17/17 | MEDIUM | 2026-06-30 |
-| 2 | [Upload (single, multipart, stream) + Download](./tasks/phase-02-upload-download.md) | ✅ Done | 14/14 | HIGH | 2026-06-30 |
-| 3 | [Signed URLs + Validation + Scanner](./tasks/phase-03-signed-urls-validation-scanner.md) | ✅ Done | 12/12 | MEDIUM | 2026-06-30 |
-| 4 | [Listing + Pagination + forRootAsync + E2E + Mutation](./tasks/phase-04-listing-async-e2e-mutation.md) | ✅ Done | 12/12 | HIGH | 2026-07-01 |
-| 5 | [Release v0.1.0](./tasks/phase-05-release.md) | 🟡 Partial | 8/9 | LOW | 2026-07-01 |
-| | **Total** | 🟡 **4 / 5 phases** | **63 / 64 tasks** | — | — |
+| ID  | Phase                                                                                                  | Status              | Progress          | Complexity | Last updated |
+| --- | ------------------------------------------------------------------------------------------------------ | ------------------- | ----------------- | ---------- | ------------ |
+| 1   | [Foundation + S3 Client + Config](./tasks/phase-01-foundation-s3-client-config.md)                     | ✅ Done             | 17/17             | MEDIUM     | 2026-06-30   |
+| 2   | [Upload (single, multipart, stream) + Download](./tasks/phase-02-upload-download.md)                   | ✅ Done             | 14/14             | HIGH       | 2026-06-30   |
+| 3   | [Signed URLs + Validation + Scanner](./tasks/phase-03-signed-urls-validation-scanner.md)               | ✅ Done             | 12/12             | MEDIUM     | 2026-06-30   |
+| 4   | [Listing + Pagination + forRootAsync + E2E + Mutation](./tasks/phase-04-listing-async-e2e-mutation.md) | ✅ Done             | 12/12             | HIGH       | 2026-07-01   |
+| 5   | [Release v0.1.0](./tasks/phase-05-release.md)                                                          | 🟡 Partial          | 8/9               | LOW        | 2026-07-01   |
+|     | **Total**                                                                                              | 🟡 **4 / 5 phases** | **63 / 64 tasks** | —          | —            |
 
 > Each phase links to its task file in [`docs/tasks/`](./tasks/) (one file per phase). Per-sub-step detail is in §2–§6; dependency graph in Appendix A, complexity matrix in Appendix B. The **sub-step** counts in the prose (11/9/8/8/7 = 43) are finer-grained than the **task** counts (17/14/12/12/9 = 64): one plan sub-step expands into one or more executable tasks (§1.9).
 
@@ -205,23 +206,23 @@ nest-storage/
 
 Copy from `../nest-auth/` (`/Users/maximiliano/Documents/MyApps/bymax-one/nest-auth/`) and adapt (replace `nest-auth` with `nest-storage`):
 
-| Source (nest-auth) | Destination (nest-storage) | Adaptation |
-|---|---|---|
-| `tsconfig.json` | `tsconfig.json` | Swap path aliases: 2 subpaths instead of 5 (`@bymax-one/nest-storage`, `@bymax-one/nest-storage/shared`) |
-| `tsconfig.build.json` | `tsconfig.build.json` | Identical (extends tsconfig.json, excludes `**/*.spec.ts`, `test/`) |
-| `tsconfig.server.json` | `tsconfig.server.json` | `include: ['src/server/**/*']` |
-| `tsconfig.e2e.json` | `tsconfig.e2e.json` | Includes `test/e2e/`; more permissive (no strict null checks in e2e helpers) |
-| `tsconfig.jest.json` | `tsconfig.jest.json` | Identical |
-| `jest.config.ts` | `jest.config.ts` | Swap `moduleNameMapper` to 2 subpaths; `coverageThreshold.global` = **100%** branches/functions/lines/statements (Bymax floor — same hard gate as the release `test:cov:all`, no drift) |
-| `jest.coverage.config.ts` | `jest.coverage.config.ts` | Threshold 100% global (release gate) — see §6.5 |
-| `jest.e2e.config.ts` | `jest.e2e.config.ts` | `rootDir: test/e2e`; `testTimeout: 60_000` (Testcontainers takes 10-30s to spin up MinIO) |
-| `jest.stryker.config.ts` | `jest.stryker.config.ts` | Identical |
-| `stryker.config.json` | `stryker.config.json` | Swap `tsconfig.json`; thresholds: high 100, low 100, break 100 — document inherent equivalent mutants of the I/O surface via `// Stryker disable next-line` rather than lowering the gate |
-| `tsup.config.ts` | `tsup.config.ts` | **Rewrite** — 2 entries (`server`, `shared`); externals: peer deps from package.json (see §2.1.3 below) |
-| `eslint.config.mjs` | `eslint.config.mjs` | Copy; remove rules specific to `oauth/`, `crypto/`; keep `eslint-plugin-security`, `eslint-plugin-import` |
-| `.prettierrc` | `.prettierrc` | Identical |
-| `.gitignore` | `.gitignore` | Identical |
-| `scripts/check-size.mjs` | `scripts/check-size.mjs` | **Rewrite** — 2 entries: `server` budget 30_000 brotli (AWS SDK is heavy), `shared` budget 3_500 brotli (see §6.5) |
+| Source (nest-auth)        | Destination (nest-storage) | Adaptation                                                                                                                                                                                |
+| ------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tsconfig.json`           | `tsconfig.json`            | Swap path aliases: 2 subpaths instead of 5 (`@bymax-one/nest-storage`, `@bymax-one/nest-storage/shared`)                                                                                  |
+| `tsconfig.build.json`     | `tsconfig.build.json`      | Identical (extends tsconfig.json, excludes `**/*.spec.ts`, `test/`)                                                                                                                       |
+| `tsconfig.server.json`    | `tsconfig.server.json`     | `include: ['src/server/**/*']`                                                                                                                                                            |
+| `tsconfig.e2e.json`       | `tsconfig.e2e.json`        | Includes `test/e2e/`; more permissive (no strict null checks in e2e helpers)                                                                                                              |
+| `tsconfig.jest.json`      | `tsconfig.jest.json`       | Identical                                                                                                                                                                                 |
+| `jest.config.ts`          | `jest.config.ts`           | Swap `moduleNameMapper` to 2 subpaths; `coverageThreshold.global` = **100%** branches/functions/lines/statements (Bymax floor — same hard gate as the release `test:cov:all`, no drift)   |
+| `jest.coverage.config.ts` | `jest.coverage.config.ts`  | Threshold 100% global (release gate) — see §6.5                                                                                                                                           |
+| `jest.e2e.config.ts`      | `jest.e2e.config.ts`       | `rootDir: test/e2e`; `testTimeout: 60_000` (Testcontainers takes 10-30s to spin up MinIO)                                                                                                 |
+| `jest.stryker.config.ts`  | `jest.stryker.config.ts`   | Identical                                                                                                                                                                                 |
+| `stryker.config.json`     | `stryker.config.json`      | Swap `tsconfig.json`; thresholds: high 100, low 100, break 100 — document inherent equivalent mutants of the I/O surface via `// Stryker disable next-line` rather than lowering the gate |
+| `tsup.config.ts`          | `tsup.config.ts`           | **Rewrite** — 2 entries (`server`, `shared`); externals: peer deps from package.json (see §2.1.3 below)                                                                                   |
+| `eslint.config.mjs`       | `eslint.config.mjs`        | Copy; remove rules specific to `oauth/`, `crypto/`; keep `eslint-plugin-security`, `eslint-plugin-import`                                                                                 |
+| `.prettierrc`             | `.prettierrc`              | Identical                                                                                                                                                                                 |
+| `.gitignore`              | `.gitignore`               | Identical                                                                                                                                                                                 |
+| `scripts/check-size.mjs`  | `scripts/check-size.mjs`   | **Rewrite** — 2 entries: `server` budget 30_000 brotli (AWS SDK is heavy), `shared` budget 3_500 brotli (see §6.5)                                                                        |
 
 **Detail — `package.json` for this phase:**
 
@@ -339,16 +340,12 @@ export default defineConfig([
     tsconfig: 'tsconfig.build.json',
     outDir: 'dist',
     outExtension: ({ format }) => ({ js: format === 'esm' ? '.mjs' : '.cjs' }),
-    external: [
-      /^@nestjs\//,
-      /^@aws-sdk\//,
-      'reflect-metadata',
-    ],
+    external: [/^@nestjs\//, /^@aws-sdk\//, 'reflect-metadata'],
     target: 'node24',
     clean: false,
     splitting: false,
     treeshake: true,
-    sourcemap: false,
+    sourcemap: false
   },
   // Shared entry — types + constants (zero deps)
   {
@@ -362,8 +359,8 @@ export default defineConfig([
     clean: false,
     splitting: false,
     treeshake: true,
-    sourcemap: false,
-  },
+    sourcemap: false
+  }
 ])
 ```
 
@@ -534,7 +531,7 @@ export const STORAGE_ERROR_CODES = {
   STORAGE_BUCKET_UNDEFINED: 'STORAGE_BUCKET_UNDEFINED',
   STORAGE_MULTIPART_ABORTED: 'STORAGE_MULTIPART_ABORTED',
   STORAGE_INVALID_CONFIG: 'STORAGE_INVALID_CONFIG',
-  STORAGE_TIMEOUT: 'STORAGE_TIMEOUT',
+  STORAGE_TIMEOUT: 'STORAGE_TIMEOUT'
 } as const
 
 export type StorageErrorCode = (typeof STORAGE_ERROR_CODES)[keyof typeof STORAGE_ERROR_CODES]
@@ -557,13 +554,13 @@ export const DEFAULT_IMAGE_MIME_WHITELIST: readonly string[] = [
   'image/webp',
   'image/gif',
   'image/svg+xml',
-  'image/avif',
+  'image/avif'
 ] as const
 
 export const DEFAULT_VIDEO_MIME_WHITELIST: readonly string[] = [
   'video/mp4',
   'video/webm',
-  'video/quicktime',
+  'video/quicktime'
 ] as const
 
 export const DEFAULT_DOC_MIME_WHITELIST: readonly string[] = [
@@ -572,7 +569,7 @@ export const DEFAULT_DOC_MIME_WHITELIST: readonly string[] = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'text/csv',
-  'text/plain',
+  'text/plain'
 ] as const
 ```
 
@@ -584,13 +581,13 @@ export const DEFAULT_DOC_MIME_WHITELIST: readonly string[] = [
  * Short by default — prefer issuing a new URL over caching long-lived ones.
  */
 export const DEFAULT_SIGNED_URL_TTL_SECONDS = 300 as const
-export const MAX_SIGNED_URL_TTL_SECONDS = 7 * 24 * 60 * 60 as const // 7 days (S3 hard limit)
+export const MAX_SIGNED_URL_TTL_SECONDS = (7 * 24 * 60 * 60) as const // 7 days (S3 hard limit)
 
 /** Multipart upload threshold — files >= this are sent via `@aws-sdk/lib-storage`. */
-export const DEFAULT_MULTIPART_THRESHOLD_BYTES = 5 * 1024 * 1024 as const // 5 MB
+export const DEFAULT_MULTIPART_THRESHOLD_BYTES = (5 * 1024 * 1024) as const // 5 MB
 
 /** Default size of each part in a multipart upload. S3 minimum is 5 MB. */
-export const DEFAULT_MULTIPART_PART_SIZE_BYTES = 5 * 1024 * 1024 as const // 5 MB
+export const DEFAULT_MULTIPART_PART_SIZE_BYTES = (5 * 1024 * 1024) as const // 5 MB
 
 /** Number of parts uploaded concurrently. */
 export const DEFAULT_MULTIPART_QUEUE_SIZE = 4 as const
@@ -610,14 +607,14 @@ export type { StorageErrorCode } from './constants/error-codes.constants'
 export {
   DEFAULT_IMAGE_MIME_WHITELIST,
   DEFAULT_VIDEO_MIME_WHITELIST,
-  DEFAULT_DOC_MIME_WHITELIST,
+  DEFAULT_DOC_MIME_WHITELIST
 } from './constants/mime-types.constants'
 export {
   DEFAULT_SIGNED_URL_TTL_SECONDS,
   MAX_SIGNED_URL_TTL_SECONDS,
   DEFAULT_MULTIPART_THRESHOLD_BYTES,
   DEFAULT_MULTIPART_PART_SIZE_BYTES,
-  DEFAULT_MULTIPART_QUEUE_SIZE,
+  DEFAULT_MULTIPART_QUEUE_SIZE
 } from './constants/default-ttls.constants'
 ```
 
@@ -763,7 +760,9 @@ export interface BymaxStorageModuleOptions {
  * Standard NestJS dynamic module async options shape.
  */
 export interface BymaxStorageModuleAsyncOptions extends Pick<ModuleMetadata, 'imports'> {
-  useFactory?: (...args: unknown[]) => BymaxStorageModuleOptions | Promise<BymaxStorageModuleOptions>
+  useFactory?: (
+    ...args: unknown[]
+  ) => BymaxStorageModuleOptions | Promise<BymaxStorageModuleOptions>
   inject?: readonly (string | symbol | Type<unknown>)[]
   useExisting?: Type<BymaxStorageModuleOptionsFactory>
   useClass?: Type<BymaxStorageModuleOptionsFactory>
@@ -971,7 +970,7 @@ export type ProviderRecipe<TInput> = (input: TInput) => BymaxStorageModuleOption
 export type {
   BymaxStorageModuleOptions,
   BymaxStorageModuleAsyncOptions,
-  BymaxStorageModuleOptionsFactory,
+  BymaxStorageModuleOptionsFactory
 } from './storage-module-options.interface'
 export type { UploadOptions } from './upload-options.interface'
 export type { DownloadOptions } from './download-options.interface'
@@ -980,7 +979,7 @@ export type {
   SignedGetUrlOptions,
   SignedPutUrlOptions,
   MultipartUploadUrlsOptions,
-  MultipartUploadUrlsResult,
+  MultipartUploadUrlsResult
 } from './signed-url-options.interface'
 export type { IUploadValidator } from './upload-validator.interface'
 export type { IFileScanner, FileScanResult } from './file-scanner.interface'
@@ -1049,7 +1048,7 @@ import {
   MAX_SIGNED_URL_TTL_SECONDS,
   DEFAULT_MULTIPART_THRESHOLD_BYTES,
   DEFAULT_MULTIPART_PART_SIZE_BYTES,
-  DEFAULT_MULTIPART_QUEUE_SIZE,
+  DEFAULT_MULTIPART_QUEUE_SIZE
 } from '../../shared/constants/default-ttls.constants'
 
 /**
@@ -1069,13 +1068,13 @@ export const DEFAULT_CHECKSUM_VALIDATION = 'WHEN_SUPPORTED' as const
 export const DEFAULT_SIGNED_URLS = {
   defaultGetTtlSeconds: DEFAULT_SIGNED_URL_TTL_SECONDS,
   defaultPutTtlSeconds: DEFAULT_SIGNED_URL_TTL_SECONDS,
-  maxTtlSeconds: MAX_SIGNED_URL_TTL_SECONDS,
+  maxTtlSeconds: MAX_SIGNED_URL_TTL_SECONDS
 } as const
 
 export const DEFAULT_MULTIPART = {
   thresholdBytes: DEFAULT_MULTIPART_THRESHOLD_BYTES,
   partSizeBytes: DEFAULT_MULTIPART_PART_SIZE_BYTES,
-  queueSize: DEFAULT_MULTIPART_QUEUE_SIZE,
+  queueSize: DEFAULT_MULTIPART_QUEUE_SIZE
 } as const
 
 export const DEFAULT_SCANNER_MODE = 'pre-upload' as const
@@ -1088,7 +1087,7 @@ export const DEFAULT_SCANNER_REJECT_ON_UNKNOWN = false as const
  * deduplication is tracked as `IIdempotencyStore` for v0.2.
  */
 export const DEFAULT_IDEMPOTENCY_CACHE_MAX_ENTRIES = 1000 as const
-export const DEFAULT_IDEMPOTENCY_CACHE_TTL_MS = 24 * 60 * 60 * 1000 as const // 24h
+export const DEFAULT_IDEMPOTENCY_CACHE_TTL_MS = (24 * 60 * 60 * 1000) as const // 24h
 ```
 
 **Skeleton — `src/server/constants/default-mime-whitelist.constants.ts`:**
@@ -1101,7 +1100,7 @@ export const DEFAULT_IDEMPOTENCY_CACHE_TTL_MS = 24 * 60 * 60 * 1000 as const // 
 export {
   DEFAULT_IMAGE_MIME_WHITELIST,
   DEFAULT_VIDEO_MIME_WHITELIST,
-  DEFAULT_DOC_MIME_WHITELIST,
+  DEFAULT_DOC_MIME_WHITELIST
 } from '../../shared/constants/mime-types.constants'
 ```
 
@@ -1157,44 +1156,47 @@ import { HttpStatus } from '@nestjs/common'
 export function validateOptions(options: BymaxStorageModuleOptions): void {
   if (!options || typeof options !== 'object') {
     throw new StorageException('STORAGE_INVALID_CONFIG', HttpStatus.INTERNAL_SERVER_ERROR, {
-      reason: 'options object is required',
+      reason: 'options object is required'
     })
   }
   if (!options.endpoint || typeof options.endpoint !== 'string') {
     throw new StorageException('STORAGE_INVALID_CONFIG', HttpStatus.INTERNAL_SERVER_ERROR, {
-      reason: 'options.endpoint must be a non-empty string',
+      reason: 'options.endpoint must be a non-empty string'
     })
   }
   if (!options.region || typeof options.region !== 'string') {
     throw new StorageException('STORAGE_INVALID_CONFIG', HttpStatus.INTERNAL_SERVER_ERROR, {
-      reason: 'options.region must be a non-empty string',
+      reason: 'options.region must be a non-empty string'
     })
   }
   if (!options.bucket || typeof options.bucket !== 'string') {
     throw new StorageException('STORAGE_INVALID_CONFIG', HttpStatus.INTERNAL_SERVER_ERROR, {
-      reason: 'options.bucket must be a non-empty string',
+      reason: 'options.bucket must be a non-empty string'
     })
   }
   if (!options.credentials || typeof options.credentials !== 'object') {
     throw new StorageException('STORAGE_INVALID_CONFIG', HttpStatus.INTERNAL_SERVER_ERROR, {
-      reason: 'options.credentials is required',
+      reason: 'options.credentials is required'
     })
   }
   // Credentials may be empty strings (handled lazily — see comment above).
 
   if (options.signedUrls?.maxTtlSeconds !== undefined && options.signedUrls.maxTtlSeconds <= 0) {
     throw new StorageException('STORAGE_INVALID_CONFIG', HttpStatus.INTERNAL_SERVER_ERROR, {
-      reason: 'signedUrls.maxTtlSeconds must be > 0',
+      reason: 'signedUrls.maxTtlSeconds must be > 0'
     })
   }
-  if (options.multipart?.partSizeBytes !== undefined && options.multipart.partSizeBytes < 5 * 1024 * 1024) {
+  if (
+    options.multipart?.partSizeBytes !== undefined &&
+    options.multipart.partSizeBytes < 5 * 1024 * 1024
+  ) {
     throw new StorageException('STORAGE_INVALID_CONFIG', HttpStatus.INTERNAL_SERVER_ERROR, {
-      reason: 'multipart.partSizeBytes must be >= 5 MB (S3 hard limit)',
+      reason: 'multipart.partSizeBytes must be >= 5 MB (S3 hard limit)'
     })
   }
   if (options.serverSideEncryption === 'aws:kms' && !options.kmsKeyId) {
     throw new StorageException('STORAGE_INVALID_CONFIG', HttpStatus.INTERNAL_SERVER_ERROR, {
-      reason: 'kmsKeyId is required when serverSideEncryption === "aws:kms"',
+      reason: 'kmsKeyId is required when serverSideEncryption === "aws:kms"'
     })
   }
 }
@@ -1263,7 +1265,7 @@ import {
   DEFAULT_MULTIPART,
   DEFAULT_PUBLIC_READ,
   DEFAULT_REQUEST_TIMEOUT_MS,
-  DEFAULT_SIGNED_URLS,
+  DEFAULT_SIGNED_URLS
 } from '../constants/default-options.constants'
 
 /**
@@ -1299,7 +1301,7 @@ export function applyDefaults(options: BymaxStorageModuleOptions): ResolvedBymax
     responseChecksumValidation: options.responseChecksumValidation ?? DEFAULT_CHECKSUM_VALIDATION,
     maxAttempts: options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS,
     requestTimeoutMs: options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS,
-    hasCredentials,
+    hasCredentials
   }
   return resolved
 }
@@ -1345,7 +1347,10 @@ src/server/errors/
 **Skeleton — `src/server/errors/storage-error-messages.ts`:**
 
 ```typescript
-import { STORAGE_ERROR_CODES, type StorageErrorCode } from '../../shared/constants/error-codes.constants'
+import {
+  STORAGE_ERROR_CODES,
+  type StorageErrorCode
+} from '../../shared/constants/error-codes.constants'
 
 /**
  * Human-readable English messages for each error code.
@@ -1360,15 +1365,17 @@ export const STORAGE_ERROR_MESSAGES: Record<StorageErrorCode, string> = {
   [STORAGE_ERROR_CODES.STORAGE_SIZE_EXCEEDED]: 'File size exceeds the allowed maximum',
   [STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED]: 'Custom validation failed',
   [STORAGE_ERROR_CODES.STORAGE_SCAN_INFECTED]: 'File scan reported the content as infected',
-  [STORAGE_ERROR_CODES.STORAGE_SCAN_INCONCLUSIVE]: 'File scan was inconclusive and rejection-on-unknown is enabled',
+  [STORAGE_ERROR_CODES.STORAGE_SCAN_INCONCLUSIVE]:
+    'File scan was inconclusive and rejection-on-unknown is enabled',
   [STORAGE_ERROR_CODES.STORAGE_OBJECT_NOT_FOUND]: 'Object not found',
   [STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR]: 'Storage provider returned an error',
   [STORAGE_ERROR_CODES.STORAGE_SIGNED_URL_TTL_INVALID]: 'Signed URL TTL is invalid',
   [STORAGE_ERROR_CODES.STORAGE_PART_TOO_SMALL]: 'Multipart part size is below the 5 MB minimum',
-  [STORAGE_ERROR_CODES.STORAGE_BUCKET_UNDEFINED]: 'Bucket is undefined (no default configured and none provided per call)',
+  [STORAGE_ERROR_CODES.STORAGE_BUCKET_UNDEFINED]:
+    'Bucket is undefined (no default configured and none provided per call)',
   [STORAGE_ERROR_CODES.STORAGE_MULTIPART_ABORTED]: 'Multipart upload was aborted',
   [STORAGE_ERROR_CODES.STORAGE_INVALID_CONFIG]: 'Module configuration is invalid',
-  [STORAGE_ERROR_CODES.STORAGE_TIMEOUT]: 'Storage request timed out',
+  [STORAGE_ERROR_CODES.STORAGE_TIMEOUT]: 'Storage request timed out'
 }
 ```
 
@@ -1376,7 +1383,10 @@ export const STORAGE_ERROR_MESSAGES: Record<StorageErrorCode, string> = {
 
 ```typescript
 import { HttpStatus } from '@nestjs/common'
-import { STORAGE_ERROR_CODES, type StorageErrorCode } from '../../shared/constants/error-codes.constants'
+import {
+  STORAGE_ERROR_CODES,
+  type StorageErrorCode
+} from '../../shared/constants/error-codes.constants'
 
 /**
  * HTTP status per error code — the §12.2 catalog column. `Record<StorageErrorCode, HttpStatus>`
@@ -1384,23 +1394,23 @@ import { STORAGE_ERROR_CODES, type StorageErrorCode } from '../../shared/constan
  * from this map; consumers never read it directly.
  */
 export const STORAGE_ERROR_STATUS: Record<StorageErrorCode, HttpStatus> = {
-  [STORAGE_ERROR_CODES.STORAGE_NOT_CONFIGURED]: HttpStatus.SERVICE_UNAVAILABLE,      // 503
-  [STORAGE_ERROR_CODES.STORAGE_KEY_INVALID]: HttpStatus.BAD_REQUEST,                 // 400
-  [STORAGE_ERROR_CODES.STORAGE_BODY_MISSING]: HttpStatus.BAD_REQUEST,                // 400
-  [STORAGE_ERROR_CODES.STORAGE_CONTENT_TYPE_REQUIRED]: HttpStatus.BAD_REQUEST,       // 400
+  [STORAGE_ERROR_CODES.STORAGE_NOT_CONFIGURED]: HttpStatus.SERVICE_UNAVAILABLE, // 503
+  [STORAGE_ERROR_CODES.STORAGE_KEY_INVALID]: HttpStatus.BAD_REQUEST, // 400
+  [STORAGE_ERROR_CODES.STORAGE_BODY_MISSING]: HttpStatus.BAD_REQUEST, // 400
+  [STORAGE_ERROR_CODES.STORAGE_CONTENT_TYPE_REQUIRED]: HttpStatus.BAD_REQUEST, // 400
   [STORAGE_ERROR_CODES.STORAGE_MIME_NOT_ALLOWED]: HttpStatus.UNSUPPORTED_MEDIA_TYPE, // 415
-  [STORAGE_ERROR_CODES.STORAGE_SIZE_EXCEEDED]: HttpStatus.PAYLOAD_TOO_LARGE,         // 413
-  [STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED]: HttpStatus.BAD_REQUEST,           // 400
-  [STORAGE_ERROR_CODES.STORAGE_SCAN_INFECTED]: HttpStatus.UNPROCESSABLE_ENTITY,      // 422
-  [STORAGE_ERROR_CODES.STORAGE_SCAN_INCONCLUSIVE]: HttpStatus.UNPROCESSABLE_ENTITY,  // 422
-  [STORAGE_ERROR_CODES.STORAGE_OBJECT_NOT_FOUND]: HttpStatus.NOT_FOUND,              // 404
-  [STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR]: HttpStatus.BAD_GATEWAY,              // 502
-  [STORAGE_ERROR_CODES.STORAGE_SIGNED_URL_TTL_INVALID]: HttpStatus.BAD_REQUEST,      // 400
-  [STORAGE_ERROR_CODES.STORAGE_PART_TOO_SMALL]: HttpStatus.BAD_REQUEST,              // 400
-  [STORAGE_ERROR_CODES.STORAGE_BUCKET_UNDEFINED]: HttpStatus.BAD_REQUEST,            // 400
+  [STORAGE_ERROR_CODES.STORAGE_SIZE_EXCEEDED]: HttpStatus.PAYLOAD_TOO_LARGE, // 413
+  [STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED]: HttpStatus.BAD_REQUEST, // 400
+  [STORAGE_ERROR_CODES.STORAGE_SCAN_INFECTED]: HttpStatus.UNPROCESSABLE_ENTITY, // 422
+  [STORAGE_ERROR_CODES.STORAGE_SCAN_INCONCLUSIVE]: HttpStatus.UNPROCESSABLE_ENTITY, // 422
+  [STORAGE_ERROR_CODES.STORAGE_OBJECT_NOT_FOUND]: HttpStatus.NOT_FOUND, // 404
+  [STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR]: HttpStatus.BAD_GATEWAY, // 502
+  [STORAGE_ERROR_CODES.STORAGE_SIGNED_URL_TTL_INVALID]: HttpStatus.BAD_REQUEST, // 400
+  [STORAGE_ERROR_CODES.STORAGE_PART_TOO_SMALL]: HttpStatus.BAD_REQUEST, // 400
+  [STORAGE_ERROR_CODES.STORAGE_BUCKET_UNDEFINED]: HttpStatus.BAD_REQUEST, // 400
   [STORAGE_ERROR_CODES.STORAGE_MULTIPART_ABORTED]: HttpStatus.INTERNAL_SERVER_ERROR, // 500
-  [STORAGE_ERROR_CODES.STORAGE_INVALID_CONFIG]: HttpStatus.INTERNAL_SERVER_ERROR,    // 500
-  [STORAGE_ERROR_CODES.STORAGE_TIMEOUT]: HttpStatus.GATEWAY_TIMEOUT,                 // 504
+  [STORAGE_ERROR_CODES.STORAGE_INVALID_CONFIG]: HttpStatus.INTERNAL_SERVER_ERROR, // 500
+  [STORAGE_ERROR_CODES.STORAGE_TIMEOUT]: HttpStatus.GATEWAY_TIMEOUT // 504
 }
 ```
 
@@ -1427,17 +1437,17 @@ export class StorageException extends HttpException {
     code: StorageErrorCode,
     /** Defaults to STORAGE_ERROR_STATUS[code] (the §12.2 column). Pass only to override. */
     statusCode: HttpStatus = STORAGE_ERROR_STATUS[code],
-    details?: Record<string, unknown>,
+    details?: Record<string, unknown>
   ) {
     super(
       {
         error: {
           code,
           message: STORAGE_ERROR_MESSAGES[code],
-          ...(details ? { details } : {}),
-        },
+          ...(details ? { details } : {})
+        }
       },
-      statusCode,
+      statusCode
     )
     this.code = code
   }
@@ -1464,7 +1474,12 @@ import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constant
  *   - Anything else                       → STORAGE_PROVIDER_ERROR (502)
  */
 export function mapAwsError(err: unknown, context?: Record<string, unknown>): StorageException {
-  const e = err as { name?: string; $metadata?: { httpStatusCode?: number; requestId?: string }; message?: string; Code?: string }
+  const e = err as {
+    name?: string
+    $metadata?: { httpStatusCode?: number; requestId?: string }
+    message?: string
+    Code?: string
+  }
   const httpStatus = e?.$metadata?.httpStatusCode
   const awsCode = e?.Code ?? e?.name
   const requestId = e?.$metadata?.requestId
@@ -1473,16 +1488,28 @@ export function mapAwsError(err: unknown, context?: Record<string, unknown>): St
     awsCode,
     httpStatus,
     requestId,
-    awsMessage: e?.message,
+    awsMessage: e?.message
   }
 
   if (e?.name === 'NotFound' || httpStatus === 404) {
-    return new StorageException(STORAGE_ERROR_CODES.STORAGE_OBJECT_NOT_FOUND, HttpStatus.NOT_FOUND, details)
+    return new StorageException(
+      STORAGE_ERROR_CODES.STORAGE_OBJECT_NOT_FOUND,
+      HttpStatus.NOT_FOUND,
+      details
+    )
   }
   if (e?.name === 'TimeoutError') {
-    return new StorageException(STORAGE_ERROR_CODES.STORAGE_TIMEOUT, HttpStatus.GATEWAY_TIMEOUT, details)
+    return new StorageException(
+      STORAGE_ERROR_CODES.STORAGE_TIMEOUT,
+      HttpStatus.GATEWAY_TIMEOUT,
+      details
+    )
   }
-  return new StorageException(STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR, HttpStatus.BAD_GATEWAY, details)
+  return new StorageException(
+    STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR,
+    HttpStatus.BAD_GATEWAY,
+    details
+  )
 }
 ```
 
@@ -1552,26 +1579,26 @@ export class KeyResolverService {
   normalize(rawKey: string): string {
     if (typeof rawKey !== 'string' || rawKey.length === 0) {
       throw new StorageException(STORAGE_ERROR_CODES.STORAGE_KEY_INVALID, HttpStatus.BAD_REQUEST, {
-        reason: 'Key must be a non-empty string',
+        reason: 'Key must be a non-empty string'
       })
     }
     if (rawKey.startsWith('/')) {
       throw new StorageException(STORAGE_ERROR_CODES.STORAGE_KEY_INVALID, HttpStatus.BAD_REQUEST, {
-        reason: 'Key must not start with "/"',
+        reason: 'Key must not start with "/"'
       })
     }
     // Path traversal guard — reject `..` as any path segment.
     const segments = rawKey.split('/')
     if (segments.some((segment) => segment === '..')) {
       throw new StorageException(STORAGE_ERROR_CODES.STORAGE_KEY_INVALID, HttpStatus.BAD_REQUEST, {
-        reason: 'Key must not contain ".." path segments',
+        reason: 'Key must not contain ".." path segments'
       })
     }
     // Collapse `//` → `/`. After collapsing the key MUST still be non-empty.
     const collapsed = rawKey.replace(/\/{2,}/g, '/')
     if (collapsed === '') {
       throw new StorageException(STORAGE_ERROR_CODES.STORAGE_KEY_INVALID, HttpStatus.BAD_REQUEST, {
-        reason: 'Key is empty after normalization',
+        reason: 'Key is empty after normalization'
       })
     }
     return `${this.keyPrefix}${collapsed}`
@@ -1656,13 +1683,13 @@ export class S3ClientProvider implements OnModuleInit, OnApplicationShutdown {
   private client?: S3Client
 
   constructor(
-    @Inject(BYMAX_STORAGE_OPTIONS) private readonly options: ResolvedBymaxStorageOptions,
+    @Inject(BYMAX_STORAGE_OPTIONS) private readonly options: ResolvedBymaxStorageOptions
   ) {}
 
   onModuleInit(): void {
     if (!this.options.hasCredentials) {
       this.logger.warn(
-        `Storage credentials are missing — module is registered but operations will throw STORAGE_NOT_CONFIGURED.`,
+        `Storage credentials are missing — module is registered but operations will throw STORAGE_NOT_CONFIGURED.`
       )
       return
     }
@@ -1676,19 +1703,21 @@ export class S3ClientProvider implements OnModuleInit, OnApplicationShutdown {
         secretAccessKey: this.options.credentials.secretAccessKey,
         ...(this.options.credentials.sessionToken
           ? { sessionToken: this.options.credentials.sessionToken }
-          : {}),
+          : {})
       },
       maxAttempts: this.options.maxAttempts,
       // Data-integrity checksums: AWS SDK v3.729.0+ defaults to 'WHEN_SUPPORTED' (CRC32 headers),
       // which non-AWS S3-compatible providers reject. Provider recipes pass 'WHEN_REQUIRED'.
       requestChecksumCalculation: this.options.requestChecksumCalculation,
-      responseChecksumValidation: this.options.responseChecksumValidation,
+      responseChecksumValidation: this.options.responseChecksumValidation
       // requestTimeoutMs is wired into a NodeHttpHandler in Phase 2 (§3.1), when StorageService
       // first issues requests; left off the client here to avoid passing an empty handler.
     }
 
     this.client = new S3Client(config)
-    this.logger.log(`S3Client initialized: endpoint=${this.options.endpoint} region=${this.options.region}`)
+    this.logger.log(
+      `S3Client initialized: endpoint=${this.options.endpoint} region=${this.options.region}`
+    )
   }
 
   async onApplicationShutdown(): Promise<void> {
@@ -1756,7 +1785,7 @@ import {
   BYMAX_STORAGE_OPTIONS,
   BYMAX_STORAGE_S3_CLIENT,
   BYMAX_STORAGE_UPLOAD_VALIDATORS,
-  BYMAX_STORAGE_FILE_SCANNER,
+  BYMAX_STORAGE_FILE_SCANNER
 } from './bymax-storage.constants'
 import type { BymaxStorageModuleOptions } from './interfaces/storage-module-options.interface'
 import { validateOptions } from './config/validate-options'
@@ -1786,11 +1815,11 @@ export class BymaxStorageModule {
       { provide: BYMAX_STORAGE_OPTIONS, useValue: resolved },
       {
         provide: BYMAX_STORAGE_UPLOAD_VALIDATORS,
-        useValue: resolved.validation?.customValidators ?? [],
+        useValue: resolved.validation?.customValidators ?? []
       },
       {
         provide: BYMAX_STORAGE_FILE_SCANNER,
-        useValue: resolved.scanner?.impl ?? null,
+        useValue: resolved.scanner?.impl ?? null
       },
       S3ClientProvider,
       KeyResolverService,
@@ -1799,8 +1828,8 @@ export class BymaxStorageModule {
         // registers without credentials (returns null until configured).
         provide: BYMAX_STORAGE_S3_CLIENT,
         useFactory: (p: S3ClientProvider) => (p.isConfigured() ? p.getClient() : null),
-        inject: [S3ClientProvider],
-      },
+        inject: [S3ClientProvider]
+      }
     ]
 
     return {
@@ -1808,10 +1837,7 @@ export class BymaxStorageModule {
       providers,
       // Public DI surface (spec §3.3): the options + the raw-client token. S3ClientProvider
       // and KeyResolverService stay internal — not exported, not in the package barrel.
-      exports: [
-        BYMAX_STORAGE_OPTIONS,
-        BYMAX_STORAGE_S3_CLIENT,
-      ],
+      exports: [BYMAX_STORAGE_OPTIONS, BYMAX_STORAGE_S3_CLIENT]
     }
   }
 }
@@ -1867,7 +1893,7 @@ export {
   BYMAX_STORAGE_UPLOAD_VALIDATORS,
   BYMAX_STORAGE_FILE_SCANNER,
   BYMAX_STORAGE_LOGGER,
-  BYMAX_STORAGE_IDEMPOTENCY_CACHE,
+  BYMAX_STORAGE_IDEMPOTENCY_CACHE
 } from './bymax-storage.constants'
 
 // Interfaces
@@ -1886,7 +1912,7 @@ export type {
   IUploadValidator,
   IFileScanner,
   FileScanResult,
-  ProviderRecipe,
+  ProviderRecipe
 } from './interfaces'
 
 // Errors
@@ -1903,6 +1929,7 @@ export type { StorageErrorCode } from '../shared'
 ```
 
 **AAA pattern + descriptive name:** each `it()` follows:
+
 ```typescript
 it('should <do something> when <condition>', () => {
   // Arrange — setup
@@ -1919,9 +1946,11 @@ it('should <do something> when <condition>', () => {
 describe('KeyResolverService', () => {
   function makeService(keyPrefix = ''): KeyResolverService {
     const options = applyDefaults({
-      endpoint: 'http://localhost', region: 'us-east-1', bucket: 'b',
+      endpoint: 'http://localhost',
+      region: 'us-east-1',
+      bucket: 'b',
       credentials: { accessKeyId: 'k', secretAccessKey: 's' },
-      keyPrefix,
+      keyPrefix
     })
     return new KeyResolverService(options)
   }
@@ -1939,14 +1968,12 @@ describe('KeyResolverService', () => {
       expect(makeService('/tenant-x/').normalize('a.txt')).toBe('tenant-x/a.txt')
     })
 
-    it.each([
-      ['../etc/passwd'],
-      ['a/../b'],
-      ['../..'],
-      ['./..'],
-    ])('should reject path traversal: %s', (input) => {
-      expect(() => makeService().normalize(input)).toThrow(StorageException)
-    })
+    it.each([['../etc/passwd'], ['a/../b'], ['../..'], ['./..']])(
+      'should reject path traversal: %s',
+      (input) => {
+        expect(() => makeService().normalize(input)).toThrow(StorageException)
+      }
+    )
 
     it('should reject empty string', () => {
       expect(() => makeService().normalize('')).toThrow(StorageException)
@@ -1978,8 +2005,10 @@ describe('KeyResolverService', () => {
 ```typescript
 describe('validateOptions', () => {
   const valid: BymaxStorageModuleOptions = {
-    endpoint: 'http://localhost', region: 'us-east-1', bucket: 'b',
-    credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+    endpoint: 'http://localhost',
+    region: 'us-east-1',
+    bucket: 'b',
+    credentials: { accessKeyId: 'k', secretAccessKey: 's' }
   }
 
   it('should accept valid minimal options', () => {
@@ -1987,33 +2016,39 @@ describe('validateOptions', () => {
   })
 
   it('should tolerate empty credentials (lazy STORAGE_NOT_CONFIGURED)', () => {
-    expect(() => validateOptions({
-      ...valid,
-      credentials: { accessKeyId: '', secretAccessKey: '' },
-    })).not.toThrow()
+    expect(() =>
+      validateOptions({
+        ...valid,
+        credentials: { accessKeyId: '', secretAccessKey: '' }
+      })
+    ).not.toThrow()
   })
 
   it.each([
     ['endpoint undefined', { ...valid, endpoint: undefined as never }],
     ['endpoint empty', { ...valid, endpoint: '' }],
     ['region empty', { ...valid, region: '' }],
-    ['bucket empty', { ...valid, bucket: '' }],
+    ['bucket empty', { ...valid, bucket: '' }]
   ])('should throw STORAGE_INVALID_CONFIG when %s', (_label, opts) => {
     expect(() => validateOptions(opts)).toThrow(StorageException)
   })
 
   it('should throw when partSizeBytes is below 5 MB', () => {
-    expect(() => validateOptions({
-      ...valid,
-      multipart: { partSizeBytes: 1024 },
-    })).toThrow(/5 MB/)
+    expect(() =>
+      validateOptions({
+        ...valid,
+        multipart: { partSizeBytes: 1024 }
+      })
+    ).toThrow(/5 MB/)
   })
 
   it('should throw when aws:kms is set without kmsKeyId', () => {
-    expect(() => validateOptions({
-      ...valid,
-      serverSideEncryption: 'aws:kms',
-    })).toThrow(/kmsKeyId/)
+    expect(() =>
+      validateOptions({
+        ...valid,
+        serverSideEncryption: 'aws:kms'
+      })
+    ).toThrow(/kmsKeyId/)
   })
 })
 ```
@@ -2023,8 +2058,10 @@ describe('validateOptions', () => {
 ```typescript
 describe('applyDefaults', () => {
   const base: BymaxStorageModuleOptions = {
-    endpoint: 'http://localhost', region: 'us-east-1', bucket: 'b',
-    credentials: { accessKeyId: 'k', secretAccessKey: 's' },
+    endpoint: 'http://localhost',
+    region: 'us-east-1',
+    bucket: 'b',
+    credentials: { accessKeyId: 'k', secretAccessKey: 's' }
   }
 
   it('should derive publicBaseUrl from endpoint + bucket when not provided', () => {
@@ -2037,8 +2074,14 @@ describe('applyDefaults', () => {
   })
 
   it('should mark hasCredentials false when either key empty', () => {
-    expect(applyDefaults({ ...base, credentials: { accessKeyId: '', secretAccessKey: 's' } }).hasCredentials).toBe(false)
-    expect(applyDefaults({ ...base, credentials: { accessKeyId: 'k', secretAccessKey: '' } }).hasCredentials).toBe(false)
+    expect(
+      applyDefaults({ ...base, credentials: { accessKeyId: '', secretAccessKey: 's' } })
+        .hasCredentials
+    ).toBe(false)
+    expect(
+      applyDefaults({ ...base, credentials: { accessKeyId: 'k', secretAccessKey: '' } })
+        .hasCredentials
+    ).toBe(false)
   })
 
   it('should default keyPrefix to empty string', () => {
@@ -2073,7 +2116,9 @@ describe('StorageException', () => {
   })
 
   it('should omit details key when undefined', () => {
-    const body = new StorageException('STORAGE_KEY_INVALID').getResponse() as { error: { details?: unknown } }
+    const body = new StorageException('STORAGE_KEY_INVALID').getResponse() as {
+      error: { details?: unknown }
+    }
     expect(body.error.details).toBeUndefined()
   })
 })
@@ -2084,30 +2129,42 @@ describe('StorageException', () => {
 ```typescript
 describe('S3ClientProvider', () => {
   it('should create S3Client when credentials are present', () => {
-    const provider = new S3ClientProvider(applyDefaults({
-      endpoint: 'http://localhost', region: 'us-east-1', bucket: 'b',
-      credentials: { accessKeyId: 'k', secretAccessKey: 's' },
-    }))
+    const provider = new S3ClientProvider(
+      applyDefaults({
+        endpoint: 'http://localhost',
+        region: 'us-east-1',
+        bucket: 'b',
+        credentials: { accessKeyId: 'k', secretAccessKey: 's' }
+      })
+    )
     provider.onModuleInit()
     expect(provider.isConfigured()).toBe(true)
     expect(provider.getClient()).toBeInstanceOf(S3Client)
   })
 
   it('should skip creation and warn when credentials are missing', () => {
-    const provider = new S3ClientProvider(applyDefaults({
-      endpoint: 'http://localhost', region: 'us-east-1', bucket: 'b',
-      credentials: { accessKeyId: '', secretAccessKey: '' },
-    }))
+    const provider = new S3ClientProvider(
+      applyDefaults({
+        endpoint: 'http://localhost',
+        region: 'us-east-1',
+        bucket: 'b',
+        credentials: { accessKeyId: '', secretAccessKey: '' }
+      })
+    )
     provider.onModuleInit()
     expect(provider.isConfigured()).toBe(false)
     expect(() => provider.getClient()).toThrow()
   })
 
   it('should call destroy on shutdown', async () => {
-    const provider = new S3ClientProvider(applyDefaults({
-      endpoint: 'http://localhost', region: 'us-east-1', bucket: 'b',
-      credentials: { accessKeyId: 'k', secretAccessKey: 's' },
-    }))
+    const provider = new S3ClientProvider(
+      applyDefaults({
+        endpoint: 'http://localhost',
+        region: 'us-east-1',
+        bucket: 'b',
+        credentials: { accessKeyId: 'k', secretAccessKey: 's' }
+      })
+    )
     provider.onModuleInit()
     const destroySpy = jest.spyOn(provider.getClient(), 'destroy')
     await provider.onApplicationShutdown()
@@ -2254,7 +2311,7 @@ export class IdempotencyCache {
     private readonly maxEntries: number,
     private readonly ttlMs: number,
     /** Injectable clock for deterministic tests. Defaults to `Date.now`. */
-    private readonly now: () => number = Date.now,
+    private readonly now: () => number = Date.now
   ) {}
 
   /**
@@ -2380,7 +2437,7 @@ export function getBodySize(body: UploadBody): number | undefined {
  */
 export async function peekFirstBytes(
   body: UploadBody,
-  maxBytes: number,
+  maxBytes: number
 ): Promise<{ head: Buffer; replacementBody: UploadBody }> {
   if (isBufferLike(body)) {
     const buf = Buffer.isBuffer(body) ? body : Buffer.from(body)
@@ -2474,7 +2531,7 @@ export type UploadStrategy = 'single-shot' | 'multipart'
 export function pickUploadStrategy(
   body: UploadBody,
   declaredSize: number | undefined,
-  thresholdBytes: number,
+  thresholdBytes: number
 ): UploadStrategy {
   const size = declaredSize ?? getBodySize(body)
 
@@ -2529,7 +2586,7 @@ import type { UploadOptions } from '../interfaces/upload-options.interface'
  */
 export function buildContentDisposition(
   perCall: UploadOptions['contentDisposition'],
-  defaultValue: 'inline' | 'attachment',
+  defaultValue: 'inline' | 'attachment'
 ): string {
   const value = perCall ?? defaultValue
   return value
@@ -2538,7 +2595,7 @@ export function buildContentDisposition(
 /** Resolves Cache-Control from per-call → module default. */
 export function buildCacheControl(
   perCall: UploadOptions['cacheControl'],
-  defaultValue: string,
+  defaultValue: string
 ): string {
   return perCall ?? defaultValue
 }
@@ -2550,7 +2607,7 @@ export function buildCacheControl(
 export function buildSSE(
   perCall: UploadOptions['serverSideEncryption'],
   perCallKmsKeyId: UploadOptions['kmsKeyId'],
-  module: Pick<ResolvedBymaxStorageOptions, 'serverSideEncryption' | 'kmsKeyId'>,
+  module: Pick<ResolvedBymaxStorageOptions, 'serverSideEncryption' | 'kmsKeyId'>
 ): { ServerSideEncryption?: 'AES256' | 'aws:kms'; SSEKMSKeyId?: string } {
   if (perCall === 'NONE') return {}
   const sse = perCall ?? module.serverSideEncryption
@@ -2564,7 +2621,7 @@ export function buildSSE(
 /** Decides the end ACL string for S3 PutObjectCommand. */
 export function buildACL(
   perCall: UploadOptions['publicRead'],
-  defaultValue: boolean,
+  defaultValue: boolean
 ): 'public-read' | undefined {
   const publicRead = perCall ?? defaultValue
   return publicRead ? 'public-read' : undefined
@@ -2609,7 +2666,7 @@ import {
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
-  type PutObjectCommandInput,
+  type PutObjectCommandInput
 } from '@aws-sdk/client-s3'
 import { BYMAX_STORAGE_OPTIONS, BYMAX_STORAGE_IDEMPOTENCY_CACHE } from '../bymax-storage.constants'
 import type { ResolvedBymaxStorageOptions } from '../config/resolved-options'
@@ -2621,7 +2678,12 @@ import { KeyResolverService } from './key-resolver.service'
 import { StorageException } from '../errors/storage-exception'
 import { mapAwsError } from '../errors/aws-error-mapper'
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
-import { buildACL, buildCacheControl, buildContentDisposition, buildSSE } from '../utils/header-utils'
+import {
+  buildACL,
+  buildCacheControl,
+  buildContentDisposition,
+  buildSSE
+} from '../utils/header-utils'
 import { getBodySize, isBufferLike } from '../utils/stream-utils'
 import { pickUploadStrategy } from '../utils/upload-strategy'
 import { IdempotencyCache } from '../utils/idempotency-cache'
@@ -2634,19 +2696,25 @@ export class StorageService {
     @Inject(BYMAX_STORAGE_OPTIONS) private readonly options: ResolvedBymaxStorageOptions,
     private readonly s3Provider: S3ClientProvider,
     private readonly keyResolver: KeyResolverService,
-    @Inject(BYMAX_STORAGE_IDEMPOTENCY_CACHE) private readonly idempotencyCache: IdempotencyCache,
+    @Inject(BYMAX_STORAGE_IDEMPOTENCY_CACHE) private readonly idempotencyCache: IdempotencyCache
   ) {}
 
   private assertConfigured(): void {
     if (!this.s3Provider.isConfigured()) {
-      throw new StorageException(STORAGE_ERROR_CODES.STORAGE_NOT_CONFIGURED, HttpStatus.SERVICE_UNAVAILABLE)
+      throw new StorageException(
+        STORAGE_ERROR_CODES.STORAGE_NOT_CONFIGURED,
+        HttpStatus.SERVICE_UNAVAILABLE
+      )
     }
   }
 
   private resolveBucket(perCall?: string): string {
     const bucket = perCall ?? this.options.bucket
     if (!bucket) {
-      throw new StorageException(STORAGE_ERROR_CODES.STORAGE_BUCKET_UNDEFINED, HttpStatus.BAD_REQUEST)
+      throw new StorageException(
+        STORAGE_ERROR_CODES.STORAGE_BUCKET_UNDEFINED,
+        HttpStatus.BAD_REQUEST
+      )
     }
     return bucket
   }
@@ -2658,7 +2726,8 @@ export class StorageService {
   async upload(options: UploadOptions): Promise<UploadResult> {
     this.assertConfigured()
     if (!options.body) throw new StorageException(STORAGE_ERROR_CODES.STORAGE_BODY_MISSING)
-    if (!options.contentType) throw new StorageException(STORAGE_ERROR_CODES.STORAGE_CONTENT_TYPE_REQUIRED)
+    if (!options.contentType)
+      throw new StorageException(STORAGE_ERROR_CODES.STORAGE_CONTENT_TYPE_REQUIRED)
 
     const finalKey = this.keyResolver.normalize(options.key)
     const bucket = this.resolveBucket(options.bucket)
@@ -2670,10 +2739,15 @@ export class StorageService {
       if (cached) return { ...cached, fromIdempotencyCache: true }
     }
 
-    const strategy = pickUploadStrategy(options.body, options.size, this.options.multipart.thresholdBytes)
-    const result = strategy === 'multipart'
-      ? await this.uploadMultipart(options, finalKey, bucket)  // §3.6
-      : await this.uploadSingleShot(options, finalKey, bucket)
+    const strategy = pickUploadStrategy(
+      options.body,
+      options.size,
+      this.options.multipart.thresholdBytes
+    )
+    const result =
+      strategy === 'multipart'
+        ? await this.uploadMultipart(options, finalKey, bucket) // §3.6
+        : await this.uploadSingleShot(options, finalKey, bucket)
 
     if (options.idempotencyKey) {
       const cacheKey = this.idempotencyCache.computeKey(options.idempotencyKey, finalKey)
@@ -2682,9 +2756,15 @@ export class StorageService {
     return result
   }
 
-  private async uploadSingleShot(options: UploadOptions, finalKey: string, bucket: string): Promise<UploadResult> {
+  private async uploadSingleShot(
+    options: UploadOptions,
+    finalKey: string,
+    bucket: string
+  ): Promise<UploadResult> {
     const body = isBufferLike(options.body)
-      ? Buffer.isBuffer(options.body) ? options.body : Buffer.from(options.body as Uint8Array)
+      ? Buffer.isBuffer(options.body)
+        ? options.body
+        : Buffer.from(options.body as Uint8Array)
       : (options.body as NodeJS.ReadableStream)
     const sseHeaders = buildSSE(options.serverSideEncryption, options.kmsKeyId, this.options)
     const input: PutObjectCommandInput = {
@@ -2694,10 +2774,13 @@ export class StorageService {
       ContentType: options.contentType,
       ContentLength: options.size ?? getBodySize(options.body),
       CacheControl: buildCacheControl(options.cacheControl, this.options.defaultCacheControl),
-      ContentDisposition: buildContentDisposition(options.contentDisposition, this.options.defaultContentDisposition),
+      ContentDisposition: buildContentDisposition(
+        options.contentDisposition,
+        this.options.defaultContentDisposition
+      ),
       ACL: buildACL(options.publicRead, this.options.defaultPublicRead),
       Metadata: options.metadata,
-      ...sseHeaders,
+      ...sseHeaders
     }
     try {
       const response = await this.s3Provider.getClient().send(new PutObjectCommand(input))
@@ -2706,13 +2789,15 @@ export class StorageService {
         options.onProgress({ loaded: total ?? 0, total })
       }
       return {
-        key: finalKey, bucket,
+        key: finalKey,
+        bucket,
         etag: response.ETag ?? '',
         versionId: response.VersionId,
         size: options.size ?? getBodySize(options.body),
         contentType: options.contentType,
         publicUrl: this.buildPublicUrl(finalKey, bucket),
-        multipart: false, fromIdempotencyCache: false,
+        multipart: false,
+        fromIdempotencyCache: false
       }
     } catch (err) {
       throw mapAwsError(err, { key: finalKey, bucket, op: 'upload-single' })
@@ -2725,9 +2810,12 @@ export class StorageService {
     const finalKey = this.keyResolver.normalize(key)
     const bucket = this.resolveBucket(options?.bucket)
     try {
-      const response = await this.s3Provider.getClient().send(new HeadObjectCommand({ Bucket: bucket, Key: finalKey }))
+      const response = await this.s3Provider
+        .getClient()
+        .send(new HeadObjectCommand({ Bucket: bucket, Key: finalKey }))
       return {
-        key: finalKey, bucket,
+        key: finalKey,
+        bucket,
         size: response.ContentLength ?? 0,
         contentType: response.ContentType ?? 'application/octet-stream',
         etag: response.ETag ?? '',
@@ -2736,7 +2824,7 @@ export class StorageService {
         contentDisposition: response.ContentDisposition,
         metadata: response.Metadata ?? {},
         storageClass: response.StorageClass,
-        versionId: response.VersionId,
+        versionId: response.VersionId
       }
     } catch (err) {
       throw mapAwsError(err, { key: finalKey, bucket, op: 'head' })
@@ -2749,7 +2837,11 @@ export class StorageService {
       await this.head(key, options)
       return true
     } catch (err) {
-      if (err instanceof StorageException && err.code === STORAGE_ERROR_CODES.STORAGE_OBJECT_NOT_FOUND) return false
+      if (
+        err instanceof StorageException &&
+        err.code === STORAGE_ERROR_CODES.STORAGE_OBJECT_NOT_FOUND
+      )
+        return false
       this.logger.warn(`exists() — non-404 error treated as "false": ${(err as Error).message}`)
       return false
     }
@@ -2761,7 +2853,9 @@ export class StorageService {
     const finalKey = this.keyResolver.normalize(key)
     const bucket = this.resolveBucket(options?.bucket)
     try {
-      await this.s3Provider.getClient().send(new DeleteObjectCommand({ Bucket: bucket, Key: finalKey }))
+      await this.s3Provider
+        .getClient()
+        .send(new DeleteObjectCommand({ Bucket: bucket, Key: finalKey }))
     } catch (err) {
       const mapped = mapAwsError(err, { key: finalKey, bucket, op: 'delete' })
       if (mapped.code === STORAGE_ERROR_CODES.STORAGE_OBJECT_NOT_FOUND) {
@@ -3020,54 +3114,74 @@ describe('StorageService — upload single-shot', () => {
 
   it('should throw STORAGE_NOT_CONFIGURED when S3Client is missing', async () => {
     // arrange S3ClientProvider.isConfigured returns false
-    await expect(service.upload({ key: 'a', body: Buffer.from('x'), contentType: 'text/plain' }))
-      .rejects.toMatchObject({ code: 'STORAGE_NOT_CONFIGURED' })
+    await expect(
+      service.upload({ key: 'a', body: Buffer.from('x'), contentType: 'text/plain' })
+    ).rejects.toMatchObject({ code: 'STORAGE_NOT_CONFIGURED' })
   })
 
   it('should reject empty key (path traversal guard via KeyResolver)', async () => {
-    await expect(service.upload({ key: '', body: Buffer.from('x'), contentType: 'text/plain' }))
-      .rejects.toMatchObject({ code: 'STORAGE_KEY_INVALID' })
+    await expect(
+      service.upload({ key: '', body: Buffer.from('x'), contentType: 'text/plain' })
+    ).rejects.toMatchObject({ code: 'STORAGE_KEY_INVALID' })
   })
 
   it('should call PutObjectCommand with normalized key, contentType, metadata', async () => {
     const sendSpy = jest.spyOn(s3Mock, 'send').mockResolvedValue({ ETag: '"abc"' } as never)
     await service.upload({
-      key: 'avatars/1.png', body: Buffer.from('x'), contentType: 'image/png',
-      metadata: { originalName: 'me.png' },
+      key: 'avatars/1.png',
+      body: Buffer.from('x'),
+      contentType: 'image/png',
+      metadata: { originalName: 'me.png' }
     })
-    expect(sendSpy).toHaveBeenCalledWith(expect.objectContaining({
-      input: expect.objectContaining({
-        Key: 'avatars/1.png',
-        ContentType: 'image/png',
-        Metadata: { originalName: 'me.png' },
-      }),
-    }))
+    expect(sendSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        input: expect.objectContaining({
+          Key: 'avatars/1.png',
+          ContentType: 'image/png',
+          Metadata: { originalName: 'me.png' }
+        })
+      })
+    )
   })
 
   it('should dedupe via idempotencyKey within TTL', async () => {
     jest.spyOn(s3Mock, 'send').mockResolvedValue({ ETag: '"abc"' } as never)
     const first = await service.upload({
-      key: 'a.txt', body: Buffer.from('x'), contentType: 'text/plain', idempotencyKey: 'req-123',
+      key: 'a.txt',
+      body: Buffer.from('x'),
+      contentType: 'text/plain',
+      idempotencyKey: 'req-123'
     })
     const second = await service.upload({
-      key: 'a.txt', body: Buffer.from('x'), contentType: 'text/plain', idempotencyKey: 'req-123',
+      key: 'a.txt',
+      body: Buffer.from('x'),
+      contentType: 'text/plain',
+      idempotencyKey: 'req-123'
     })
     expect(first.fromIdempotencyCache).toBe(false)
     expect(second.fromIdempotencyCache).toBe(true)
   })
 
   it('should map 404 from HeadObject to STORAGE_OBJECT_NOT_FOUND', async () => {
-    jest.spyOn(s3Mock, 'send').mockRejectedValue({ name: 'NotFound', $metadata: { httpStatusCode: 404 } })
-    await expect(service.head('missing')).rejects.toMatchObject({ code: 'STORAGE_OBJECT_NOT_FOUND' })
+    jest
+      .spyOn(s3Mock, 'send')
+      .mockRejectedValue({ name: 'NotFound', $metadata: { httpStatusCode: 404 } })
+    await expect(service.head('missing')).rejects.toMatchObject({
+      code: 'STORAGE_OBJECT_NOT_FOUND'
+    })
   })
 
   it('should return false from exists() on 404', async () => {
-    jest.spyOn(s3Mock, 'send').mockRejectedValue({ name: 'NotFound', $metadata: { httpStatusCode: 404 } })
+    jest
+      .spyOn(s3Mock, 'send')
+      .mockRejectedValue({ name: 'NotFound', $metadata: { httpStatusCode: 404 } })
     expect(await service.exists('missing')).toBe(false)
   })
 
   it('should not throw from delete() on 404 (idempotent)', async () => {
-    jest.spyOn(s3Mock, 'send').mockRejectedValue({ name: 'NotFound', $metadata: { httpStatusCode: 404 } })
+    jest
+      .spyOn(s3Mock, 'send')
+      .mockRejectedValue({ name: 'NotFound', $metadata: { httpStatusCode: 404 } })
     await expect(service.delete('missing')).resolves.toBeUndefined()
   })
 })
@@ -3164,14 +3278,18 @@ import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constant
 export function clampTtl(
   ttlSeconds: number | undefined,
   defaultTtl: number,
-  maxTtl: number,
+  maxTtl: number
 ): number {
   const ttl = ttlSeconds ?? defaultTtl
   if (ttl <= 0) {
-    throw new StorageException(STORAGE_ERROR_CODES.STORAGE_SIGNED_URL_TTL_INVALID, HttpStatus.BAD_REQUEST, {
-      reason: 'TTL must be > 0',
-      provided: ttl,
-    })
+    throw new StorageException(
+      STORAGE_ERROR_CODES.STORAGE_SIGNED_URL_TTL_INVALID,
+      HttpStatus.BAD_REQUEST,
+      {
+        reason: 'TTL must be > 0',
+        provided: ttl
+      }
+    )
   }
   return Math.min(ttl, maxTtl)
 }
@@ -3214,7 +3332,7 @@ import {
   CompleteMultipartUploadCommand,
   GetObjectCommand,
   PutObjectCommand,
-  UploadPartCommand,
+  UploadPartCommand
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { BYMAX_STORAGE_OPTIONS } from '../bymax-storage.constants'
@@ -3223,7 +3341,7 @@ import type {
   SignedGetUrlOptions,
   SignedPutUrlOptions,
   MultipartUploadUrlsOptions,
-  MultipartUploadUrlsResult,
+  MultipartUploadUrlsResult
 } from '../interfaces/signed-url-options.interface'
 import type { SignedUrlResult } from '../../shared/types/signed-url-types'
 import { S3ClientProvider } from '../providers/s3-client.provider'
@@ -3239,12 +3357,15 @@ export class SignedUrlService {
   constructor(
     @Inject(BYMAX_STORAGE_OPTIONS) private readonly options: ResolvedBymaxStorageOptions,
     private readonly s3Provider: S3ClientProvider,
-    private readonly keyResolver: KeyResolverService,
+    private readonly keyResolver: KeyResolverService
   ) {}
 
   private assertConfigured(): void {
     if (!this.s3Provider.isConfigured()) {
-      throw new StorageException(STORAGE_ERROR_CODES.STORAGE_NOT_CONFIGURED, HttpStatus.SERVICE_UNAVAILABLE)
+      throw new StorageException(
+        STORAGE_ERROR_CODES.STORAGE_NOT_CONFIGURED,
+        HttpStatus.SERVICE_UNAVAILABLE
+      )
     }
   }
 
@@ -3256,14 +3377,14 @@ export class SignedUrlService {
     const ttl = clampTtl(
       options.ttlSeconds,
       this.options.signedUrls.defaultGetTtlSeconds,
-      this.options.signedUrls.maxTtlSeconds,
+      this.options.signedUrls.maxTtlSeconds
     )
 
     const command = new GetObjectCommand({
       Bucket: bucket,
       Key: finalKey,
       ResponseContentDisposition: options.responseContentDisposition,
-      ResponseContentType: options.responseContentType,
+      ResponseContentType: options.responseContentType
     })
 
     try {
@@ -3272,7 +3393,7 @@ export class SignedUrlService {
         url,
         expiresAt: new Date(Date.now() + ttl * 1000),
         method: 'GET',
-        requiredHeaders: {},
+        requiredHeaders: {}
       }
     } catch (err) {
       throw mapAwsError(err, { key: finalKey, bucket, op: 'signed-get' })
@@ -3291,7 +3412,7 @@ export class SignedUrlService {
     const ttl = clampTtl(
       options.ttlSeconds,
       this.options.signedUrls.defaultPutTtlSeconds,
-      this.options.signedUrls.maxTtlSeconds,
+      this.options.signedUrls.maxTtlSeconds
     )
 
     const command = new PutObjectCommand({
@@ -3300,7 +3421,7 @@ export class SignedUrlService {
       ContentType: options.contentType,
       ContentLength: options.maxSizeBytes,
       ACL: buildACL(options.publicRead, this.options.defaultPublicRead),
-      Metadata: options.metadata,
+      Metadata: options.metadata
     })
 
     try {
@@ -3310,8 +3431,8 @@ export class SignedUrlService {
         expiresAt: new Date(Date.now() + ttl * 1000),
         method: 'PUT',
         requiredHeaders: {
-          'Content-Type': options.contentType,
-        },
+          'Content-Type': options.contentType
+        }
       }
     } catch (err) {
       throw mapAwsError(err, { key: finalKey, bucket, op: 'signed-put' })
@@ -3319,19 +3440,25 @@ export class SignedUrlService {
   }
 
   /** Multipart via signed URLs — uploadId + N part URLs + complete URL. */
-  async getMultipartUploadUrls(options: MultipartUploadUrlsOptions): Promise<MultipartUploadUrlsResult> {
+  async getMultipartUploadUrls(
+    options: MultipartUploadUrlsOptions
+  ): Promise<MultipartUploadUrlsResult> {
     this.assertConfigured()
     if (options.parts <= 0) {
-      throw new StorageException(STORAGE_ERROR_CODES.STORAGE_SIGNED_URL_TTL_INVALID, HttpStatus.BAD_REQUEST, {
-        reason: 'parts must be > 0',
-      })
+      throw new StorageException(
+        STORAGE_ERROR_CODES.STORAGE_SIGNED_URL_TTL_INVALID,
+        HttpStatus.BAD_REQUEST,
+        {
+          reason: 'parts must be > 0'
+        }
+      )
     }
     const finalKey = this.keyResolver.normalize(options.key)
     const bucket = options.bucket ?? this.options.bucket
     const ttl = clampTtl(
       options.ttlSeconds,
       this.options.signedUrls.defaultPutTtlSeconds,
-      this.options.signedUrls.maxTtlSeconds,
+      this.options.signedUrls.maxTtlSeconds
     )
 
     try {
@@ -3340,8 +3467,8 @@ export class SignedUrlService {
         new CreateMultipartUploadCommand({
           Bucket: bucket,
           Key: finalKey,
-          ContentType: options.contentType,
-        }),
+          ContentType: options.contentType
+        })
       )
       const uploadId = initResponse.UploadId
       if (!uploadId) {
@@ -3354,18 +3481,23 @@ export class SignedUrlService {
           const partNumber = i + 1
           const url = await getSignedUrl(
             this.s3Provider.getClient(),
-            new UploadPartCommand({ Bucket: bucket, Key: finalKey, UploadId: uploadId, PartNumber: partNumber }),
-            { expiresIn: ttl },
+            new UploadPartCommand({
+              Bucket: bucket,
+              Key: finalKey,
+              UploadId: uploadId,
+              PartNumber: partNumber
+            }),
+            { expiresIn: ttl }
           )
           return { partNumber, url }
-        }),
+        })
       )
 
       // 3. Presign the complete URL.
       const completeUrl = await getSignedUrl(
         this.s3Provider.getClient(),
         new CompleteMultipartUploadCommand({ Bucket: bucket, Key: finalKey, UploadId: uploadId }),
-        { expiresIn: ttl },
+        { expiresIn: ttl }
       )
 
       return { uploadId, partUrls, completeUrl }
@@ -3488,7 +3620,8 @@ import { peekFirstBytes, type UploadBody } from '../utils/stream-utils'
 export class ValidationService {
   constructor(
     @Inject(BYMAX_STORAGE_OPTIONS) private readonly options: ResolvedBymaxStorageOptions,
-    @Inject(BYMAX_STORAGE_UPLOAD_VALIDATORS) private readonly validators: readonly IUploadValidator[],
+    @Inject(BYMAX_STORAGE_UPLOAD_VALIDATORS)
+    private readonly validators: readonly IUploadValidator[]
   ) {}
 
   /**
@@ -3502,20 +3635,28 @@ export class ValidationService {
     const whitelist = this.options.validation?.mimeWhitelist
     if (whitelist && whitelist.length > 0) {
       if (!mimeMatches(input.contentType, whitelist)) {
-        throw new StorageException(STORAGE_ERROR_CODES.STORAGE_MIME_NOT_ALLOWED, HttpStatus.UNSUPPORTED_MEDIA_TYPE, {
-          contentType: input.contentType,
-          whitelist,
-        })
+        throw new StorageException(
+          STORAGE_ERROR_CODES.STORAGE_MIME_NOT_ALLOWED,
+          HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+          {
+            contentType: input.contentType,
+            whitelist
+          }
+        )
       }
     }
 
     // 2. Size check (best-effort — undefined for streams without declared size).
     const maxSize = this.options.validation?.maxSizeBytes
     if (maxSize !== undefined && input.size !== undefined && input.size > maxSize) {
-      throw new StorageException(STORAGE_ERROR_CODES.STORAGE_SIZE_EXCEEDED, HttpStatus.PAYLOAD_TOO_LARGE, {
-        size: input.size,
-        maxSize,
-      })
+      throw new StorageException(
+        STORAGE_ERROR_CODES.STORAGE_SIZE_EXCEEDED,
+        HttpStatus.PAYLOAD_TOO_LARGE,
+        {
+          size: input.size,
+          maxSize
+        }
+      )
     }
 
     // 3. Custom validators — pass through, mutating `body` if any validator peeks.
@@ -3530,13 +3671,17 @@ export class ValidationService {
           const { head, replacementBody } = await peekFirstBytes(body, maxBytes)
           body = replacementBody
           return head
-        },
+        }
       })
       if (!result.ok) {
-        throw new StorageException(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED, HttpStatus.BAD_REQUEST, {
-          validator: validator.name,
-          reason: result.reason,
-        })
+        throw new StorageException(
+          STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED,
+          HttpStatus.BAD_REQUEST,
+          {
+            validator: validator.name,
+            reason: result.reason
+          }
+        )
       }
     }
     return { body }
@@ -3608,7 +3753,7 @@ export class FileScannerService {
 
   constructor(
     @Inject(BYMAX_STORAGE_OPTIONS) private readonly options: ResolvedBymaxStorageOptions,
-    @Inject(BYMAX_STORAGE_FILE_SCANNER) private readonly scanner: IFileScanner | null,
+    @Inject(BYMAX_STORAGE_FILE_SCANNER) private readonly scanner: IFileScanner | null
   ) {}
 
   isEnabled(): boolean {
@@ -3645,24 +3790,36 @@ export class FileScannerService {
     size?: number
   }): Promise<FileScanResult> {
     if (!this.scanner) {
-      throw new Error('FileScannerService.scan called without a configured scanner — guard with isEnabled()')
+      throw new Error(
+        'FileScannerService.scan called without a configured scanner — guard with isEnabled()'
+      )
     }
     const result = await this.scanner.scan(input)
 
     if (result.status === 'infected') {
-      this.logger.warn(`Scanner flagged infected: key=${input.key} engine=${result.engine} threat=${result.threat}`)
-      throw new StorageException(STORAGE_ERROR_CODES.STORAGE_SCAN_INFECTED, HttpStatus.UNPROCESSABLE_ENTITY, {
-        engine: result.engine,
-        threat: result.threat,
-        details: result.details,
-      })
+      this.logger.warn(
+        `Scanner flagged infected: key=${input.key} engine=${result.engine} threat=${result.threat}`
+      )
+      throw new StorageException(
+        STORAGE_ERROR_CODES.STORAGE_SCAN_INFECTED,
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        {
+          engine: result.engine,
+          threat: result.threat,
+          details: result.details
+        }
+      )
     }
 
     if (result.status === 'unknown' && (this.options.scanner?.rejectOnUnknown ?? false)) {
-      throw new StorageException(STORAGE_ERROR_CODES.STORAGE_SCAN_INCONCLUSIVE, HttpStatus.UNPROCESSABLE_ENTITY, {
-        engine: result.engine,
-        details: result.details,
-      })
+      throw new StorageException(
+        STORAGE_ERROR_CODES.STORAGE_SCAN_INCONCLUSIVE,
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        {
+          engine: result.engine,
+          details: result.details
+        }
+      )
     }
 
     if (result.status === 'unknown') {
@@ -3711,6 +3868,7 @@ pnpm test src/server/services/file-scanner.service.spec.ts
 ### 4.6 Integration in `StorageService.upload()`
 
 **Objective:** Plug `ValidationService` and `FileScannerService` into the upload pipeline. Logic:
+
 1. KeyResolver (already covered in §3.5)
 2. ValidationService.validate (MIME, size, custom)
 3. FileScannerService.scan (pre-upload mode)
@@ -4201,11 +4359,11 @@ export const providerRecipes = {
       credentials: {
         accessKeyId: input.accessKeyId,
         secretAccessKey: input.secretAccessKey,
-        ...(input.sessionToken ? { sessionToken: input.sessionToken } : {}),
+        ...(input.sessionToken ? { sessionToken: input.sessionToken } : {})
       },
       forcePathStyle: false,
       publicBaseUrl: `https://${input.bucket}.s3.${input.region}.amazonaws.com`,
-      serverSideEncryption: 'AES256',
+      serverSideEncryption: 'AES256'
     }
   },
 
@@ -4217,7 +4375,7 @@ export const providerRecipes = {
       credentials: {
         accessKeyId: input.accessKeyId,
         secretAccessKey: input.secretAccessKey,
-        ...(input.sessionToken ? { sessionToken: input.sessionToken } : {}),
+        ...(input.sessionToken ? { sessionToken: input.sessionToken } : {})
       },
       forcePathStyle: false,
       publicBaseUrl: `https://${input.bucket}.${input.region}.digitaloceanspaces.com`,
@@ -4225,7 +4383,7 @@ export const providerRecipes = {
       defaultPublicRead: true,
       // Spaces rejects the SDK's default CRC32 integrity headers.
       requestChecksumCalculation: 'WHEN_REQUIRED',
-      responseChecksumValidation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED'
     }
   },
 
@@ -4237,14 +4395,14 @@ export const providerRecipes = {
       bucket: input.bucket,
       credentials: {
         accessKeyId: input.accessKeyId,
-        secretAccessKey: input.secretAccessKey,
+        secretAccessKey: input.secretAccessKey
       },
       forcePathStyle: false,
       // The *.r2.cloudflarestorage.com host is the S3 API endpoint and does NOT serve public reads.
-      publicBaseUrl: input.customDomain,   // REQUIRED for public reads (no working default)
+      publicBaseUrl: input.customDomain, // REQUIRED for public reads (no working default)
       // R2 rejects the SDK's default CRC32 integrity headers.
       requestChecksumCalculation: 'WHEN_REQUIRED',
-      responseChecksumValidation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED'
     }
   },
 
@@ -4255,14 +4413,14 @@ export const providerRecipes = {
       region: input.region,
       bucket: input.bucket,
       credentials: {
-        accessKeyId: input.accessKeyId,   // Backblaze applicationKeyId
-        secretAccessKey: input.secretAccessKey,  // Backblaze applicationKey
+        accessKeyId: input.accessKeyId, // Backblaze applicationKeyId
+        secretAccessKey: input.secretAccessKey // Backblaze applicationKey
       },
-      forcePathStyle: false,   // B2 supports both styles; virtual-hosted matches publicBaseUrl
+      forcePathStyle: false, // B2 supports both styles; virtual-hosted matches publicBaseUrl
       publicBaseUrl: `https://${input.bucket}.${input.endpointHost}`,
       // B2 rejects the SDK's default CRC32 integrity headers.
       requestChecksumCalculation: 'WHEN_REQUIRED',
-      responseChecksumValidation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED'
     }
   },
 
@@ -4274,13 +4432,13 @@ export const providerRecipes = {
       bucket: input.bucket,
       credentials: {
         accessKeyId: input.accessKeyId,
-        secretAccessKey: input.secretAccessKey,
+        secretAccessKey: input.secretAccessKey
       },
       forcePathStyle: true,
       publicBaseUrl: `${input.endpoint.replace(/\/+$/, '')}/${input.bucket}`,
       // Older MinIO builds reject the SDK's default CRC32 integrity headers.
       requestChecksumCalculation: 'WHEN_REQUIRED',
-      responseChecksumValidation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED'
     }
   },
 
@@ -4293,15 +4451,15 @@ export const providerRecipes = {
       credentials: {
         accessKeyId: input.accessKeyId,
         secretAccessKey: input.secretAccessKey,
-        ...(input.sessionToken ? { sessionToken: input.sessionToken } : {}),
+        ...(input.sessionToken ? { sessionToken: input.sessionToken } : {})
       },
       forcePathStyle: false,
       publicBaseUrl: `https://${input.bucket}.s3.${input.region}.wasabisys.com`,
       // Wasabi rejects the SDK's default CRC32 integrity headers.
       requestChecksumCalculation: 'WHEN_REQUIRED',
-      responseChecksumValidation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED'
     }
-  },
+  }
 } as const
 ```
 
@@ -4477,7 +4635,7 @@ export async function startMinio(bucket = 'test-bucket'): Promise<MinioHandle> {
     .withCommand(['server', '/data'])
     .withEnvironment({
       MINIO_ROOT_USER: 'minioadmin',
-      MINIO_ROOT_PASSWORD: 'minioadmin',
+      MINIO_ROOT_PASSWORD: 'minioadmin'
     })
     .withExposedPorts(9000)
     .start()
@@ -4490,7 +4648,7 @@ export async function startMinio(bucket = 'test-bucket'): Promise<MinioHandle> {
     endpoint,
     region: 'us-east-1',
     forcePathStyle: true,
-    credentials: { accessKeyId: 'minioadmin', secretAccessKey: 'minioadmin' },
+    credentials: { accessKeyId: 'minioadmin', secretAccessKey: 'minioadmin' }
   })
   await client.send(new CreateBucketCommand({ Bucket: bucket }))
   client.destroy()
@@ -4520,9 +4678,9 @@ describe('Storage E2E — basic ops', () => {
           region: 'us-east-1',
           bucket: minio.bucket,
           credentials: { accessKeyId: minio.accessKeyId, secretAccessKey: minio.secretAccessKey },
-          forcePathStyle: true,
-        }),
-      ],
+          forcePathStyle: true
+        })
+      ]
     }).compile()
     await module.init()
     storage = module.get(StorageService)
@@ -4547,13 +4705,14 @@ describe('Storage E2E — basic ops', () => {
     expect(buffer.toString('utf-8')).toBe('e2e content')
 
     await storage.delete('e2e/a.txt')
-    await storage.delete('e2e/a.txt')  // idempotent
+    await storage.delete('e2e/a.txt') // idempotent
     expect(await storage.exists('e2e/a.txt')).toBe(false)
   })
 
   it('should reject path traversal', async () => {
-    await expect(storage.upload({ key: '../etc/passwd', body: Buffer.from('x'), contentType: 'text/plain' }))
-      .rejects.toMatchObject({ code: 'STORAGE_KEY_INVALID' })
+    await expect(
+      storage.upload({ key: '../etc/passwd', body: Buffer.from('x'), contentType: 'text/plain' })
+    ).rejects.toMatchObject({ code: 'STORAGE_KEY_INVALID' })
   })
 
   it('should preserve metadata', async () => {
@@ -4561,7 +4720,7 @@ describe('Storage E2E — basic ops', () => {
       key: 'e2e/meta.txt',
       body: Buffer.from('x'),
       contentType: 'text/plain',
-      metadata: { author: 'tester' },
+      metadata: { author: 'tester' }
     })
     const head = await storage.head('e2e/meta.txt')
     expect(head.metadata['author']).toBe('tester')
@@ -4584,7 +4743,7 @@ describe('Storage E2E — multipart', () => {
       key: 'e2e/multipart-6mb.bin',
       body,
       contentType: 'application/octet-stream',
-      size,
+      size
     })
     expect(result.multipart).toBe(true)
     const head = await storage.head('e2e/multipart-6mb.bin')
@@ -4595,7 +4754,9 @@ describe('Storage E2E — multipart', () => {
     const chunks = Array.from({ length: 6 }, () => Buffer.alloc(1024 * 1024, 'b'))
     const stream = Readable.from(chunks)
     const result = await storage.upload({
-      key: 'e2e/stream.bin', body: stream, contentType: 'application/octet-stream',
+      key: 'e2e/stream.bin',
+      body: stream,
+      contentType: 'application/octet-stream'
     })
     expect(result.multipart).toBe(true)
   }, 30_000)
@@ -4608,7 +4769,7 @@ describe('Storage E2E — multipart', () => {
       body: Buffer.alloc(size, 'c'),
       contentType: 'application/octet-stream',
       size,
-      onProgress: (e) => events.push({ loaded: e.loaded }),
+      onProgress: (e) => events.push({ loaded: e.loaded })
     })
     expect(events.length).toBeGreaterThan(0)
     expect(events[events.length - 1]?.loaded).toBe(size)
@@ -4625,7 +4786,11 @@ describe('Storage E2E — signed URLs', () => {
   // ... setup MinIO + storage + signedUrls
 
   it('should issue a GET signed URL that fetches the object', async () => {
-    await storage.upload({ key: 'e2e/signed-get.txt', body: Buffer.from('hello'), contentType: 'text/plain' })
+    await storage.upload({
+      key: 'e2e/signed-get.txt',
+      body: Buffer.from('hello'),
+      contentType: 'text/plain'
+    })
     const { url } = await signedUrls.getDownloadUrl({ key: 'e2e/signed-get.txt', ttlSeconds: 60 })
     const response = await fetch(url)
     expect(response.status).toBe(200)
@@ -4634,9 +4799,15 @@ describe('Storage E2E — signed URLs', () => {
 
   it('should issue a PUT signed URL that uploads', async () => {
     const { url, requiredHeaders } = await signedUrls.getUploadUrl({
-      key: 'e2e/signed-put.txt', contentType: 'text/plain', ttlSeconds: 60,
+      key: 'e2e/signed-put.txt',
+      contentType: 'text/plain',
+      ttlSeconds: 60
     })
-    const response = await fetch(url, { method: 'PUT', headers: requiredHeaders, body: 'signed-put-body' })
+    const response = await fetch(url, {
+      method: 'PUT',
+      headers: requiredHeaders,
+      body: 'signed-put-body'
+    })
     expect(response.status).toBe(200)
     const { buffer } = await storage.downloadBuffer({ key: 'e2e/signed-put.txt' })
     expect(buffer.toString()).toBe('signed-put-body')
@@ -4644,10 +4815,16 @@ describe('Storage E2E — signed URLs', () => {
 
   it('should reject PUT with wrong Content-Type', async () => {
     const { url } = await signedUrls.getUploadUrl({
-      key: 'e2e/signed-put-wrong.txt', contentType: 'text/plain', ttlSeconds: 60,
+      key: 'e2e/signed-put-wrong.txt',
+      contentType: 'text/plain',
+      ttlSeconds: 60
     })
-    const response = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'image/png' }, body: 'x' })
-    expect(response.status).toBeGreaterThanOrEqual(400)  // S3 rejects signature mismatch
+    const response = await fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'image/png' },
+      body: 'x'
+    })
+    expect(response.status).toBeGreaterThanOrEqual(400) // S3 rejects signature mismatch
   })
 })
 ```
@@ -4662,8 +4839,12 @@ describe('Storage E2E — list + copy + deleteMany', () => {
     // Seed 5 objects
     await Promise.all(
       Array.from({ length: 5 }, (_, i) =>
-        storage.upload({ key: `list-test/${i}.txt`, body: Buffer.from(String(i)), contentType: 'text/plain' }),
-      ),
+        storage.upload({
+          key: `list-test/${i}.txt`,
+          body: Buffer.from(String(i)),
+          contentType: 'text/plain'
+        })
+      )
     )
   })
 
@@ -4679,7 +4860,11 @@ describe('Storage E2E — list + copy + deleteMany', () => {
     expect(page1.isTruncated).toBe(true)
     expect(page1.nextContinuationToken).toBeTruthy()
 
-    const page2 = await storage.list({ prefix: 'list-test/', maxKeys: 2, continuationToken: page1.nextContinuationToken })
+    const page2 = await storage.list({
+      prefix: 'list-test/',
+      maxKeys: 2,
+      continuationToken: page1.nextContinuationToken
+    })
     expect(page2.objects.length).toBe(2)
   })
 
@@ -4691,8 +4876,12 @@ describe('Storage E2E — list + copy + deleteMany', () => {
   })
 
   it('should deleteMany in batches', async () => {
-    const result = await storage.deleteMany(['list-test/0.txt', 'list-test/1.txt', 'list-test/missing.txt'])
-    expect(result.deleted.length).toBeGreaterThanOrEqual(2)  // missing may be reported as deleted by S3
+    const result = await storage.deleteMany([
+      'list-test/0.txt',
+      'list-test/1.txt',
+      'list-test/missing.txt'
+    ])
+    expect(result.deleted.length).toBeGreaterThanOrEqual(2) // missing may be reported as deleted by S3
   })
 })
 ```
@@ -4709,25 +4898,33 @@ describe('Storage E2E — validation pipeline', () => {
     module = await Test.createTestingModule({
       imports: [
         BymaxStorageModule.forRoot({
-          endpoint: minio.endpoint, region: 'us-east-1', bucket: minio.bucket,
+          endpoint: minio.endpoint,
+          region: 'us-east-1',
+          bucket: minio.bucket,
           credentials: { accessKeyId: minio.accessKeyId, secretAccessKey: minio.secretAccessKey },
           forcePathStyle: true,
-          validation: { mimeWhitelist: ['image/*'], maxSizeBytes: 1024 },
-        }),
-      ],
+          validation: { mimeWhitelist: ['image/*'], maxSizeBytes: 1024 }
+        })
+      ]
     }).compile()
     storage = module.get(StorageService)
   }, 60_000)
 
   it('should reject MIME outside whitelist', async () => {
-    await expect(storage.upload({ key: 'a.txt', body: Buffer.from('x'), contentType: 'text/plain' }))
-      .rejects.toMatchObject({ code: 'STORAGE_MIME_NOT_ALLOWED' })
+    await expect(
+      storage.upload({ key: 'a.txt', body: Buffer.from('x'), contentType: 'text/plain' })
+    ).rejects.toMatchObject({ code: 'STORAGE_MIME_NOT_ALLOWED' })
   })
 
   it('should reject size > maxSizeBytes', async () => {
-    await expect(storage.upload({
-      key: 'a.png', body: Buffer.alloc(2048), contentType: 'image/png', size: 2048,
-    })).rejects.toMatchObject({ code: 'STORAGE_SIZE_EXCEEDED' })
+    await expect(
+      storage.upload({
+        key: 'a.png',
+        body: Buffer.alloc(2048),
+        contentType: 'image/png',
+        size: 2048
+      })
+    ).rejects.toMatchObject({ code: 'STORAGE_SIZE_EXCEEDED' })
   })
 })
 ```
@@ -4817,20 +5014,35 @@ pnpm typecheck && pnpm lint && pnpm test:cov:all && pnpm test:e2e && pnpm build 
 <h1 align="center">@bymax-one/nest-storage</h1>
 
 ## Overview
+
 ## Features
+
 ## Subpath Exports
+
 ## Quick Start (AWS S3, Cloudflare R2, MinIO dev)
+
 ## Configuration (link for spec §4)
+
 ## Provider Recipes
+
 ## Upload (single, multipart, stream, progress, idempotency)
+
 ## Download (stream + buffer)
+
 ## Signed URLs (GET, PUT, multipart)
+
 ## Validation (MIME, size, custom validators)
+
 ## Virus Scanning (IFileScanner hook)
+
 ## Lifecycle Operations (advanced — raw S3Client access)
+
 ## Error Codes
+
 ## Testing
+
 ## Contributing
+
 ## License
 ```
 
@@ -4851,6 +5063,7 @@ pnpm typecheck && pnpm lint && pnpm test:cov:all && pnpm test:e2e && pnpm build 
 ## [0.1.0] - 2026-XX-XX
 
 ### Added
+
 - Initial release
 - Provider-agnostic S3-compatible storage with single `@aws-sdk/client-s3` engine
 - Works with AWS S3, DigitalOcean Spaces, Cloudflare R2, Backblaze B2, MinIO, Wasabi
@@ -4872,6 +5085,7 @@ pnpm typecheck && pnpm lint && pnpm test:cov:all && pnpm test:e2e && pnpm build 
 Copy from `../nest-auth/` and adapt the name + scope.
 
 **SECURITY.md** — highlight:
+
 - Path traversal mitigation in `KeyResolverService`
 - Signed URL TTL clamping
 - Never logging signed URLs
@@ -4894,6 +5108,7 @@ The workflows live in `.github/workflows/` (adapted from `../nest-auth/.github/w
 - `scorecard.yml` — OpenSSF Scorecard (scheduled + push), `publish_results: true`, `persist-credentials: false`.
 
 **Adaptations:**
+
 - Replace `nest-auth` with `nest-storage` in references; reduce the build-integrity loop from 5 subpaths to the 2 storage subpaths (`server`, `shared`), checking `index.{mjs,cjs,d.ts}`.
 - Ensure Docker is available on the runner for E2E (`runs-on: ubuntu-latest` already comes with Docker); pin the MinIO image tag (do not use `:latest`).
 
@@ -4904,8 +5119,12 @@ The workflows live in `.github/workflows/` (adapted from `../nest-auth/.github/w
 ```javascript
 const BUDGETS = [
   // AWS SDK is large — generous budget considering tsup treeshake
-  { name: 'server (NestJS module + AWS SDK externals)', path: 'dist/server/index.mjs', brotli: 30_000 },
-  { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 3_500 },
+  {
+    name: 'server (NestJS module + AWS SDK externals)',
+    path: 'dist/server/index.mjs',
+    brotli: 30_000
+  },
+  { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 3_500 }
 ]
 ```
 
@@ -5018,41 +5237,41 @@ pnpm add @bymax-one/nest-storage @nestjs/common @nestjs/core @aws-sdk/client-s3 
 
 ## Appendix B — Complexity Matrix
 
-| Phase | Sub-step | LoC est. | Complexity | Risk |
-|---|---|---|---|---|
-| 1 | 2.1 Scaffold | ~30 LoC + configs | LOW | Tooling version |
-| 1 | 2.2 Shared types + constants | ~150 LoC | LOW | — |
-| 1 | 2.3 Interfaces | ~250 LoC | LOW | — |
-| 1 | 2.4 DI tokens + defaults | ~80 LoC | LOW | — |
-| 1 | 2.5 Validate + applyDefaults | ~150 LoC | MEDIUM | Mutation score baixo se tests superficiais |
-| 1 | 2.6 StorageException + AWS mapper | ~100 LoC | MEDIUM | AWS SDK error shape varia por command |
-| 1 | 2.7 KeyResolverService | ~80 LoC | HIGH | Security boundary — path traversal must be tight |
-| 1 | 2.8 S3ClientProvider | ~70 LoC | MEDIUM | Lifecycle + lazy init without credenciais |
-| 1 | 2.9 BymaxStorageModule.forRoot | ~80 LoC | MEDIUM | DI graph correct |
-| 1 | 2.10 Tests Phase 1 | ~700 LoC | MEDIUM | Mock S3Client adequadamente |
-| 2 | 3.1 IdempotencyCache | ~80 LoC | MEDIUM | LRU eviction sutil |
-| 2 | 3.2 stream-utils | ~100 LoC | MEDIUM | Tee of streams is tricky |
-| 2 | 3.3 upload-strategy | ~30 LoC | LOW | — |
-| 2 | 3.4 header-utils | ~70 LoC | LOW | — |
-| 2 | 3.5 StorageService base | ~250 LoC | HIGH | Multiple paths (upload, head, exists, delete) |
-| 2 | 3.6 Multipart upload | ~60 LoC additional | HIGH | `@aws-sdk/lib-storage` semantics, abort in erro |
-| 2 | 3.7 Download (stream + buffer) | ~70 LoC | MEDIUM | Stream response handling |
-| 2 | 3.8 Module + tests Phase 2 | ~900 LoC tests | HIGH | Mock setup complexo |
-| 3 | 4.1 ttl-clamp | ~30 LoC | LOW | Security boundary — mutation 100% |
-| 3 | 4.2 SignedUrlService | ~180 LoC | MEDIUM | Multipart presigning is 3-step |
-| 3 | 4.3 mime-match | ~30 LoC | LOW | Wildcard regex precision |
-| 3 | 4.4 ValidationService | ~110 LoC | MEDIUM | Validator with readBytes in stream |
-| 3 | 4.5 FileScannerService | ~90 LoC | MEDIUM | Pre/post mode + cleanup in infected |
-| 3 | 4.6 Upload pipeline integration | ~80 LoC modification | MEDIUM | Do not break existing paths |
-| 3 | 4.8 Tests Phase 3 | ~700 LoC | MEDIUM | — |
-| 4 | 5.1 list + pagination | ~70 LoC | MEDIUM | continuationToken correct |
-| 4 | 5.2 copy | ~50 LoC | LOW | CopySource formato |
-| 4 | 5.3 deleteMany | ~80 LoC | MEDIUM | Chunking 1000-per-call |
-| 4 | 5.4 Provider Recipes | ~150 LoC | LOW | Validate endpoints with provider docs |
-| 4 | 5.5 forRootAsync | ~100 LoC | MEDIUM | Replicar providers via factories |
-| 4 | 5.6 E2E suite (Testcontainers) | ~600 LoC | HIGH | Container lifecycle + timing in CI |
-| 4 | 5.7 Mutation baseline | manual | MEDIUM | Equivalentes in try/catch |
-| 5 | 6.1-6.7 Docs+CI+release | manual | LOW | — |
+| Phase | Sub-step                          | LoC est.             | Complexity | Risk                                             |
+| ----- | --------------------------------- | -------------------- | ---------- | ------------------------------------------------ |
+| 1     | 2.1 Scaffold                      | ~30 LoC + configs    | LOW        | Tooling version                                  |
+| 1     | 2.2 Shared types + constants      | ~150 LoC             | LOW        | —                                                |
+| 1     | 2.3 Interfaces                    | ~250 LoC             | LOW        | —                                                |
+| 1     | 2.4 DI tokens + defaults          | ~80 LoC              | LOW        | —                                                |
+| 1     | 2.5 Validate + applyDefaults      | ~150 LoC             | MEDIUM     | Mutation score baixo se tests superficiais       |
+| 1     | 2.6 StorageException + AWS mapper | ~100 LoC             | MEDIUM     | AWS SDK error shape varia por command            |
+| 1     | 2.7 KeyResolverService            | ~80 LoC              | HIGH       | Security boundary — path traversal must be tight |
+| 1     | 2.8 S3ClientProvider              | ~70 LoC              | MEDIUM     | Lifecycle + lazy init without credenciais        |
+| 1     | 2.9 BymaxStorageModule.forRoot    | ~80 LoC              | MEDIUM     | DI graph correct                                 |
+| 1     | 2.10 Tests Phase 1                | ~700 LoC             | MEDIUM     | Mock S3Client adequadamente                      |
+| 2     | 3.1 IdempotencyCache              | ~80 LoC              | MEDIUM     | LRU eviction sutil                               |
+| 2     | 3.2 stream-utils                  | ~100 LoC             | MEDIUM     | Tee of streams is tricky                         |
+| 2     | 3.3 upload-strategy               | ~30 LoC              | LOW        | —                                                |
+| 2     | 3.4 header-utils                  | ~70 LoC              | LOW        | —                                                |
+| 2     | 3.5 StorageService base           | ~250 LoC             | HIGH       | Multiple paths (upload, head, exists, delete)    |
+| 2     | 3.6 Multipart upload              | ~60 LoC additional   | HIGH       | `@aws-sdk/lib-storage` semantics, abort in erro  |
+| 2     | 3.7 Download (stream + buffer)    | ~70 LoC              | MEDIUM     | Stream response handling                         |
+| 2     | 3.8 Module + tests Phase 2        | ~900 LoC tests       | HIGH       | Mock setup complexo                              |
+| 3     | 4.1 ttl-clamp                     | ~30 LoC              | LOW        | Security boundary — mutation 100%                |
+| 3     | 4.2 SignedUrlService              | ~180 LoC             | MEDIUM     | Multipart presigning is 3-step                   |
+| 3     | 4.3 mime-match                    | ~30 LoC              | LOW        | Wildcard regex precision                         |
+| 3     | 4.4 ValidationService             | ~110 LoC             | MEDIUM     | Validator with readBytes in stream               |
+| 3     | 4.5 FileScannerService            | ~90 LoC              | MEDIUM     | Pre/post mode + cleanup in infected              |
+| 3     | 4.6 Upload pipeline integration   | ~80 LoC modification | MEDIUM     | Do not break existing paths                      |
+| 3     | 4.8 Tests Phase 3                 | ~700 LoC             | MEDIUM     | —                                                |
+| 4     | 5.1 list + pagination             | ~70 LoC              | MEDIUM     | continuationToken correct                        |
+| 4     | 5.2 copy                          | ~50 LoC              | LOW        | CopySource formato                               |
+| 4     | 5.3 deleteMany                    | ~80 LoC              | MEDIUM     | Chunking 1000-per-call                           |
+| 4     | 5.4 Provider Recipes              | ~150 LoC             | LOW        | Validate endpoints with provider docs            |
+| 4     | 5.5 forRootAsync                  | ~100 LoC             | MEDIUM     | Replicar providers via factories                 |
+| 4     | 5.6 E2E suite (Testcontainers)    | ~600 LoC             | HIGH       | Container lifecycle + timing in CI               |
+| 4     | 5.7 Mutation baseline             | manual               | MEDIUM     | Equivalentes in try/catch                        |
+| 5     | 6.1-6.7 Docs+CI+release           | manual               | LOW        | —                                                |
 
 **Total estimated LoC (source + tests):** ~5,500 LoC.
 
@@ -5067,49 +5286,49 @@ pnpm add @bymax-one/nest-storage @nestjs/common @nestjs/core @aws-sdk/client-s3 
 
 ## Appendix C — Reference Configs (mirror of nest-auth)
 
-| File | Source to copy (and adapt) |
-|---|---|
-| `tsconfig.json` | [nest-auth/tsconfig.json](/Users/maximiliano/Documents/MyApps/bymax-one/nest-auth/tsconfig.json) |
-| `tsconfig.build.json` | nest-auth/tsconfig.build.json |
-| `tsconfig.server.json` | nest-auth/tsconfig.server.json |
-| `tsconfig.e2e.json` | nest-auth/tsconfig.e2e.json |
-| `tsconfig.jest.json` | nest-auth/tsconfig.jest.json |
-| `jest.config.ts` | nest-auth/jest.config.ts (adapt moduleNameMapper for 2 subpaths) |
-| `jest.coverage.config.ts` | nest-auth/jest.coverage.config.ts (threshold 100% release) |
-| `jest.e2e.config.ts` | nest-auth/jest.e2e.config.ts (testTimeout 60s for Testcontainers) |
-| `jest.stryker.config.ts` | nest-auth/jest.stryker.config.ts |
-| `stryker.config.json` | nest-auth/stryker.config.json (thresholds high 100, low 95, break 95) |
-| `eslint.config.mjs` | nest-auth/eslint.config.mjs (remove regras crypto/oauth) |
-| `.prettierrc` | nest-auth/.prettierrc |
-| `.gitignore` | nest-auth/.gitignore |
-| `scripts/check-size.mjs` | nest-auth/scripts/check-size.mjs (adapt BUDGETS for 2 entries; server 30 KB, shared 3.5 KB brotli) |
-| `.github/workflows/*.yml` | nest-auth/.github/workflows/*.yml (replace name do repo; add Docker step for E2E) |
+| File                      | Source to copy (and adapt)                                                                         |
+| ------------------------- | -------------------------------------------------------------------------------------------------- |
+| `tsconfig.json`           | [nest-auth/tsconfig.json](/Users/maximiliano/Documents/MyApps/bymax-one/nest-auth/tsconfig.json)   |
+| `tsconfig.build.json`     | nest-auth/tsconfig.build.json                                                                      |
+| `tsconfig.server.json`    | nest-auth/tsconfig.server.json                                                                     |
+| `tsconfig.e2e.json`       | nest-auth/tsconfig.e2e.json                                                                        |
+| `tsconfig.jest.json`      | nest-auth/tsconfig.jest.json                                                                       |
+| `jest.config.ts`          | nest-auth/jest.config.ts (adapt moduleNameMapper for 2 subpaths)                                   |
+| `jest.coverage.config.ts` | nest-auth/jest.coverage.config.ts (threshold 100% release)                                         |
+| `jest.e2e.config.ts`      | nest-auth/jest.e2e.config.ts (testTimeout 60s for Testcontainers)                                  |
+| `jest.stryker.config.ts`  | nest-auth/jest.stryker.config.ts                                                                   |
+| `stryker.config.json`     | nest-auth/stryker.config.json (thresholds high 100, low 95, break 95)                              |
+| `eslint.config.mjs`       | nest-auth/eslint.config.mjs (remove regras crypto/oauth)                                           |
+| `.prettierrc`             | nest-auth/.prettierrc                                                                              |
+| `.gitignore`              | nest-auth/.gitignore                                                                               |
+| `scripts/check-size.mjs`  | nest-auth/scripts/check-size.mjs (adapt BUDGETS for 2 entries; server 30 KB, shared 3.5 KB brotli) |
+| `.github/workflows/*.yml` | nest-auth/.github/workflows/*.yml (replace name do repo; add Docker step for E2E)                  |
 
 ---
 
 ## Appendix D — Glossary and term mapping
 
-| Term | Meaning in this plan |
-|---|---|
-| **Phase** | Cohesive block of functionality that delivers a vertical slice of the lib |
-| **Sub-step** | §N.M within a phase — atomic; becomes 1+ task in `docs/tasks/phase-NN-*.md` |
-| **Acceptance criteria** | Binary (yes/no) checklist for closing the sub-step |
-| **Validation command** | Exact command to run to validate acceptance |
-| **Done criteria** | Aggregate set of gates to close the entire phase |
-| **AAA pattern** | Arrange/Act/Assert — convention in tests |
-| **TDD red-green-refactor** | Write failing test → implement minimal → refactor |
-| **Mutation score** | % of mutations detected by tests (Stryker) |
-| **Coverage gate** | Minimum coverage limit per file / global |
-| **Provider Recipe** | Factory that preconfigures `BymaxStorageModuleOptions` for a specific provider (AWS, R2, etc.) |
-| **Path traversal guard** | Block `..` in keys to prevent escaping the logical prefix |
-| **Multipart upload** | S3 strategy for files > 5 MB — splits into parallel parts with abort on error |
-| **Signed URL** | URL with `X-Amz-Signature` that allows temporary access without credentials |
-| **TTL clamp** | Silent maximum cap applied to TTLs above the allowed limit |
-| **Idempotency cache** | LRU cache that deduplicates uploads based on `idempotencyKey` |
-| **SSE-S3 / SSE-KMS** | Server-Side Encryption — key managed by the provider (S3) or KMS |
-| **Testcontainers** | Library that spins up Docker containers for e2e tests (`@testcontainers/minio`) |
-| **`@aws-sdk/lib-storage`** | AWS wrapper for multipart uploads — encapsulates Create+UploadPart+Complete |
-| **`@aws-sdk/s3-request-presigner`** | AWS package to generate signed URLs |
+| Term                                | Meaning in this plan                                                                           |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Phase**                           | Cohesive block of functionality that delivers a vertical slice of the lib                      |
+| **Sub-step**                        | §N.M within a phase — atomic; becomes 1+ task in `docs/tasks/phase-NN-*.md`                    |
+| **Acceptance criteria**             | Binary (yes/no) checklist for closing the sub-step                                             |
+| **Validation command**              | Exact command to run to validate acceptance                                                    |
+| **Done criteria**                   | Aggregate set of gates to close the entire phase                                               |
+| **AAA pattern**                     | Arrange/Act/Assert — convention in tests                                                       |
+| **TDD red-green-refactor**          | Write failing test → implement minimal → refactor                                              |
+| **Mutation score**                  | % of mutations detected by tests (Stryker)                                                     |
+| **Coverage gate**                   | Minimum coverage limit per file / global                                                       |
+| **Provider Recipe**                 | Factory that preconfigures `BymaxStorageModuleOptions` for a specific provider (AWS, R2, etc.) |
+| **Path traversal guard**            | Block `..` in keys to prevent escaping the logical prefix                                      |
+| **Multipart upload**                | S3 strategy for files > 5 MB — splits into parallel parts with abort on error                  |
+| **Signed URL**                      | URL with `X-Amz-Signature` that allows temporary access without credentials                    |
+| **TTL clamp**                       | Silent maximum cap applied to TTLs above the allowed limit                                     |
+| **Idempotency cache**               | LRU cache that deduplicates uploads based on `idempotencyKey`                                  |
+| **SSE-S3 / SSE-KMS**                | Server-Side Encryption — key managed by the provider (S3) or KMS                               |
+| **Testcontainers**                  | Library that spins up Docker containers for e2e tests (`@testcontainers/minio`)                |
+| **`@aws-sdk/lib-storage`**          | AWS wrapper for multipart uploads — encapsulates Create+UploadPart+Complete                    |
+| **`@aws-sdk/s3-request-presigner`** | AWS package to generate signed URLs                                                            |
 
 ---
 

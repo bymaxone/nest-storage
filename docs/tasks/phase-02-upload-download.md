@@ -18,7 +18,7 @@ Complexity is HIGH: multipart with `@aws-sdk/lib-storage` requires correct error
 
 1. **TDD — develop test-first.** Write the spec (or the failing assertions) before or alongside each unit of new logic; the dedicated test tasks (2.11–2.13) consolidate every file to **100% line/branch coverage** and the Stryker mutation gate (high 100 / low 95 / **break 95**). No production file ships below the floor.
 2. **100% line/branch coverage** on every file implemented in this phase — this is the Bymax library floor, not 80%.
-3. **English-only and timeless comments.** No `Phase N` / `Task X` / roadmap-stage references inside any code, JSDoc (`@param` / `@returns` / `@throws`), inline note, or TODO. Explain *what* and *why*, never *which roadmap stage*.
+3. **English-only and timeless comments.** No `Phase N` / `Task X` / roadmap-stage references inside any code, JSDoc (`@param` / `@returns` / `@throws`), inline note, or TODO. Explain _what_ and _why_, never _which roadmap stage_.
 4. **Per-file header.** Every new `.ts` file starts with a `@fileoverview` summary and a `@layer` tag (e.g. `@layer server/utils`, `@layer server/services`).
 5. **Clean Code sizing.** Functions ≤ 50 lines; files ≤ 800 lines (the growing `storage.service.ts` must stay under the limit — split a private helper out if it approaches it).
 6. **Official-docs-first.** Before using any AWS SDK v3 API (`PutObjectCommand`, `GetObjectCommand`, `HeadObjectCommand`, `DeleteObjectCommand`, the `Upload` class, the sdk-stream-mixin), re-verify the current signature via context7 (`@aws-sdk/client-s3`, `@aws-sdk/lib-storage`) — do not code AWS APIs from memory.
@@ -46,22 +46,22 @@ Complexity is HIGH: multipart with `@aws-sdk/lib-storage` requires correct error
 
 ## Task index
 
-| ID | Task | Status | Priority | Size | Depends on |
-|---|---|---|---|---|---|
-| 2.1 | IdempotencyCache (LRU + TTL) | ✅ Done | P0 | S | 1.8 |
-| 2.2 | stream-utils (isReadable, isBufferLike, getBodySize, peekFirstBytes, bufferToReadable) | ✅ Done | P0 | M | 1.6 |
-| 2.3 | upload-strategy (single-shot vs multipart decision) | ✅ Done | P1 | S | 2.2 |
-| 2.4 | header-utils (Content-Disposition, Cache-Control, SSE, ACL builders) | ✅ Done | P1 | S | 1.9, 1.12 |
-| 2.5 | StorageService base (assertConfigured, resolveBucket, head, exists, getPublicUrl) | ✅ Done | P0 | M | 1.13, 1.14, 2.1, 2.4 |
-| 2.6 | StorageService.upload (single-shot path) | ✅ Done | P0 | M | 2.2, 2.3, 2.5 |
-| 2.7 | StorageService.uploadMultipart (lib-storage Upload) | ✅ Done | P0 | M | 2.6 |
-| 2.8 | StorageService.download + downloadBuffer | ✅ Done | P0 | M | 2.5 |
-| 2.9 | StorageService.delete (idempotent) | ✅ Done | P1 | S | 2.5 |
-| 2.10 | Module wiring — register StorageService + IdempotencyCache + barrel | ✅ Done | P0 | S | 1.15, 2.1, 2.6, 2.7, 2.8, 2.9 |
-| 2.11 | Tests — utilities (idempotency-cache, stream-utils, upload-strategy, header-utils) | ✅ Done | P0 | L | 2.1, 2.2, 2.3, 2.4 |
-| 2.12 | Tests — StorageService (single-shot + head/exists/delete/getPublicUrl) | ✅ Done | P0 | L | 2.9, 2.10 |
-| 2.13 | Tests — StorageService multipart + download/downloadBuffer | ✅ Done | P1 | M | 2.12 |
-| 2.14 | Phase validation + smoke test against MinIO | ✅ Done | P0 | M | 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12, 2.13 |
+| ID   | Task                                                                                   | Status  | Priority | Size | Depends on                                                          |
+| ---- | -------------------------------------------------------------------------------------- | ------- | -------- | ---- | ------------------------------------------------------------------- |
+| 2.1  | IdempotencyCache (LRU + TTL)                                                           | ✅ Done | P0       | S    | 1.8                                                                 |
+| 2.2  | stream-utils (isReadable, isBufferLike, getBodySize, peekFirstBytes, bufferToReadable) | ✅ Done | P0       | M    | 1.6                                                                 |
+| 2.3  | upload-strategy (single-shot vs multipart decision)                                    | ✅ Done | P1       | S    | 2.2                                                                 |
+| 2.4  | header-utils (Content-Disposition, Cache-Control, SSE, ACL builders)                   | ✅ Done | P1       | S    | 1.9, 1.12                                                           |
+| 2.5  | StorageService base (assertConfigured, resolveBucket, head, exists, getPublicUrl)      | ✅ Done | P0       | M    | 1.13, 1.14, 2.1, 2.4                                                |
+| 2.6  | StorageService.upload (single-shot path)                                               | ✅ Done | P0       | M    | 2.2, 2.3, 2.5                                                       |
+| 2.7  | StorageService.uploadMultipart (lib-storage Upload)                                    | ✅ Done | P0       | M    | 2.6                                                                 |
+| 2.8  | StorageService.download + downloadBuffer                                               | ✅ Done | P0       | M    | 2.5                                                                 |
+| 2.9  | StorageService.delete (idempotent)                                                     | ✅ Done | P1       | S    | 2.5                                                                 |
+| 2.10 | Module wiring — register StorageService + IdempotencyCache + barrel                    | ✅ Done | P0       | S    | 1.15, 2.1, 2.6, 2.7, 2.8, 2.9                                       |
+| 2.11 | Tests — utilities (idempotency-cache, stream-utils, upload-strategy, header-utils)     | ✅ Done | P0       | L    | 2.1, 2.2, 2.3, 2.4                                                  |
+| 2.12 | Tests — StorageService (single-shot + head/exists/delete/getPublicUrl)                 | ✅ Done | P0       | L    | 2.9, 2.10                                                           |
+| 2.13 | Tests — StorageService multipart + download/downloadBuffer                             | ✅ Done | P1       | M    | 2.12                                                                |
+| 2.14 | Phase validation + smoke test against MinIO                                            | ✅ Done | P0       | M    | 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12, 2.13 |
 
 ---
 
@@ -94,7 +94,7 @@ An in-memory LRU cache with TTL that deduplicates uploads keyed by `idempotencyK
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS/TypeScript library engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — a production-grade NestJS storage library wrapping the AWS
@@ -147,7 +147,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `<type>(storage): <subject> (2.1)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -179,7 +179,7 @@ Utility helpers to handle the polymorphic upload body (`Buffer | NodeJS.Readable
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS/TypeScript library engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — a production-grade NestJS storage library wrapping the AWS
@@ -230,7 +230,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `<type>(storage): <subject> (2.2)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -262,7 +262,7 @@ A pure function that decides the upload strategy from the body, the declared siz
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS/TypeScript library engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — a NestJS storage library over AWS SDK v3 S3 for S3-compatible
@@ -306,7 +306,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `<type>(storage): <subject> (2.3)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -337,7 +337,7 @@ Small pure builders that resolve request headers consistently with a per-call �
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS/TypeScript library engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — a NestJS storage library over AWS SDK v3 S3 for S3-compatible
@@ -387,7 +387,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `<type>(storage): <subject> (2.4)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -420,7 +420,7 @@ The `StorageService` backbone: constructor with DI (resolved options, `S3ClientP
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS/TypeScript library engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — a production-grade NestJS storage library wrapping the AWS SDK
@@ -484,7 +484,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `<type>(storage): <subject> (2.5)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -516,7 +516,7 @@ The public `upload()` entry point plus the single-shot `PutObject` path: validat
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS/TypeScript library engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — a NestJS storage library over AWS SDK v3 S3 for S3-compatible
@@ -577,7 +577,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `<type>(storage): <subject> (2.6)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -607,7 +607,7 @@ The multipart path using the `Upload` class from `@aws-sdk/lib-storage`, configu
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS/TypeScript library engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — a NestJS storage library over AWS SDK v3 S3 for S3-compatible
@@ -657,7 +657,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `<type>(storage): <subject> (2.7)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -688,7 +688,7 @@ Completion Protocol (after you finish):
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS/TypeScript library engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — a NestJS storage library over AWS SDK v3 S3 for S3-compatible
@@ -739,7 +739,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `<type>(storage): <subject> (2.8)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -768,7 +768,7 @@ An idempotent `delete()` — it issues `DeleteObjectCommand` and treats a mapped
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS/TypeScript library engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — a NestJS storage library over AWS SDK v3 S3 for S3-compatible
@@ -812,7 +812,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `<type>(storage): <subject> (2.9)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -841,7 +841,7 @@ Register `StorageService` and the `IdempotencyCache` factory in `BymaxStorageMod
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS architect working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — a NestJS storage library over AWS SDK v3 S3 for S3-compatible
@@ -885,7 +885,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `<type>(storage): <subject> (2.10)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -918,7 +918,7 @@ Unit specs that bring all four phase utilities to 100% line/branch coverage and 
 
 #### Agent prompt
 
-````
+```
 You are a senior TypeScript test engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — a NestJS storage library over AWS SDK v3 S3 for S3-compatible
@@ -967,7 +967,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `<type>(storage): <subject> (2.11)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -997,7 +997,7 @@ Unit specs for the non-multipart `StorageService` paths, mocking `S3Client.send(
 
 #### Agent prompt
 
-````
+```
 You are a senior TypeScript test engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — a NestJS storage library over AWS SDK v3 S3 for S3-compatible
@@ -1042,7 +1042,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `<type>(storage): <subject> (2.12)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -1071,7 +1071,7 @@ Unit specs for the multipart and download paths. Multipart mocks the `Upload` cl
 
 #### Agent prompt
 
-````
+```
 You are a senior TypeScript test engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — a NestJS storage library over AWS SDK v3 S3 for S3-compatible
@@ -1116,7 +1116,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `<type>(storage): <subject> (2.13)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -1145,7 +1145,7 @@ Consolidated phase validation (typecheck + lint + coverage + build, with the bro
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS release engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — a NestJS storage library over AWS SDK v3 S3 for S3-compatible
@@ -1197,7 +1197,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `<type>(storage): <subject> (2.14)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 

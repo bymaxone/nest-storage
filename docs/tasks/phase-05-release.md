@@ -17,8 +17,8 @@ The single largest correctness risk in the documentation is teaching consumers t
 ## Rules-of-phase
 
 1. **TDD (test-first).** Any executable code touched in this phase (e.g. `scripts/check-size.mjs` budget logic) is changed test-first; prose/config files are reviewed, not unit-tested.
-2. **100% line/branch coverage** on every *implemented* source file (the Bymax lib floor — **not** 80%); the published artifact is additionally gated at 100% global by `jest.coverage.config.ts` via `prepublishOnly`. Most Phase 5 work is documentation/config and adds no source files, but any source file it does touch keeps the floor.
-3. **English-only and timeless comments.** No `Phase N` / `Task X` / roadmap-stage references inside any committed file (code, JSDoc, config, or docs-as-config such as `CLAUDE.md`/`AGENTS.md`). A reference to a spec/plan *section* (`§16.1`) is fine; a reference to a plan *stage* is not.
+2. **100% line/branch coverage** on every _implemented_ source file (the Bymax lib floor — **not** 80%); the published artifact is additionally gated at 100% global by `jest.coverage.config.ts` via `prepublishOnly`. Most Phase 5 work is documentation/config and adds no source files, but any source file it does touch keeps the floor.
+3. **English-only and timeless comments.** No `Phase N` / `Task X` / roadmap-stage references inside any committed file (code, JSDoc, config, or docs-as-config such as `CLAUDE.md`/`AGENTS.md`). A reference to a spec/plan _section_ (`§16.1`) is fine; a reference to a plan _stage_ is not.
 4. **`@fileoverview` + `@layer` header** on every source file (applies only if a new `.ts` file is created or an existing one is edited).
 5. **Functions ≤ 50 lines, files ≤ 800 lines** — split by responsibility if exceeded.
 6. **Official-docs-first.** Before documenting or invoking any AWS SDK v3 API (client config, `Upload`, presigner, checksum knobs), re-verify against the current official docs via context7; never write SDK option names from memory.
@@ -44,17 +44,17 @@ The single largest correctness risk in the documentation is teaching consumers t
 
 ## Task index
 
-| ID | Task | Status | Priority | Size | Depends on |
-|---|---|---|---|---|---|
-| 5.1 | README (badges + quick start + 4 provider scenarios + error table) | ✅ Done | P1 | L | 4.12 |
-| 5.2 | CHANGELOG.md + SECURITY.md | ✅ Done | P1 | M | 1.1 |
-| 5.3 | CLAUDE.md + AGENTS.md | ✅ Done | P2 | L | 1.1 |
-| 5.4 | Confirm `ci.yml` is green for the release candidate | ✅ Done | P0 | S | 4.12 |
-| 5.5 | Confirm `codeql.yml` + `scorecard.yml` green; finalize `release.yml` publish trigger | ✅ Done | P0 | S | 5.4 |
-| 5.6 | mutation_testing_plan.md + mutation_testing_results.md + LICENSE | ✅ Done | P2 | M | 4.10 |
-| 5.7 | Finalize brotli bundle budgets + `pnpm pack --dry-run` | ✅ Done | P1 | S | 4.12 |
-| 5.8 | Final pre-publish gate | ✅ Done | P0 | S | 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7 |
-| 5.9 | Tag v0.1.0 + `npm publish --provenance` + post-publish smoke | 📋 ToDo | P0 | S | 5.8 |
+| ID  | Task                                                                                 | Status  | Priority | Size | Depends on                        |
+| --- | ------------------------------------------------------------------------------------ | ------- | -------- | ---- | --------------------------------- |
+| 5.1 | README (badges + quick start + 4 provider scenarios + error table)                   | ✅ Done | P1       | L    | 4.12                              |
+| 5.2 | CHANGELOG.md + SECURITY.md                                                           | ✅ Done | P1       | M    | 1.1                               |
+| 5.3 | CLAUDE.md + AGENTS.md                                                                | ✅ Done | P2       | L    | 1.1                               |
+| 5.4 | Confirm `ci.yml` is green for the release candidate                                  | ✅ Done | P0       | S    | 4.12                              |
+| 5.5 | Confirm `codeql.yml` + `scorecard.yml` green; finalize `release.yml` publish trigger | ✅ Done | P0       | S    | 5.4                               |
+| 5.6 | mutation_testing_plan.md + mutation_testing_results.md + LICENSE                     | ✅ Done | P2       | M    | 4.10                              |
+| 5.7 | Finalize brotli bundle budgets + `pnpm pack --dry-run`                               | ✅ Done | P1       | S    | 4.12                              |
+| 5.8 | Final pre-publish gate                                                               | ✅ Done | P0       | S    | 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7 |
+| 5.9 | Tag v0.1.0 + `npm publish --provenance` + post-publish smoke                         | 📋 ToDo | P0       | S    | 5.8                               |
 
 ---
 
@@ -90,7 +90,7 @@ Author the public `README.md`, mirroring the structure of `nest-auth/README.md` 
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS release engineer + technical writer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — a provider-agnostic, S3-compatible storage library for NestJS
@@ -185,7 +185,7 @@ Completion Protocol (after you finish):
    and the dashboard Total row.
 7. Commit with a Conventional Commit `docs(storage): add README with badges and quick start (5.1)`
    — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -215,7 +215,7 @@ Create the `CHANGELOG.md` (Keep a Changelog 1.1.0 + SemVer) with the `0.1.0` ent
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS release engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible storage for NestJS. Subpaths
@@ -280,7 +280,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md`.
 6. Recompute **Overall progress** in `../development_plan.md` §1.4 and the dashboard Total row.
 7. Commit `docs(storage): add CHANGELOG and SECURITY policy (5.2)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -311,7 +311,7 @@ Create `CLAUDE.md` (quick reference for AI agents) and `AGENTS.md` (architecture
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS architect documenting @bymax-one/nest-storage for AI agents.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible storage for NestJS. Single
@@ -373,7 +373,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md`.
 6. Recompute **Overall progress** in `../development_plan.md` §1.4 and the dashboard Total row.
 7. Commit `docs(storage): add CLAUDE.md and AGENTS.md (5.3)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -402,7 +402,7 @@ The `ci.yml` workflow was created in Phase 1 and has gated every PR. This task *
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS CI/CD engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible storage for NestJS. The four CI
@@ -455,7 +455,7 @@ Completion Protocol (after you finish):
 7. Commit `ci(storage): confirm ci.yml is green for the release candidate (5.4)` — NO
    Co-Authored-By trailer. (If no file changed, record the confirmation in the completion log and
    commit only the docs/dashboard updates.)
-````
+```
 
 ---
 
@@ -485,7 +485,7 @@ Verify the `codeql.yml` and `scorecard.yml` workflows (created in Phase 1) are g
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS CI/CD + release engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible storage for NestJS. The four CI
@@ -543,7 +543,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md`.
 6. Recompute **Overall progress** in `../development_plan.md` §1.4 and the dashboard Total row.
 7. Commit `ci(storage): finalize release.yml publish trigger (5.5)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -573,7 +573,7 @@ Author the mutation-testing documentation (`docs/mutation_testing_plan.md` descr
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS test/release engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible storage for NestJS. Mutation
@@ -627,7 +627,7 @@ Completion Protocol (after you finish):
 6. Recompute **Overall progress** in `../development_plan.md` §1.4 and the dashboard Total row.
 7. Commit `docs(storage): add mutation plan, results placeholder and LICENSE (5.6)` — NO
    Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -657,7 +657,7 @@ Measure the real built bundle, calibrate the **brotli** budgets in `scripts/chec
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS build/release engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible storage for NestJS, bundled with
@@ -709,7 +709,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md`.
 6. Recompute **Overall progress** in `../development_plan.md` §1.4 and the dashboard Total row.
 7. Commit `chore(storage): finalize brotli bundle size budgets (5.7)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -742,7 +742,7 @@ Run the full local pipeline that simulates CI + release, fill the release date/v
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS release engineer running the final pre-publish gate for @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible storage for NestJS. Coverage
@@ -794,7 +794,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md`.
 6. Recompute **Overall progress** in `../development_plan.md` §1.4 and the dashboard Total row.
 7. Commit `chore(storage): final pre-publish gate (5.8)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -823,7 +823,7 @@ Create the annotated `v0.1.0` tag, push it to trigger `release.yml`, confirm the
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS release engineer publishing @bymax-one/nest-storage v0.1.0.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible storage for NestJS, published to
@@ -887,7 +887,7 @@ Completion Protocol (after you finish):
 6. Recompute **Overall progress** in `../development_plan.md` §1.4 (5/5 phases + 100%, 64/64 tasks)
    and the dashboard Total row.
 7. Commit `chore(storage): release v0.1.0 (5.9)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -899,7 +899,7 @@ _Append `- <id> ✅ <YYYY-MM-DD> — <summary>` as each task completes._
 - 5.2 ✅ 2026-07-01 — CHANGELOG.md (Keep a Changelog 1.1.0, full 0.1.0 Added list) and SECURITY.md (disclosure policy, storage-specific security goals, operational hardening) created
 - 5.3 ✅ 2026-07-01 — CLAUDE.md (agent quick reference, 9 critical rules, context7 guidelines) and AGENTS.md (full architecture deep-dive: module, S3ClientProvider lifecycle, KeyResolverService, validation pipeline, TTL clamp, idempotency cache, provider recipes) created
 - 5.4 ✅ 2026-07-01 — ci.yml confirmed green (5 recent successful runs); conventions verified: contents: read, concurrency, Node 24.x, MinIO E2E, brotli size gate, 100% coverage
-- 5.5 ✅ 2026-07-01 — codeql.yml and scorecard.yml green; release.yml verified: v*.*.* tag trigger, OIDC provenance, npm-publish environment, contents: write + id-token: write, no NPM_TOKEN, no nest-auth refs
+- 5.5 ✅ 2026-07-01 — codeql.yml and scorecard.yml green; release.yml verified: v*._._ tag trigger, OIDC provenance, npm-publish environment, contents: write + id-token: write, no NPM_TOKEN, no nest-auth refs
 - 5.6 ✅ 2026-07-01 — mutation_testing_plan.md (strategy, thresholds, critical paths, equivalent mutant guidance), mutation_testing_results.md updated (v0.1.0 100% global, all critical paths at 100%), and LICENSE (MIT, Bymax One 2026) created
 - 5.7 ✅ 2026-07-01 — brotli budgets tightened (server 14,836B / 17,000B budget; shared 584B / 700B budget); tarball verified (only dist/ + metadata, no src/test/docs leak)
 - 5.8 ✅ 2026-07-01 — prepublishOnly gate passed (typecheck, lint, 310 tests 100% coverage, build, size); version bumped to 0.1.0; CHANGELOG dated 2026-07-01

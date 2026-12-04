@@ -91,11 +91,11 @@ minimal.
 
 ## 📦 Subpath Exports
 
-| Subpath    | Contents                                                                                                                                                                           |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.`        | Server runtime: `BymaxStorageModule`, `StorageService`, `SignedUrlService`, `BucketLifecycleService`, `providerRecipes`, DI tokens, interfaces, `StorageException`, `NoOpUploadValidator`, `NoOpFileScanner` |
-| `./observability` | Optional: `StorageMetrics` (Prometheus metrics), `StorageHealthIndicator` (readiness of the bucket) |
-| `./shared` | Framework-free types (`UploadResult`, `ObjectMetadata`, `ListedObject`, `SignedUrlResult`, `StorageErrorResponse`) + `STORAGE_ERROR_CODES` + `StorageErrorCode` + the default MIME whitelists and the TTL and multipart default constants                                            |
+| Subpath           | Contents                                                                                                                                                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.`               | Server runtime: `BymaxStorageModule`, `StorageService`, `SignedUrlService`, `BucketLifecycleService`, `providerRecipes`, DI tokens, interfaces, `StorageException`, `NoOpUploadValidator`, `NoOpFileScanner`                              |
+| `./observability` | Optional: `StorageMetrics` (Prometheus metrics), `StorageHealthIndicator` (readiness of the bucket)                                                                                                                                       |
+| `./shared`        | Framework-free types (`UploadResult`, `ObjectMetadata`, `ListedObject`, `SignedUrlResult`, `StorageErrorResponse`) + `STORAGE_ERROR_CODES` + `StorageErrorCode` + the default MIME whitelists and the TTL and multipart default constants |
 
 The root re-exports some `./shared` names for convenience; import the rest from the subpath.
 
@@ -105,11 +105,11 @@ All subpaths ship ESM **and** CommonJS with declarations for each format, so a
 
 ### Peer dependency matrix
 
-| Subpath      | Required peers                                                                                                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.` (server) | `@nestjs/common ^11.0.16`, `@nestjs/core ^11.1.18`, `@aws-sdk/client-s3 ^3.700`, `@aws-sdk/lib-storage ^3.700`, `@aws-sdk/s3-request-presigner ^3.700`, `reflect-metadata ^0.2`; optional: `@opentelemetry/api ^1.9` (the spans start only when it is installed) |
-| `./observability` | The peers of `.`, and `prom-client ^15` for the metrics; `@bymax-one/nest-core ^1.6.15` is how a host discovers the two classes. `prom-client` and `@bymax-one/nest-core` are optional for the package, needed only to use this subpath |
-| `./shared`   | None                                                                                                                                                                            |
+| Subpath           | Required peers                                                                                                                                                                                                                                                   |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.` (server)      | `@nestjs/common ^11.0.16`, `@nestjs/core ^11.1.18`, `@aws-sdk/client-s3 ^3.700`, `@aws-sdk/lib-storage ^3.700`, `@aws-sdk/s3-request-presigner ^3.700`, `reflect-metadata ^0.2`; optional: `@opentelemetry/api ^1.9` (the spans start only when it is installed) |
+| `./observability` | The peers of `.`, and `prom-client ^15` for the metrics; `@bymax-one/nest-core ^1.6.15` is how a host discovers the two classes. `prom-client` and `@bymax-one/nest-core` are optional for the package, needed only to use this subpath                          |
+| `./shared`        | None                                                                                                                                                                                                                                                             |
 
 ---
 
@@ -128,11 +128,11 @@ import { BymaxStorageModule, providerRecipes } from '@bymax-one/nest-storage'
         region: 'us-east-1',
         bucket: 'my-bucket',
         accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-      }),
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!
+      })
       // AWS keeps the SDK default checksum behaviour — no opt-out needed.
-    }),
-  ],
+    })
+  ]
 })
 export class AppModule {}
 ```
@@ -164,8 +164,8 @@ BymaxStorageModule.forRoot({
     secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
     // Required — the *.r2.cloudflarestorage.com API host does not serve public reads.
     // Configure a Custom Domain in the R2 dashboard and supply it here.
-    customDomain: 'https://cdn.example.com',
-  }),
+    customDomain: 'https://cdn.example.com'
+  })
 })
 ```
 
@@ -181,8 +181,8 @@ BymaxStorageModule.forRoot({
     region: 'nyc3',
     bucket: 'my-bucket',
     accessKeyId: process.env.DO_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.DO_SECRET_ACCESS_KEY!,
-  }),
+    secretAccessKey: process.env.DO_SECRET_ACCESS_KEY!
+  })
   // The recipe sets cdnBaseUrl to *.cdn.digitaloceanspaces.com automatically.
   // Override if you use a custom CDN domain:
   // cdnBaseUrl: 'https://cdn.example.com',
@@ -199,8 +199,8 @@ BymaxStorageModule.forRoot({
     endpoint: 'http://localhost:9000',
     bucket: 'dev-bucket',
     accessKeyId: 'minioadmin',
-    secretAccessKey: 'minioadmin',
-  }),
+    secretAccessKey: 'minioadmin'
+  })
   // forcePathStyle: true is set by the recipe automatically.
 })
 ```
@@ -211,39 +211,39 @@ BymaxStorageModule.forRoot({
 
 Options accepted by `forRoot` and `forRootAsync`:
 
-| Option                         | Type                                              | Default           | Notes                                          |
-| ------------------------------ | ------------------------------------------------- | ----------------- | ---------------------------------------------- |
-| `endpoint`                     | `string`                                          | —                 | Required. S3-compatible endpoint URL; it must not carry credentials (a user or password before `@` is refused), pass them in `credentials` |
-| `region`                       | `string`                                          | —                 | Required. Provider region or `'auto'` (R2): 1 to 63 letters, digits, `.`, `_` or `-`, starting with a letter or digit |
-| `bucket`                       | `string`                                          | —                 | Default bucket (can be overridden per-call by a string; any other per-call kind fails with `STORAGE_VALIDATION_FAILED`) |
-| `credentials`                  | `{ accessKeyId, secretAccessKey, sessionToken? }` | —                 | Load from env / Secrets Manager                |
-| `forcePathStyle`               | `boolean`                                         | `false`           | Set to `true` for MinIO and self-hosted        |
-| `publicBaseUrl`                | `string`                                          | —                 | Base URL for public `getPublicUrl()` results; it must not carry credentials (a user or password is refused) |
-| `cdnBaseUrl`                   | `string`                                          | —                 | CDN edge URL (preferred over `publicBaseUrl`); it must not carry credentials either |
-| `keyPrefix`                    | `string`                                          | —                 | Prepended to every key before it reaches the provider; fixed per module instance. A value that is not a string fails `forRoot`; `null` is read as unset |
-| `maxAttempts`                  | `number`                                          | `3`               | SDK v3 retry count; an integer of at least `1` |
-| `serverSideEncryption`         | `'AES256' \| 'aws:kms'`                           | —                 | Global SSE policy; `aws:kms` needs `kmsKeyId`. `'NONE'` is accepted per upload only |
-| `requestChecksumCalculation`   | `'WHEN_SUPPORTED' \| 'WHEN_REQUIRED'`             | SDK default       | Set to `'WHEN_REQUIRED'` for non-AWS providers |
-| `responseChecksumValidation`   | `'WHEN_SUPPORTED' \| 'WHEN_REQUIRED'`             | SDK default       | Set to `'WHEN_REQUIRED'` for non-AWS providers |
-| `defaultPublicRead`            | `boolean`                                         | `false`           | ACL `public-read` on uploads; see Public Access / ACLs |
-| `defaultCacheControl`          | `string`                                          | `public, max-age=31536000, immutable` | Default `Cache-Control` on uploads |
-| `defaultContentDisposition`    | `'inline' \| 'attachment'`                        | `inline`          | Default `Content-Disposition` on uploads       |
-| `requestTimeoutMs`             | `number`                                          | `30000`           | Per attempt, until the response headers arrive; an integer from `1` to `2147483647`; see below the table |
-| `uploadIdleTimeoutMs`          | `number`                                          | `30000`           | Longest silence from a stream body during a multipart upload or a read ahead of it; follows `requestTimeoutMs` unless set, `0` disables, at most `2147483647`; see below the table |
-| `bodyIdleTimeoutMs`            | `number`                                          | `30000`           | Longest silence from a download body while the caller is reading it; follows `requestTimeoutMs` unless set, `0` disables, at most `2147483647`; see below the table |
-| `signedUrls.defaultGetTtlSeconds` | `number`                                       | `300`             | Default TTL for `getDownloadUrl`               |
-| `signedUrls.defaultPutTtlSeconds` | `number`                                       | `300`             | Default TTL for `getUploadUrl`                 |
-| `signedUrls.maxTtlSeconds`     | `number`                                          | `604800`          | Per-request TTLs above this are clamped; a larger value is reduced to 604800 (the 7-day SigV4 limit) at init |
-| `multipart.thresholdBytes`     | `number`                                          | `5 MiB`           | Switch to multipart at or above this size      |
-| `multipart.partSizeBytes`      | `number`                                          | `5 MiB`           | Part size (S3 minimum: 5 MiB)                  |
-| `multipart.queueSize`          | `number`                                          | `4`               | Concurrent parts                               |
-| `scanner.impl`                 | `IFileScanner`                                    | —                 | The scanner. Without it no scan runs; an object with a `scan` function, see Virus Scanning |
-| `scanner.mode`                 | `'pre-upload' \| 'post-upload'`                   | `'pre-upload'`    | When the scan runs: before the bytes are stored, or after, on the stored key |
-| `scanner.rejectOnUnknown`      | `boolean`                                         | `false`           | `true` rejects an inconclusive (`'unknown'`) scan; `false` lets it through with a warning |
-| `scanner.timeoutMs`            | `number`                                          | `60000`           | Deadline of one scan; a whole number from `1` to `2147483647`; past it the upload is refused with `STORAGE_TIMEOUT` |
-| `validation.mimeWhitelist`     | `string[]`                                        | —                 | No MIME check when absent. Wildcards: `'image/*'`. A value that lists several types never matches. An array of strings: any other kind fails `forRoot`, and `null` is refused (omit it to allow every type) |
-| `validation.maxSizeBytes`      | `number`                                          | —                 | Maximum upload size in bytes; counted as a stream is read, so it holds with or without `size`. `null` is refused: omit it for no limit |
-| `validation.customValidators`  | `IUploadValidator[]`                              | —                 | Run in order before the upload. An array of objects that each have a `validate` function: any other kind, or an entry that is not such an object, fails `forRoot`; `null` is refused (omit it to run none) |
+| Option                            | Type                                              | Default                               | Notes                                                                                                                                                                                                       |
+| --------------------------------- | ------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `endpoint`                        | `string`                                          | —                                     | Required. S3-compatible endpoint URL; it must not carry credentials (a user or password before `@` is refused), pass them in `credentials`                                                                  |
+| `region`                          | `string`                                          | —                                     | Required. Provider region or `'auto'` (R2): 1 to 63 letters, digits, `.`, `_` or `-`, starting with a letter or digit                                                                                       |
+| `bucket`                          | `string`                                          | —                                     | Default bucket (can be overridden per-call by a string; any other per-call kind fails with `STORAGE_VALIDATION_FAILED`)                                                                                     |
+| `credentials`                     | `{ accessKeyId, secretAccessKey, sessionToken? }` | —                                     | Load from env / Secrets Manager                                                                                                                                                                             |
+| `forcePathStyle`                  | `boolean`                                         | `false`                               | Set to `true` for MinIO and self-hosted                                                                                                                                                                     |
+| `publicBaseUrl`                   | `string`                                          | —                                     | Base URL for public `getPublicUrl()` results; it must not carry credentials (a user or password is refused)                                                                                                 |
+| `cdnBaseUrl`                      | `string`                                          | —                                     | CDN edge URL (preferred over `publicBaseUrl`); it must not carry credentials either                                                                                                                         |
+| `keyPrefix`                       | `string`                                          | —                                     | Prepended to every key before it reaches the provider; fixed per module instance. A value that is not a string fails `forRoot`; `null` is read as unset                                                     |
+| `maxAttempts`                     | `number`                                          | `3`                                   | SDK v3 retry count; an integer of at least `1`                                                                                                                                                              |
+| `serverSideEncryption`            | `'AES256' \| 'aws:kms'`                           | —                                     | Global SSE policy; `aws:kms` needs `kmsKeyId`. `'NONE'` is accepted per upload only                                                                                                                         |
+| `requestChecksumCalculation`      | `'WHEN_SUPPORTED' \| 'WHEN_REQUIRED'`             | SDK default                           | Set to `'WHEN_REQUIRED'` for non-AWS providers                                                                                                                                                              |
+| `responseChecksumValidation`      | `'WHEN_SUPPORTED' \| 'WHEN_REQUIRED'`             | SDK default                           | Set to `'WHEN_REQUIRED'` for non-AWS providers                                                                                                                                                              |
+| `defaultPublicRead`               | `boolean`                                         | `false`                               | ACL `public-read` on uploads; see Public Access / ACLs                                                                                                                                                      |
+| `defaultCacheControl`             | `string`                                          | `public, max-age=31536000, immutable` | Default `Cache-Control` on uploads                                                                                                                                                                          |
+| `defaultContentDisposition`       | `'inline' \| 'attachment'`                        | `inline`                              | Default `Content-Disposition` on uploads                                                                                                                                                                    |
+| `requestTimeoutMs`                | `number`                                          | `30000`                               | Per attempt, until the response headers arrive; an integer from `1` to `2147483647`; see below the table                                                                                                    |
+| `uploadIdleTimeoutMs`             | `number`                                          | `30000`                               | Longest silence from a stream body during a multipart upload or a read ahead of it; follows `requestTimeoutMs` unless set, `0` disables, at most `2147483647`; see below the table                          |
+| `bodyIdleTimeoutMs`               | `number`                                          | `30000`                               | Longest silence from a download body while the caller is reading it; follows `requestTimeoutMs` unless set, `0` disables, at most `2147483647`; see below the table                                         |
+| `signedUrls.defaultGetTtlSeconds` | `number`                                          | `300`                                 | Default TTL for `getDownloadUrl`                                                                                                                                                                            |
+| `signedUrls.defaultPutTtlSeconds` | `number`                                          | `300`                                 | Default TTL for `getUploadUrl`                                                                                                                                                                              |
+| `signedUrls.maxTtlSeconds`        | `number`                                          | `604800`                              | Per-request TTLs above this are clamped; a larger value is reduced to 604800 (the 7-day SigV4 limit) at init                                                                                                |
+| `multipart.thresholdBytes`        | `number`                                          | `5 MiB`                               | Switch to multipart at or above this size                                                                                                                                                                   |
+| `multipart.partSizeBytes`         | `number`                                          | `5 MiB`                               | Part size (S3 minimum: 5 MiB)                                                                                                                                                                               |
+| `multipart.queueSize`             | `number`                                          | `4`                                   | Concurrent parts                                                                                                                                                                                            |
+| `scanner.impl`                    | `IFileScanner`                                    | —                                     | The scanner. Without it no scan runs; an object with a `scan` function, see Virus Scanning                                                                                                                  |
+| `scanner.mode`                    | `'pre-upload' \| 'post-upload'`                   | `'pre-upload'`                        | When the scan runs: before the bytes are stored, or after, on the stored key                                                                                                                                |
+| `scanner.rejectOnUnknown`         | `boolean`                                         | `false`                               | `true` rejects an inconclusive (`'unknown'`) scan; `false` lets it through with a warning                                                                                                                   |
+| `scanner.timeoutMs`               | `number`                                          | `60000`                               | Deadline of one scan; a whole number from `1` to `2147483647`; past it the upload is refused with `STORAGE_TIMEOUT`                                                                                         |
+| `validation.mimeWhitelist`        | `string[]`                                        | —                                     | No MIME check when absent. Wildcards: `'image/*'`. A value that lists several types never matches. An array of strings: any other kind fails `forRoot`, and `null` is refused (omit it to allow every type) |
+| `validation.maxSizeBytes`         | `number`                                          | —                                     | Maximum upload size in bytes; counted as a stream is read, so it holds with or without `size`. `null` is refused: omit it for no limit                                                                      |
+| `validation.customValidators`     | `IUploadValidator[]`                              | —                                     | Run in order before the upload. An array of objects that each have a `validate` function: any other kind, or an entry that is not such an object, fails `forRoot`; `null` is refused (omit it to run none)  |
 
 **Option groups are objects.** `signedUrls`, `multipart` and `validation` are each an object, or left out (`null` is read as left out). `false`, `0`, a string, `true` or an array fails `forRoot` with `STORAGE_INVALID_CONFIG` naming the group and repeating nothing of the value: ignoring it would boot without the protection that a toggle such as `validation: enabled && { ... }` was meant to switch on.
 
@@ -263,7 +263,6 @@ Options accepted by `forRoot` and `forRootAsync`:
 
 **`bodyIdleTimeoutMs`** covers the other direction: `requestTimeoutMs` ends when the response headers arrive, so a provider that stops sending in the middle of a download would leave the stream, its connection and the caller waiting without limit. After this much silence while a read is pending, the stream fails with `STORAGE_TIMEOUT` and `details.phase` set to `'body-idle'`, and the connection is released. The clock runs only while the caller is waiting for data, so a consumer that is slow to read, for example a response piped to a slow client, never trips it, and every chunk restarts it. It defaults to the value of `requestTimeoutMs`; `0` turns it off. It applies to `download` and `downloadBuffer`. A body that fails after its headers arrived (a reset connection) ends as a `StorageException` like any other failure of the provider (`STORAGE_PROVIDER_ERROR`, **503** when the connection was cut); with the guard off only `download()` is the exception, its stream erroring with the SDK's own error, while `downloadBuffer()` is mapped in both modes. A body that is a web `ReadableStream`, which the SDK's fetch handler answers with, is read through a Node stream over it, so the guard cancels it like any other; a body that is no stream at all (a `Blob`) fails the call with `STORAGE_PROVIDER_ERROR`.
 
-
 [aws-presigned-expiry]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html
 [aws-get-object]: https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html
 [aws-head-object]: https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html
@@ -275,14 +274,14 @@ Options accepted by `forRoot` and `forRootAsync`:
 
 ## 🧩 Provider Recipes
 
-| Recipe                                    | Provider            | Notes                                                                                 |
-| ----------------------------------------- | ------------------- | ------------------------------------------------------------------------------------- |
-| `providerRecipes.awsS3(...)`              | AWS S3              | Keeps the SDK default checksum mode (`'WHEN_SUPPORTED'`); sets SSE-AES256             |
-| `providerRecipes.cloudflareR2(...)`       | Cloudflare R2       | `customDomain` required; checksums `'WHEN_REQUIRED'`; `region: 'auto'`                |
-| `providerRecipes.backblazeB2(...)`        | Backblaze B2        | `forcePathStyle: false` (B2 supports virtual-hosted); checksums `'WHEN_REQUIRED'`     |
-| `providerRecipes.digitalOceanSpaces(...)` | DigitalOcean Spaces | Sets `cdnBaseUrl` to `*.cdn.digitaloceanspaces.com` and `defaultPublicRead: true`; checksums `'WHEN_REQUIRED'`      |
-| `providerRecipes.minio(...)`              | MinIO / self-hosted | `forcePathStyle: true`; checksums `'WHEN_REQUIRED'`; region defaults to `'us-east-1'` |
-| `providerRecipes.wasabi(...)`             | Wasabi Hot Cloud    | Virtual-hosted; checksums `'WHEN_REQUIRED'`                                           |
+| Recipe                                    | Provider            | Notes                                                                                                          |
+| ----------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `providerRecipes.awsS3(...)`              | AWS S3              | Keeps the SDK default checksum mode (`'WHEN_SUPPORTED'`); sets SSE-AES256                                      |
+| `providerRecipes.cloudflareR2(...)`       | Cloudflare R2       | `customDomain` required; checksums `'WHEN_REQUIRED'`; `region: 'auto'`                                         |
+| `providerRecipes.backblazeB2(...)`        | Backblaze B2        | `forcePathStyle: false` (B2 supports virtual-hosted); checksums `'WHEN_REQUIRED'`                              |
+| `providerRecipes.digitalOceanSpaces(...)` | DigitalOcean Spaces | Sets `cdnBaseUrl` to `*.cdn.digitaloceanspaces.com` and `defaultPublicRead: true`; checksums `'WHEN_REQUIRED'` |
+| `providerRecipes.minio(...)`              | MinIO / self-hosted | `forcePathStyle: true`; checksums `'WHEN_REQUIRED'`; region defaults to `'us-east-1'`                          |
+| `providerRecipes.wasabi(...)`             | Wasabi Hot Cloud    | Virtual-hosted; checksums `'WHEN_REQUIRED'`                                                                    |
 
 ### Provider Compatibility — The #1 Trap
 
@@ -326,7 +325,7 @@ const result = await storage.upload({
   contentType: 'image/jpeg',
   size: fileBuffer.length,
   metadata: { userId: '42' },
-  serverSideEncryption: 'AES256',
+  serverSideEncryption: 'AES256'
 })
 console.log(result.publicUrl) // https://...
 ```
@@ -353,7 +352,7 @@ await storage.upload({
   body: createReadStream('/tmp/video.mp4'),
   contentType: 'video/mp4',
   size: statSync('/tmp/video.mp4').size,
-  onProgress: (e) => console.log(`${e.loaded}/${e.total ?? '?'} bytes`),
+  onProgress: (e) => console.log(`${e.loaded}/${e.total ?? '?'} bytes`)
 })
 ```
 
@@ -386,7 +385,7 @@ const opts = {
   body: buf,
   contentType: 'image/png',
   size: buf.length,
-  idempotencyKey: 'order-42-avatar',
+  idempotencyKey: 'order-42-avatar'
 }
 
 const r1 = await storage.upload(opts)
@@ -425,7 +424,7 @@ async download(@Param('key') key: string, @Res() res: Response) {
 // Always pass `maxBytes`: without it the whole object is held in memory, however large it is.
 const { buffer, metadata } = await this.storage.downloadBuffer({
   key: 'docs/report.pdf',
-  maxBytes: 10 * 1024 * 1024,
+  maxBytes: 10 * 1024 * 1024
 })
 ```
 
@@ -440,10 +439,10 @@ is per call and has no default, so a backend that buffers should set it from wha
 `If-None-Match` with 304 ([AWS GetObject: "otherwise, return a `304 Not Modified` error"][aws-get-object])
 and a failing `If-Match` with 412, and the library turns them into typed errors:
 
-| Outcome | Error code | HTTP |
-|---|---|---|
-| `ifNoneMatch` equals the current ETag | `STORAGE_NOT_MODIFIED` | 304 |
-| `ifMatch` differs from the current ETag | `STORAGE_PRECONDITION_FAILED` | 412 |
+| Outcome                                 | Error code                    | HTTP |
+| --------------------------------------- | ----------------------------- | ---- |
+| `ifNoneMatch` equals the current ETag   | `STORAGE_NOT_MODIFIED`        | 304  |
+| `ifMatch` differs from the current ETag | `STORAGE_PRECONDITION_FAILED` | 412  |
 
 A 304 is therefore thrown, not returned: catch `StorageException` and branch on `code`. A `range`
 (`'bytes=0-99'`) returns the requested bytes, and the metadata describes the whole object.
@@ -465,7 +464,7 @@ await this.storage.upload({
   key: `${folder}/report.pdf`,
   body: buf,
   contentType,
-  abortSignal: controller.signal,
+  abortSignal: controller.signal
 })
 ```
 
@@ -503,7 +502,7 @@ import { SignedUrlService } from '@bymax-one/nest-storage'
 const result = await signedUrls.getDownloadUrl({
   key: 'invoices/2026-001.pdf',
   ttlSeconds: 900,
-  responseContentDisposition: 'attachment; filename="invoice.pdf"',
+  responseContentDisposition: 'attachment; filename="invoice.pdf"'
 })
 // result.url — share this with the client; expires at result.expiresAt
 ```
@@ -542,7 +541,7 @@ const { uploadId, partUrls, completeUrl } = await signedUrls.getMultipartUploadU
   key: 'videos/large.mp4',
   contentType: 'video/mp4',
   parts: 10,
-  ttlSeconds: 3600,
+  ttlSeconds: 3600
 })
 // Upload each part with the corresponding signed URL, then call CompleteMultipartUpload.
 ```
@@ -674,19 +673,19 @@ if (page1.nextContinuationToken) {
   const page2 = await storage.list({
     prefix: 'avatars/',
     maxKeys: 100,
-    continuationToken: page1.nextContinuationToken,
+    continuationToken: page1.nextContinuationToken
   })
 }
 ```
 
-| Option | Meaning |
-| --- | --- |
-| `prefix` | Only keys that start with it, after `keyPrefix` |
-| `maxKeys` | Page size, a whole number of at least `1`; above `1000` it is lowered to `1000` (the S3 maximum). Default `1000` |
-| `continuationToken` | The `nextContinuationToken` of the previous page |
-| `delimiter` | Groups keys under sub-prefixes: with `'/'`, objects below `avatars/2026/` are not listed, and `avatars/2026/` is returned in `commonPrefixes` instead |
-| `bucket` | Lists another bucket for this call |
-| `abortSignal` | Ends the call when it aborts, see Cancelling a call |
+| Option              | Meaning                                                                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prefix`            | Only keys that start with it, after `keyPrefix`                                                                                                       |
+| `maxKeys`           | Page size, a whole number of at least `1`; above `1000` it is lowered to `1000` (the S3 maximum). Default `1000`                                      |
+| `continuationToken` | The `nextContinuationToken` of the previous page                                                                                                      |
+| `delimiter`         | Groups keys under sub-prefixes: with `'/'`, objects below `avatars/2026/` are not listed, and `avatars/2026/` is returned in `commonPrefixes` instead |
+| `bucket`            | Lists another bucket for this call                                                                                                                    |
+| `abortSignal`       | Ends the call when it aborts, see Cancelling a call                                                                                                   |
 
 The result is `{ objects, commonPrefixes, isTruncated, nextContinuationToken? }`. Keys and prefixes come back
 relative to `keyPrefix`, so they can be passed to any other method as they are.
@@ -696,7 +695,7 @@ relative to `keyPrefix`, so they can be passed to any other method as they are.
 ```typescript
 const { etag } = await storage.copy({
   sourceKey: 'drafts/file.pdf',
-  destinationKey: 'published/file.pdf',
+  destinationKey: 'published/file.pdf'
 })
 ```
 
@@ -759,12 +758,12 @@ const removed = await lifecycle.remove('expire-tmp') // true; false when no rule
 
 **Provider support**
 
-| Provider                                   | Status                | Basis |
-| ------------------------------------------ | --------------------- | ----- |
-| MinIO (tested with the `pgsty/silo` image) | **Verified**          | The end-to-end suite applies an expiration rule and keeps unrelated rules through upsert, replace and remove. It does not accept a multipart-abort rule: the server answers HTTP 400 `InvalidArgument`, typed as `STORAGE_LIFECYCLE_REJECTED`, and the existing rules stay as they were. |
-| Cloudflare R2                              | **Verified (docs)**   | R2 documents the lifecycle calls and multipart-abort rules ([R2 object lifecycles][r2-lifecycles]); this repository does not run them against R2. |
-| AWS S3                                     | Documented, not run   | Follows the S3 API reference ([Put][aws-put-lifecycle], [Get][aws-get-lifecycle], [Delete][aws-delete-lifecycle]); no test here hits AWS. |
-| Backblaze B2, DigitalOcean Spaces, Wasabi  | **Unverified**        | Neither documented nor tested here. A provider without the API surfaces as `STORAGE_LIFECYCLE_UNSUPPORTED`. |
+| Provider                                   | Status              | Basis                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MinIO (tested with the `pgsty/silo` image) | **Verified**        | The end-to-end suite applies an expiration rule and keeps unrelated rules through upsert, replace and remove. It does not accept a multipart-abort rule: the server answers HTTP 400 `InvalidArgument`, typed as `STORAGE_LIFECYCLE_REJECTED`, and the existing rules stay as they were. |
+| Cloudflare R2                              | **Verified (docs)** | R2 documents the lifecycle calls and multipart-abort rules ([R2 object lifecycles][r2-lifecycles]); this repository does not run them against R2.                                                                                                                                        |
+| AWS S3                                     | Documented, not run | Follows the S3 API reference ([Put][aws-put-lifecycle], [Get][aws-get-lifecycle], [Delete][aws-delete-lifecycle]); no test here hits AWS.                                                                                                                                                |
+| Backblaze B2, DigitalOcean Spaces, Wasabi  | **Unverified**      | Neither documented nor tested here. A provider without the API surfaces as `STORAGE_LIFECYCLE_UNSUPPORTED`.                                                                                                                                                                              |
 
 Expiry timing is the provider's: R2 states that objects "will typically be removed from a bucket
 within 24 hours" of their expiry, and MinIO's scanner runs at low priority, so an object can outlive
@@ -775,7 +774,6 @@ its rule period.
 [aws-get-lifecycle]: https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetBucketLifecycleConfiguration.html
 [aws-delete-lifecycle]: https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeleteBucketLifecycle.html
 [r2-lifecycles]: https://developers.cloudflare.com/r2/buckets/object-lifecycles/
-
 
 ### Raw S3Client (Advanced)
 
@@ -809,11 +807,11 @@ BymaxStorageModule.forRootAsync({
       region: config.getOrThrow('AWS_REGION'),
       bucket: config.getOrThrow('AWS_BUCKET'),
       accessKeyId: config.getOrThrow('AWS_ACCESS_KEY_ID'),
-      secretAccessKey: config.getOrThrow('AWS_SECRET_ACCESS_KEY'),
+      secretAccessKey: config.getOrThrow('AWS_SECRET_ACCESS_KEY')
     }),
     keyPrefix: config.get('STORAGE_KEY_PREFIX'),
-    serverSideEncryption: 'AES256',
-  }),
+    serverSideEncryption: 'AES256'
+  })
 })
 ```
 
@@ -825,35 +823,35 @@ All errors are thrown as `StorageException extends HttpException`. The response 
 
 **What `details` repeats.** Only what the caller supplied in the request that failed: the `key` (without the module's `keyPrefix`), the per-call `bucket`, the `prefix` of a `list()`, the `sourceKey` and `destKey` of a `copy()`, and the media type of a refused upload (`type/subtype` without its parameters, left out when the `contentType` is not a single well-formed type). The others are strings of at most 1024 characters (S3's limit for a key) and are left out when longer or not a string. What the host set as configuration is never repeated: the module's `bucket` when the call did not name one, the `keyPrefix`, the `validation.mimeWhitelist` (a `STORAGE_MIME_NOT_ALLOWED` carries the refused media type and not the list) and the `region`.
 
-| Code                             | HTTP | When                                                                                                                                                                                                               |
-| -------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `STORAGE_NOT_CONFIGURED`         | 503  | Credentials missing and an operation was called                                                                                                                                                                    |
-| `STORAGE_KEY_INVALID`            | 400  | Empty key, null byte, path traversal (`..`), or key starts with `/`                                                                                                                                           |
-| `STORAGE_BODY_MISSING`           | 400  | `upload()` called without a body                                                                                                                                                                                   |
-| `STORAGE_CONTENT_TYPE_REQUIRED`  | 400  | `upload()` called without `contentType`                                                                                                                                                                            |
-| `STORAGE_MIME_NOT_ALLOWED`       | 415  | `contentType` outside `mimeWhitelist`, at upload or at presign                                                                                                                                                                            |
-| `STORAGE_SIZE_EXCEEDED`          | 413  | `size > maxSizeBytes`                                                                                                                                                                                              |
-| `STORAGE_VALIDATION_FAILED`      | 400  | `IUploadValidator` rejected the file, or a header-bound value is not a header value, or a per-call `bucket` or `abortSignal` is of the wrong kind (`details.field`, `details.reason`; the value is never repeated)                                                                                                                                                     |
-| `STORAGE_SCAN_INFECTED`          | 422  | Scanner returned `'infected'` (`details.threat`); `details.cleanup: 'failed'` means the object is still stored                                                                                                    |
-| `STORAGE_SCAN_INCONCLUSIVE`      | 422  | Scanner returned `'unknown'` and `rejectOnUnknown: true`, or a result that is not a recognised status                                                                                                                                                                 |
-| `STORAGE_OBJECT_NOT_FOUND`       | 404  | `head()`, `download()`, or `copy()` on a nonexistent key                                                                                                                                                           |
+| Code                             | HTTP | When                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| -------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STORAGE_NOT_CONFIGURED`         | 503  | Credentials missing and an operation was called                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `STORAGE_KEY_INVALID`            | 400  | Empty key, null byte, path traversal (`..`), or key starts with `/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `STORAGE_BODY_MISSING`           | 400  | `upload()` called without a body                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `STORAGE_CONTENT_TYPE_REQUIRED`  | 400  | `upload()` called without `contentType`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `STORAGE_MIME_NOT_ALLOWED`       | 415  | `contentType` outside `mimeWhitelist`, at upload or at presign                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `STORAGE_SIZE_EXCEEDED`          | 413  | `size > maxSizeBytes`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `STORAGE_VALIDATION_FAILED`      | 400  | `IUploadValidator` rejected the file, or a header-bound value is not a header value, or a per-call `bucket` or `abortSignal` is of the wrong kind (`details.field`, `details.reason`; the value is never repeated)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `STORAGE_SCAN_INFECTED`          | 422  | Scanner returned `'infected'` (`details.threat`); `details.cleanup: 'failed'` means the object is still stored                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `STORAGE_SCAN_INCONCLUSIVE`      | 422  | Scanner returned `'unknown'` and `rejectOnUnknown: true`, or a result that is not a recognised status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `STORAGE_OBJECT_NOT_FOUND`       | 404  | `head()`, `download()`, or `copy()` on a nonexistent key                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `STORAGE_PROVIDER_ERROR`         | 502  | The provider rejected the request (`AccessControlListNotSupported`, an `AccessDenied` on an object, any other rejection). **503** when it could not be reached (connection refused or reset, DNS failure) or answered with a server error (`SlowDown`, 500, 502, 504; not 501), which is worth retrying; **500** when it refused the credentials (`InvalidAccessKeyId`, `SignatureDoesNotMatch`), a deployment fault that a retry does not fix (a `HEAD` answer carries no body and so no code: a refused `head()` stays **502** with reason `rejected`, and the credentials case is not told apart there). `details` carries `awsCode`, `httpStatus`, `requestId` and a fixed `reason` (never the text of the driver or of the provider) plus the operation context (`op`, and the `bucket`, `key` or `prefix` the caller gave; see _What `details` repeats_) |
-| `STORAGE_SIGNED_URL_TTL_INVALID` | 400  | Per-request `ttlSeconds` ≤ 0                                                                                                                                                                                       |
-| `STORAGE_PART_TOO_SMALL`         | 400  | Never thrown: a `multipart.partSizeBytes` below 5 MiB fails at init as `STORAGE_INVALID_CONFIG`                                                                                                                                                                             |
-| `STORAGE_INVALID_PART_COUNT`     | 400  | `getMultipartUploadUrls()` with `parts` not an integer from 1 to 10 000 (`details.reason`; `details.provided` only when `parts` is a finite number)                                                                                                                                                  |
-| `STORAGE_BUCKET_UNDEFINED`       | 400  | Operation without a bucket and no default in config                                                                                                                                                                |
-| `STORAGE_MULTIPART_ABORTED`      | 500  | A multipart upload failed (**503** when the cause is an outage, as for `STORAGE_PROVIDER_ERROR`). `details.abort` is `'completed'` when the library aborted it, `'failed'` when the abort itself failed (logged as a warning, with what it threw): that upload then stays open on the provider until a lifecycle rule removes it |
-| `STORAGE_INVALID_CONFIG`         | 500  | `BymaxStorageModuleOptions` validation failed at initialization                                                                                                                                                    |
-| `STORAGE_TIMEOUT`                | 503  | An attempt got no response headers within `requestTimeoutMs`, a stream body of an upload stayed silent for `uploadIdleTimeoutMs` (`details.phase: 'source-idle'`), or a download body stayed silent for `bodyIdleTimeoutMs` (`details.phase: 'body-idle'`)                                                                                                                                                                                |
-| `STORAGE_LIFECYCLE_RULE_INVALID` | 400  | `BucketLifecycleService` input rejected: bad `id`, day count or `prefix`, or an id naming a rule outside `keyPrefix` (`details.reason`) |
-| `STORAGE_LIFECYCLE_UNSUPPORTED` | 501  | The provider does not implement the lifecycle API |
-| `STORAGE_LIFECYCLE_REJECTED` | 422  | The provider refused the lifecycle configuration |
-| `STORAGE_BUCKET_NOT_FOUND`       | 404  | The provider answered `NoSuchBucket` (any operation that gets an error body: `download()`, `upload()`, `list()`, `copy()`, `delete()`), or `checkBucket()` got a 404 |
-| `STORAGE_BUCKET_ACCESS_DENIED`   | 403  | `checkBucket()` got a 403: the credentials cannot use the bucket, or it does not exist and the credentials cannot list (S3 answers 403 to a caller without `s3:ListBucket`) |
-| `STORAGE_BUCKET_REGION_MISMATCH` | 500  | `checkBucket()` got a 301 or `PermanentRedirect`: the bucket lives in another region than the configured one |
-| `STORAGE_NOT_MODIFIED`           | 304  | `download()` with `ifNoneMatch` equal to the current ETag |
-| `STORAGE_PRECONDITION_FAILED`    | 412  | `download()` with `ifMatch` different from the current ETag |
-| `STORAGE_REQUEST_ABORTED`        | 499  | The call's `abortSignal` aborted, before or during the call (`details.reason` is the name of the signal's reason: `AbortError`, `TimeoutError`, ...; for a multipart upload `details.abort` says whether the upload was aborted on the provider) |
+| `STORAGE_SIGNED_URL_TTL_INVALID` | 400  | Per-request `ttlSeconds` ≤ 0                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `STORAGE_PART_TOO_SMALL`         | 400  | Never thrown: a `multipart.partSizeBytes` below 5 MiB fails at init as `STORAGE_INVALID_CONFIG`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `STORAGE_INVALID_PART_COUNT`     | 400  | `getMultipartUploadUrls()` with `parts` not an integer from 1 to 10 000 (`details.reason`; `details.provided` only when `parts` is a finite number)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `STORAGE_BUCKET_UNDEFINED`       | 400  | Operation without a bucket and no default in config                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `STORAGE_MULTIPART_ABORTED`      | 500  | A multipart upload failed (**503** when the cause is an outage, as for `STORAGE_PROVIDER_ERROR`). `details.abort` is `'completed'` when the library aborted it, `'failed'` when the abort itself failed (logged as a warning, with what it threw): that upload then stays open on the provider until a lifecycle rule removes it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `STORAGE_INVALID_CONFIG`         | 500  | `BymaxStorageModuleOptions` validation failed at initialization                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `STORAGE_TIMEOUT`                | 503  | An attempt got no response headers within `requestTimeoutMs`, a stream body of an upload stayed silent for `uploadIdleTimeoutMs` (`details.phase: 'source-idle'`), or a download body stayed silent for `bodyIdleTimeoutMs` (`details.phase: 'body-idle'`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `STORAGE_LIFECYCLE_RULE_INVALID` | 400  | `BucketLifecycleService` input rejected: bad `id`, day count or `prefix`, or an id naming a rule outside `keyPrefix` (`details.reason`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `STORAGE_LIFECYCLE_UNSUPPORTED`  | 501  | The provider does not implement the lifecycle API                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `STORAGE_LIFECYCLE_REJECTED`     | 422  | The provider refused the lifecycle configuration                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `STORAGE_BUCKET_NOT_FOUND`       | 404  | The provider answered `NoSuchBucket` (any operation that gets an error body: `download()`, `upload()`, `list()`, `copy()`, `delete()`), or `checkBucket()` got a 404                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `STORAGE_BUCKET_ACCESS_DENIED`   | 403  | `checkBucket()` got a 403: the credentials cannot use the bucket, or it does not exist and the credentials cannot list (S3 answers 403 to a caller without `s3:ListBucket`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `STORAGE_BUCKET_REGION_MISMATCH` | 500  | `checkBucket()` got a 301 or `PermanentRedirect`: the bucket lives in another region than the configured one                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `STORAGE_NOT_MODIFIED`           | 304  | `download()` with `ifNoneMatch` equal to the current ETag                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `STORAGE_PRECONDITION_FAILED`    | 412  | `download()` with `ifMatch` different from the current ETag                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `STORAGE_REQUEST_ABORTED`        | 499  | The call's `abortSignal` aborted, before or during the call (`details.reason` is the name of the signal's reason: `AbortError`, `TimeoutError`, ...; for a multipart upload `details.abort` says whether the upload was aborted on the provider)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 ```typescript
 import { StorageException, STORAGE_ERROR_CODES } from '@bymax-one/nest-storage'
@@ -894,22 +892,25 @@ import { StorageHealthIndicator, StorageMetrics } from '@bymax-one/nest-storage/
       endpoint: process.env.S3_ENDPOINT ?? '',
       region: 'us-east-1',
       bucket: 'uploads',
-      credentials: { accessKeyId: process.env.S3_KEY ?? '', secretAccessKey: process.env.S3_SECRET ?? '' },
-    }),
+      credentials: {
+        accessKeyId: process.env.S3_KEY ?? '',
+        secretAccessKey: process.env.S3_SECRET ?? ''
+      }
+    })
   ],
-  providers: [StorageMetrics, StorageHealthIndicator],
+  providers: [StorageMetrics, StorageHealthIndicator]
 })
 export class AppModule {}
 ```
 
 `@bymax-one/nest-core` finds both classes by their markers and calls `registerMetrics` on `StorageMetrics` once at bootstrap.
 
-| Metric | Type | Labels | What it counts |
-| --- | --- | --- | --- |
-| `bymax_storage_operations_total` | counter | `operation`, `outcome` | Operations that ended |
-| `bymax_storage_operation_duration_seconds` | histogram | `operation` | How long they took |
-| `bymax_storage_bytes_uploaded_total` | counter | none | Bytes sent by uploads that succeeded |
-| `bymax_storage_scans_total` | counter | `verdict` | File scans |
+| Metric                                     | Type      | Labels                 | What it counts                       |
+| ------------------------------------------ | --------- | ---------------------- | ------------------------------------ |
+| `bymax_storage_operations_total`           | counter   | `operation`, `outcome` | Operations that ended                |
+| `bymax_storage_operation_duration_seconds` | histogram | `operation`            | How long they took                   |
+| `bymax_storage_bytes_uploaded_total`       | counter   | none                   | Bytes sent by uploads that succeeded |
+| `bymax_storage_scans_total`                | counter   | `verdict`              | File scans                           |
 
 The labels come from closed sets, so the number of series never grows with traffic and no key, bucket, prefix or
 message is ever a label:
@@ -948,11 +949,11 @@ so a bucket that stops answering can still read `up` for up to 7 seconds.
 Spans start through `@opentelemetry/api` when it is installed and a tracer is registered; without it the operation
 runs as it is.
 
-| Span | Around |
-| --- | --- |
-| `storage.upload` | `upload()` |
+| Span                   | Around             |
+| ---------------------- | ------------------ |
+| `storage.upload`       | `upload()`         |
 | `storage.download_url` | `getDownloadUrl()` |
-| `storage.scan` | a file scan |
+| `storage.scan`         | a file scan        |
 
 Attributes are `bymax.storage.outcome` (the outcome above), `bymax.storage.multipart` (`upload` only: `true` or
 `false`) and `bymax.storage.scan_mode` (`scan` only: `pre-upload` or `post-upload`). A failed operation sets the
@@ -964,22 +965,22 @@ span status to error with the library error code, never its message.
 
 Every operational line the library writes is an **object** through the Nest `Logger`: an `event` code, a `message` with the library's own text, and the fields below. What the provider, the scanner or the host raised goes under `err`, as a fresh error built from its name, its provider code and its message (secrets masked, cut, control characters escaped); never into `message`, and never the SDK's own error, so no response, header or `cause` reaches a log. No field of an event carries the key you passed, the bucket, the endpoint or the region, except `storedKey` of `STORAGE_SCAN_CLEANUP_FAILED`, which an operator needs to remove the object. What the provider or the scanner wrote under `err` is their own text and can name the host, the key or the bucket. A host logger that throws does not change the call being logged. A host `LoggerService` method that is async and rejects is an unhandled rejection, and Node ends the process on it unless the application handles `unhandledRejection`: Nest's `Logger` drops the value a host method returns before the library can see it, so handle rejections inside your logger.
 
-| Code | Level | When | Fields |
-| --- | --- | --- | --- |
-| `STORAGE_TTL_CLAMPED` | warn | `signedUrls.maxTtlSeconds` is above the SigV4 limit and the limit is used | `configuredSeconds`, `appliedSeconds` |
-| `STORAGE_CREDENTIALS_MISSING` | warn | the module starts without credentials; operations then throw `STORAGE_NOT_CONFIGURED` | none |
-| `STORAGE_CLIENT_READY` | log | the S3 client is created | none |
-| `STORAGE_PROVIDER_CALL_FAILED` | warn | a call to the provider failed (a request you cancelled is not logged) | `operation`, `awsCode`, `httpStatus`, `requestId`, `reason`, `err` |
-| `STORAGE_MULTIPART_ABORT_FAILED` | warn | aborting a failed multipart upload failed, so the upload stays open on the provider | `err` |
-| `STORAGE_SCAN_INFECTED` | warn | the scanner said `infected` | `engine`, `threat`, `details` (the scanner's own, cut) |
-| `STORAGE_SCAN_INCONCLUSIVE_ACCEPTED` | warn | the scanner said `unknown` and `rejectOnUnknown` is off | `engine` |
-| `STORAGE_SCAN_INCONCLUSIVE_REJECTED` | warn | `unknown` with `rejectOnUnknown`, or a result outside the contract | `engine`, `status` (when unrecognised), `details` |
-| `STORAGE_SCAN_FAILED` | warn | the scanner threw | `err` |
-| `STORAGE_SCAN_TIMEOUT` | warn | the scan outlasted `scanner.timeoutMs` | `timeoutMs` |
-| `STORAGE_ROOT_GUARD_REFUSED` | warn | a scan was refused because the runtime differs from the one at load | none |
-| `STORAGE_SCAN_CLEANUP_FAILED` | error | the object a scan rejected could not be deleted and is still stored | `storedKey`, `cleanupFailure` |
-| `STORAGE_EXISTS_FAILED` | warn | `exists()` met a failure that is not a 404 and answered `false` | `err` |
-| `STORAGE_DELETE_NOT_FOUND` | warn | `delete()` found no such key (an idempotent no-op) | none |
+| Code                                 | Level | When                                                                                  | Fields                                                             |
+| ------------------------------------ | ----- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `STORAGE_TTL_CLAMPED`                | warn  | `signedUrls.maxTtlSeconds` is above the SigV4 limit and the limit is used             | `configuredSeconds`, `appliedSeconds`                              |
+| `STORAGE_CREDENTIALS_MISSING`        | warn  | the module starts without credentials; operations then throw `STORAGE_NOT_CONFIGURED` | none                                                               |
+| `STORAGE_CLIENT_READY`               | log   | the S3 client is created                                                              | none                                                               |
+| `STORAGE_PROVIDER_CALL_FAILED`       | warn  | a call to the provider failed (a request you cancelled is not logged)                 | `operation`, `awsCode`, `httpStatus`, `requestId`, `reason`, `err` |
+| `STORAGE_MULTIPART_ABORT_FAILED`     | warn  | aborting a failed multipart upload failed, so the upload stays open on the provider   | `err`                                                              |
+| `STORAGE_SCAN_INFECTED`              | warn  | the scanner said `infected`                                                           | `engine`, `threat`, `details` (the scanner's own, cut)             |
+| `STORAGE_SCAN_INCONCLUSIVE_ACCEPTED` | warn  | the scanner said `unknown` and `rejectOnUnknown` is off                               | `engine`                                                           |
+| `STORAGE_SCAN_INCONCLUSIVE_REJECTED` | warn  | `unknown` with `rejectOnUnknown`, or a result outside the contract                    | `engine`, `status` (when unrecognised), `details`                  |
+| `STORAGE_SCAN_FAILED`                | warn  | the scanner threw                                                                     | `err`                                                              |
+| `STORAGE_SCAN_TIMEOUT`               | warn  | the scan outlasted `scanner.timeoutMs`                                                | `timeoutMs`                                                        |
+| `STORAGE_ROOT_GUARD_REFUSED`         | warn  | a scan was refused because the runtime differs from the one at load                   | none                                                               |
+| `STORAGE_SCAN_CLEANUP_FAILED`        | error | the object a scan rejected could not be deleted and is still stored                   | `storedKey`, `cleanupFailure`                                      |
+| `STORAGE_EXISTS_FAILED`              | warn  | `exists()` met a failure that is not a 404 and answered `false`                       | `err`                                                              |
+| `STORAGE_DELETE_NOT_FOUND`           | warn  | `delete()` found no such key (an idempotent no-op)                                    | none                                                               |
 
 ---
 
@@ -1114,17 +1115,17 @@ never from request input) or give each tenant its own bucket and credentials.
 
 ## 🛡️ Security Table
 
-| Layer            | Control                                                                                              |
-| ---------------- | ---------------------------------------------------------------------------------------------------- |
-| Object keys      | One guard: `..`, a leading `/`, null bytes and empty keys refused before `keyPrefix` is prepended    |
-| Multi-tenancy    | `keyPrefix` is a namespace, not an access boundary; isolate with IAM policies or separate buckets     |
-| Credentials      | Injected options only; never read from `process.env`, never logged, never in an exception             |
+| Layer            | Control                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
+| Object keys      | One guard: `..`, a leading `/`, null bytes and empty keys refused before `keyPrefix` is prepended      |
+| Multi-tenancy    | `keyPrefix` is a namespace, not an access boundary; isolate with IAM policies or separate buckets      |
+| Credentials      | Injected options only; never read from `process.env`, never logged, never in an exception              |
 | Error payloads   | Provider code and message, status, request id and operation context; never credentials or a signed URL |
-| Presign lifetime | TTL capped by `signedUrls.maxTtlSeconds`                                                              |
-| Header values    | Tab, space and printable ASCII only; refused with `STORAGE_VALIDATION_FAILED` before any request      |
-| Encryption       | Server-side (AES256 / `aws:kms`), globally or per upload                                              |
-| Content          | MIME allowlist and size limit, then registered validators, then the scanner                           |
-| Supply chain     | `dependencies: {}`; see the repository's CI workflows for the scanners that run on it                 |
+| Presign lifetime | TTL capped by `signedUrls.maxTtlSeconds`                                                               |
+| Header values    | Tab, space and printable ASCII only; refused with `STORAGE_VALIDATION_FAILED` before any request       |
+| Encryption       | Server-side (AES256 / `aws:kms`), globally or per upload                                               |
+| Content          | MIME allowlist and size limit, then registered validators, then the scanner                            |
+| Supply chain     | `dependencies: {}`; see the repository's CI workflows for the scanners that run on it                  |
 
 ---
 
@@ -1132,7 +1133,7 @@ never from request input) or give each tenant its own bucket and credentials.
 
 ![Node.js 24+](https://img.shields.io/badge/Node.js-24%2B-339933?style=flat-square&logo=node.js&logoColor=white)
 ![NestJS 11](https://img.shields.io/badge/NestJS-11-E0234E?style=flat-square&logo=nestjs&logoColor=white)
-![AWS SDK v3](https://img.shields.io/badge/AWS%20SDK-v3%20(peer)-FF9900?style=flat-square&logo=amazons3&logoColor=white)
+![AWS SDK v3](<https://img.shields.io/badge/AWS%20SDK-v3%20(peer)-FF9900?style=flat-square&logo=amazons3&logoColor=white>)
 ![TypeScript 5 strict](https://img.shields.io/badge/TypeScript-5%20strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![tsup](https://img.shields.io/badge/build-tsup-000000?style=flat-square)
 ![Jest 30](https://img.shields.io/badge/tests-Jest%2030-C21325?style=flat-square&logo=jest&logoColor=white)
@@ -1162,19 +1163,19 @@ This is the index.
 
 ### `StorageService`
 
-| Method           | Signature                                                     | Notes                                                        |
-| ---------------- | ------------------------------------------------------------- | ------------------------------------------------------------ |
-| `upload`         | `(options: UploadOptions) => Promise<UploadResult>`           | Multipart via `@aws-sdk/lib-storage`; aborts on failure      |
-| `download`       | `(options: DownloadOptions) => Promise<{ stream, metadata }>` | Streaming; the body is never buffered                        |
-| `downloadBuffer` | `(options: DownloadBufferOptions) => Promise<{ buffer, metadata }>` | Buffers — set `maxBytes` to bound it; without it the whole object is held |
-| `head`           | `(key, options?) => Promise<ObjectMetadata>`                  | Metadata without transferring the body                       |
-| `exists`         | `(key, options?) => Promise<boolean>`                         | `head` reduced to a boolean; any non-404 failure is logged and returns `false`                                  |
-| `getPublicUrl`   | `(key, options?) => string`                                   | Composed, not signed — for buckets that are public by policy |
-| `delete`         | `(key, options?) => Promise<void>`                            | Idempotent for a missing object, as S3 delete is; a missing bucket rejects `STORAGE_BUCKET_NOT_FOUND` |
-| `deleteMany`     | `(keys: string[], options?) => Promise<DeleteManyResult>`     | Partial failures are reported, not thrown                    |
-| `list`           | `(options: ListOptions) => Promise<ListResult>`               | Paginated by continuation token                              |
-| `copy`           | `(options: CopyOptions) => Promise<{ etag }>`            | Server-side; the bytes never reach this process              |
-| `checkBucket`    | `(options?) => Promise<void>`                                 | One `HeadBucket` for a readiness check; resolves when the bucket is reachable, otherwise rejects `STORAGE_BUCKET_NOT_FOUND`, `STORAGE_BUCKET_ACCESS_DENIED`, `STORAGE_BUCKET_REGION_MISMATCH` or `STORAGE_TIMEOUT`; needs `s3:ListBucket`; never called at boot |
+| Method           | Signature                                                           | Notes                                                                                                                                                                                                                                                           |
+| ---------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `upload`         | `(options: UploadOptions) => Promise<UploadResult>`                 | Multipart via `@aws-sdk/lib-storage`; aborts on failure                                                                                                                                                                                                         |
+| `download`       | `(options: DownloadOptions) => Promise<{ stream, metadata }>`       | Streaming; the body is never buffered                                                                                                                                                                                                                           |
+| `downloadBuffer` | `(options: DownloadBufferOptions) => Promise<{ buffer, metadata }>` | Buffers — set `maxBytes` to bound it; without it the whole object is held                                                                                                                                                                                       |
+| `head`           | `(key, options?) => Promise<ObjectMetadata>`                        | Metadata without transferring the body                                                                                                                                                                                                                          |
+| `exists`         | `(key, options?) => Promise<boolean>`                               | `head` reduced to a boolean; any non-404 failure is logged and returns `false`                                                                                                                                                                                  |
+| `getPublicUrl`   | `(key, options?) => string`                                         | Composed, not signed — for buckets that are public by policy                                                                                                                                                                                                    |
+| `delete`         | `(key, options?) => Promise<void>`                                  | Idempotent for a missing object, as S3 delete is; a missing bucket rejects `STORAGE_BUCKET_NOT_FOUND`                                                                                                                                                           |
+| `deleteMany`     | `(keys: string[], options?) => Promise<DeleteManyResult>`           | Partial failures are reported, not thrown                                                                                                                                                                                                                       |
+| `list`           | `(options: ListOptions) => Promise<ListResult>`                     | Paginated by continuation token                                                                                                                                                                                                                                 |
+| `copy`           | `(options: CopyOptions) => Promise<{ etag }>`                       | Server-side; the bytes never reach this process                                                                                                                                                                                                                 |
+| `checkBucket`    | `(options?) => Promise<void>`                                       | One `HeadBucket` for a readiness check; resolves when the bucket is reachable, otherwise rejects `STORAGE_BUCKET_NOT_FOUND`, `STORAGE_BUCKET_ACCESS_DENIED`, `STORAGE_BUCKET_REGION_MISMATCH` or `STORAGE_TIMEOUT`; needs `s3:ListBucket`; never called at boot |
 
 > **`exists()` returns `false` for any failure that is not a 404** (a 403, a 5xx, a timeout), after
 > logging a warning, so a transient provider error reads as "absent". Do not use it to decide whether
@@ -1185,19 +1186,19 @@ This is the index.
 
 ### `SignedUrlService`
 
-| Method                   | Signature                                                                     | Notes                                                         |
-| ------------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `getDownloadUrl`         | `(options: SignedGetUrlOptions) => Promise<SignedUrlResult>`                  | GET presign                                                   |
+| Method                   | Signature                                                                     | Notes                                                                                                   |
+| ------------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `getDownloadUrl`         | `(options: SignedGetUrlOptions) => Promise<SignedUrlResult>`                  | GET presign                                                                                             |
 | `getUploadUrl`           | `(options: SignedPutUrlOptions) => Promise<SignedUrlResult>`                  | PUT presign; signs `Content-Type` (and `x-amz-acl` with `publicRead`) and returns the `requiredHeaders` |
-| `getMultipartUploadUrls` | `(options: MultipartUploadUrlsOptions) => Promise<MultipartUploadUrlsResult>` | One signed URL per part, plus the upload id and the completion URL                   |
+| `getMultipartUploadUrls` | `(options: MultipartUploadUrlsOptions) => Promise<MultipartUploadUrlsResult>` | One signed URL per part, plus the upload id and the completion URL                                      |
 
 ### `BucketLifecycleService`
 
-| Method   | Signature                                                              | Notes                                                                   |
-| -------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `get`    | `(options?) => Promise<BucketLifecycleRuleView[]>`                     | `[]` when the bucket has no configuration; filter prefixes are relative to `keyPrefix`; rules outside it carry `isOutsideKeyPrefix` |
-| `upsert` | `(rule: LifecycleRuleInput, options?) => Promise<void>`                | Read-modify-write; replaces the rule with the same id, keeps the rest   |
-| `remove` | `(id: string, options?) => Promise<boolean>`                           | `false` and no write for an unknown id; deletes the configuration when it removes the last rule |
+| Method   | Signature                                               | Notes                                                                                                                               |
+| -------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `get`    | `(options?) => Promise<BucketLifecycleRuleView[]>`      | `[]` when the bucket has no configuration; filter prefixes are relative to `keyPrefix`; rules outside it carry `isOutsideKeyPrefix` |
+| `upsert` | `(rule: LifecycleRuleInput, options?) => Promise<void>` | Read-modify-write; replaces the rule with the same id, keeps the rest                                                               |
+| `remove` | `(id: string, options?) => Promise<boolean>`            | `false` and no write for an unknown id; deletes the configuration when it removes the last rule                                     |
 
 ### Key normalization
 
@@ -1220,7 +1221,6 @@ when the provider reports them. A `ListedObject` holds `key`, `size`, `etag` and
 when reported.
 
 ### Exported types and constants
-
 
 - **Module configuration:** `BymaxStorageModuleOptions`, `BymaxStorageModuleAsyncOptions` (the
   `forRootAsync` shape: `imports`, `inject`, and one of `useFactory`, `useClass`, `useExisting`) and

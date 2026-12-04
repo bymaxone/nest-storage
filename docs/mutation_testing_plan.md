@@ -63,14 +63,14 @@ Suppressing a non-equivalent mutant to raise the score artificially is a critica
 
 The following files are held at the highest scrutiny and are verified at the `break: 100` threshold:
 
-| File | Security / correctness concern |
-|---|---|
-| `src/server/services/key-resolver.service.ts` | Path-traversal guard; keyPrefix isolation; any survivor here could allow a security bypass |
-| `src/server/config/validate-options.ts` + `resolved-options.ts` | Module-options validation; a survivor could allow malformed config to pass through |
-| `src/server/utils/ttl-clamp.ts` | Signed-URL TTL enforcement; a survivor could allow an unbounded TTL |
-| `src/server/utils/mime-match.ts` | MIME whitelist matching; a survivor could allow a blocked type through |
-| `src/server/utils/idempotency-cache.ts` | Cache key lookup and eviction; a survivor could cause incorrect deduplication |
-| `src/server/utils/header-utils.ts` | Content-Type normalisation; a survivor could misclassify a MIME type |
+| File                                                            | Security / correctness concern                                                             |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `src/server/services/key-resolver.service.ts`                   | Path-traversal guard; keyPrefix isolation; any survivor here could allow a security bypass |
+| `src/server/config/validate-options.ts` + `resolved-options.ts` | Module-options validation; a survivor could allow malformed config to pass through         |
+| `src/server/utils/ttl-clamp.ts`                                 | Signed-URL TTL enforcement; a survivor could allow an unbounded TTL                        |
+| `src/server/utils/mime-match.ts`                                | MIME whitelist matching; a survivor could allow a blocked type through                     |
+| `src/server/utils/idempotency-cache.ts`                         | Cache key lookup and eviction; a survivor could cause incorrect deduplication              |
+| `src/server/utils/header-utils.ts`                              | Content-Type normalisation; a survivor could misclassify a MIME type                       |
 
 These files target 100% mutation score. Survivors in these files block a release regardless of the global score.
 
@@ -106,15 +106,16 @@ The TypeScript checker plugin runs alongside mutation testing to reject type-inv
 
 ## Interpreting Results
 
-| Metric | Meaning |
-|---|---|
-| **Killed** | Mutant was caught by at least one test — good |
-| **Survived** | Mutant ran but no test detected the change — needs a new assertion or is an equivalent |
-| **No coverage** | Mutant was not reached by any test — indicates a coverage gap (should not happen with the 100% coverage gate) |
-| **Timeout** | Test exceeded the timeout when the mutant was active — treated as detected |
-| **Ignored / Disabled** | Suppressed inline with a documented reason |
+| Metric                 | Meaning                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Killed**             | Mutant was caught by at least one test — good                                                                 |
+| **Survived**           | Mutant ran but no test detected the change — needs a new assertion or is an equivalent                        |
+| **No coverage**        | Mutant was not reached by any test — indicates a coverage gap (should not happen with the 100% coverage gate) |
+| **Timeout**            | Test exceeded the timeout when the mutant was active — treated as detected                                    |
+| **Ignored / Disabled** | Suppressed inline with a documented reason                                                                    |
 
 A **Survived** result is always either:
+
 1. A real assertion gap → add or strengthen a test assertion.
 2. A provable equivalent → suppress inline with a written reason.
 

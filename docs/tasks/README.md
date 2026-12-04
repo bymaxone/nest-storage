@@ -11,27 +11,27 @@ Tasks live **one file per phase** in this folder (`phase-NN-<slug>.md`), followi
 
 ## Phase files (folder index)
 
-| Phase | File | Tasks | Status |
-|---|---|---|---|
-| 1 | [`phase-01-foundation-s3-client-config.md`](./phase-01-foundation-s3-client-config.md) | 17 / 17 | ✅ Done |
-| 2 | [`phase-02-upload-download.md`](./phase-02-upload-download.md) | 14 / 14 | ✅ Done |
-| 3 | [`phase-03-signed-urls-validation-scanner.md`](./phase-03-signed-urls-validation-scanner.md) | 12 / 12 | ✅ Done |
-| 4 | [`phase-04-listing-async-e2e-mutation.md`](./phase-04-listing-async-e2e-mutation.md) | 12 / 12 | ✅ Done |
-| 5 | [`phase-05-release.md`](./phase-05-release.md) | 8 / 9 | 🟡 Partial |
-| | **Total** | **63 / 64** | 🟡 Partial |
+| Phase | File                                                                                         | Tasks       | Status     |
+| ----- | -------------------------------------------------------------------------------------------- | ----------- | ---------- |
+| 1     | [`phase-01-foundation-s3-client-config.md`](./phase-01-foundation-s3-client-config.md)       | 17 / 17     | ✅ Done    |
+| 2     | [`phase-02-upload-download.md`](./phase-02-upload-download.md)                               | 14 / 14     | ✅ Done    |
+| 3     | [`phase-03-signed-urls-validation-scanner.md`](./phase-03-signed-urls-validation-scanner.md) | 12 / 12     | ✅ Done    |
+| 4     | [`phase-04-listing-async-e2e-mutation.md`](./phase-04-listing-async-e2e-mutation.md)         | 12 / 12     | ✅ Done    |
+| 5     | [`phase-05-release.md`](./phase-05-release.md)                                               | 8 / 9       | 🟡 Partial |
+|       | **Total**                                                                                    | **63 / 64** | 🟡 Partial |
 
 ---
 
 ## Status legend
 
-| Symbol | Meaning |
-|---|---|
-| 📋 | ToDo |
-| 🔄 | In Progress |
-| 👀 | Review |
-| ✅ | Done |
-| ⛔ | Blocked |
-| 🟡 | Partial |
+| Symbol | Meaning     |
+| ------ | ----------- |
+| 📋     | ToDo        |
+| 🔄     | In Progress |
+| 👀     | Review      |
+| ✅     | Done        |
+| ⛔     | Blocked     |
+| 🟡     | Partial     |
 
 Task sizes: **S** (< ~100 LoC), **M** (~100–250), **L** (~250+). Priorities: **P0** (blocking), **P1** (important), **P2** (nice-to-have).
 
@@ -42,15 +42,19 @@ Task sizes: **S** (< ~100 LoC), **M** (~100–250), **L** (~250+). Priorities: *
 > **Read this before executing any task.**
 
 ### Token economy
+
 1. **Do not load a whole phase file** — jump to your task's anchor (e.g. `#task-2-5`); use `Read` with `offset`/`limit`.
 2. **Do not load the plan or spec entirely** — each task lists "REQUIRED READING" with exact sections; read only those.
 3. **Do not load sibling libs entirely** (`nest-auth`/`nest-logger`/`nest-cache`) — copy only the specific file a task references.
 
 ### Phase execution mode (`/bymax-workflow:task phase <N>`)
+
 - Resolve the phase's tasks in dependency order (the `Depends on` column), execute sequentially, and after each task confirm `Status: ✅` was applied. The phase closes when all its tasks are done and the §1.7 Done criteria hold.
 
 ### Self-update protocol (mandatory at the end of each task)
+
 Update **these places**, then the cross-doc rows:
+
 1. The task block's **Status** + tick its acceptance criteria.
 2. The phase file's **Task index** row + the header **Progress** counter (`X / Y`).
 3. The phase file's **Completion log** (append `- <id> ✅ <YYYY-MM-DD> — <summary>`).
@@ -58,6 +62,7 @@ Update **these places**, then the cross-doc rows:
 5. Commit with Conventional Commits: `<type>(storage): <subject> (<phase>.<task>)` — **no `Co-Authored-By` trailer**.
 
 ### Blocked / review
+
 - Blocked → `Status: ⛔`, add `> **Blocker:** …` under the task header, no destructive commit.
 - Acceptance fails after 2 red-green cycles → `Status: 👀` + an inline note.
 

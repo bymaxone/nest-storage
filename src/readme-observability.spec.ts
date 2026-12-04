@@ -38,7 +38,7 @@ describe('the README observability section', () => {
     new StorageMetrics(new StorageMetricsTally()).registerMetrics(registry)
     const registered = (await registry.getMetricsAsJSON()).map((metric) => metric.name).sort()
 
-    const rows = [...section.matchAll(/^\| `(bymax_storage_[a-z_]+)` \|/gm)].map(
+    const rows = [...section.matchAll(/^\| `(bymax_storage_[a-z_]+)`\s*\|/gm)].map(
       (match) => match[1]
     )
 
@@ -57,7 +57,7 @@ describe('the README observability section', () => {
       ...(/StorageSpanName =([^\n]+)/.exec(tracing)?.[1] ?? '').matchAll(/'(storage\.[a-z_]+)'/g)
     ].map((match) => match[1])
 
-    const rows = [...section.matchAll(/^\| `(storage\.[a-z_]+)` \|/gm)].map((match) => match[1])
+    const rows = [...section.matchAll(/^\| `(storage\.[a-z_]+)`\s*\|/gm)].map((match) => match[1])
 
     expect(started).toHaveLength(3)
     expect(rows).toEqual(started)
