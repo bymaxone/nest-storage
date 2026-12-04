@@ -19,7 +19,7 @@ It also stands up the real **end-to-end** suite: Jest spins up a MinIO container
 1. **TDD — test-first.** For every implementation file (or method added to `storage.service.ts`), write the co-located `*.spec.ts` seed first, watch it fail, then implement to green. The implementation tasks drive each file to **100% line/branch coverage**; the dedicated test task (4.7) hardens those specs with the full edge-case matrix, and the e2e tasks (4.8, 4.9, 4.11) prove behaviour against live MinIO.
 2. **Coverage floor = 100% line/branch on every file implemented in this phase** (the Bymax library floor — not 80%, not 95%). The phase release gate `test:cov:all` enforces **100% global** via `jest.coverage.config.ts`.
 3. **Mutation testing baseline this phase.** Stryker thresholds **high 100 / low 95 / break 95**; establish the baseline and document any provably-equivalent mutant inline with `// Stryker disable next-line <Mutator>: <reason>` (notably the AWS-error message strings in `try/catch` blocks).
-4. **English-only and timeless comments.** No `Phase N` / `Task X` / roadmap-stage references inside any source, JSDoc (`@param`/`@returns`/`@throws`), inline note, or TODO. Explain *what* and *why*, never *which roadmap stage*.
+4. **English-only and timeless comments.** No `Phase N` / `Task X` / roadmap-stage references inside any source, JSDoc (`@param`/`@returns`/`@throws`), inline note, or TODO. Explain _what_ and _why_, never _which roadmap stage_.
 5. **`@fileoverview` + `@layer` header on every new file** (config recipes → `@layer server/config`, services → `@layer server/services`, e2e fixtures → `@layer test/e2e`).
 6. **Clean Code sizing.** Functions ≤ 50 lines; files ≤ 800 lines (200–400 typical). One responsibility per file/function.
 7. **Official-docs-first (context7) before any AWS SDK API.** Re-verify `@aws-sdk/client-s3` (`ListObjectsV2Command`, `CopyObjectCommand`, `DeleteObjectsCommand`, `paginateListObjectsV2`, `CreateBucketCommand`) and `@aws-sdk/lib-storage` against the current docs before coding.
@@ -45,20 +45,20 @@ It also stands up the real **end-to-end** suite: Jest spins up a MinIO container
 
 ## Task index
 
-| ID | Task | Status | Priority | Size | Depends on |
-|---|---|---|---|---|---|
-| 4.1 | `StorageService.list()` — paginated listing + `commonPrefixes` | ✅ Done | P0 | M | 2.5 |
-| 4.2 | `StorageService.copy()` — server-side copy | ✅ Done | P1 | S | 2.5 |
-| 4.3 | `StorageService.deleteMany()` — batch delete (chunked ≤ 1000) | ✅ Done | P0 | M | 2.5 |
-| 4.4 | Provider Recipes (AWS, DO Spaces, R2, B2, MinIO, Wasabi) | ✅ Done | P1 | M | 1.9 |
-| 4.5 | Barrel — export `providerRecipes` | ✅ Done | P1 | S | 4.1, 4.2, 4.3, 4.4 |
-| 4.6 | `BymaxStorageModule.forRootAsync()` | ✅ Done | P0 | M | 1.15, 2.10, 3.7 |
-| 4.7 | Unit tests — list / copy / deleteMany / recipes / forRootAsync | ✅ Done | P0 | L | 4.1, 4.2, 4.3, 4.4, 4.6 |
-| 4.8 | E2E fixtures — MinIO via Testcontainers | ✅ Done | P0 | S | 4.6 |
-| 4.9 | E2E specs against MinIO (basic / multipart / signed / list / validation) | ✅ Done | P0 | L | 4.8 |
-| 4.10 | Mutation testing baseline (Stryker) | ✅ Done | P1 | S | 4.7, 4.9 |
-| 4.11 | `forRootAsync` E2E async-config spec | ✅ Done | P1 | S | 4.6, 4.8 |
-| 4.12 | Phase validation + release gate (`test:cov:all` 100%) | ✅ Done | P0 | M | 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10, 4.11 |
+| ID   | Task                                                                     | Status  | Priority | Size | Depends on                                              |
+| ---- | ------------------------------------------------------------------------ | ------- | -------- | ---- | ------------------------------------------------------- |
+| 4.1  | `StorageService.list()` — paginated listing + `commonPrefixes`           | ✅ Done | P0       | M    | 2.5                                                     |
+| 4.2  | `StorageService.copy()` — server-side copy                               | ✅ Done | P1       | S    | 2.5                                                     |
+| 4.3  | `StorageService.deleteMany()` — batch delete (chunked ≤ 1000)            | ✅ Done | P0       | M    | 2.5                                                     |
+| 4.4  | Provider Recipes (AWS, DO Spaces, R2, B2, MinIO, Wasabi)                 | ✅ Done | P1       | M    | 1.9                                                     |
+| 4.5  | Barrel — export `providerRecipes`                                        | ✅ Done | P1       | S    | 4.1, 4.2, 4.3, 4.4                                      |
+| 4.6  | `BymaxStorageModule.forRootAsync()`                                      | ✅ Done | P0       | M    | 1.15, 2.10, 3.7                                         |
+| 4.7  | Unit tests — list / copy / deleteMany / recipes / forRootAsync           | ✅ Done | P0       | L    | 4.1, 4.2, 4.3, 4.4, 4.6                                 |
+| 4.8  | E2E fixtures — MinIO via Testcontainers                                  | ✅ Done | P0       | S    | 4.6                                                     |
+| 4.9  | E2E specs against MinIO (basic / multipart / signed / list / validation) | ✅ Done | P0       | L    | 4.8                                                     |
+| 4.10 | Mutation testing baseline (Stryker)                                      | ✅ Done | P1       | S    | 4.7, 4.9                                                |
+| 4.11 | `forRootAsync` E2E async-config spec                                     | ✅ Done | P1       | S    | 4.6, 4.8                                                |
+| 4.12 | Phase validation + release gate (`test:cov:all` 100%)                    | ✅ Done | P0       | M    | 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10, 4.11 |
 
 ---
 
@@ -93,7 +93,7 @@ Add `list(options: ListOptions): Promise<ListResult>` to `StorageService` using 
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS release engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — a production-grade NestJS storage library over an
@@ -148,7 +148,7 @@ Completion Protocol (after you finish):
 5. Update Phase 4's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add StorageService.list paginated (4.1)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -180,7 +180,7 @@ Add `copy()` to `StorageService` using `CopyObjectCommand`. It performs a server
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS release engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -227,7 +227,7 @@ Completion Protocol (after you finish):
 5. Update Phase 4's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add StorageService.copy (4.2)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -259,7 +259,7 @@ Add `deleteMany(keys, options?)` to `StorageService` using `DeleteObjectsCommand
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS release engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -307,7 +307,7 @@ Completion Protocol (after you finish):
 5. Update Phase 4's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add StorageService.deleteMany batched (4.3)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -341,7 +341,7 @@ Create `providerRecipes` — a frozen object of six strongly-typed factories tha
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS release engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -403,7 +403,7 @@ Completion Protocol (after you finish):
 5. Update Phase 4's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add Provider Recipes for six providers (4.4)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -431,7 +431,7 @@ Expose `providerRecipes` from the server barrel and confirm the public type surf
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS release engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -470,7 +470,7 @@ Completion Protocol (after you finish):
 5. Update Phase 4's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): export providerRecipes from server barrel (4.5)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -502,7 +502,7 @@ Add the canonical NestJS `forRootAsync()` to `BymaxStorageModule`, supporting `u
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS release engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -558,7 +558,7 @@ Completion Protocol (after you finish):
 5. Update Phase 4's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add BymaxStorageModule.forRootAsync (4.6)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -592,7 +592,7 @@ Harden the five seed specs into the full edge-case matrix and drive every file a
 
 #### Agent prompt
 
-````
+```
 You are a senior test engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -640,7 +640,7 @@ Completion Protocol (after you finish):
 5. Update Phase 4's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `test(storage): add unit tests for list/copy/deleteMany/recipes/forRootAsync (4.7)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -671,7 +671,7 @@ Create the e2e fixture that starts a MinIO container via Testcontainers, creates
 
 #### Agent prompt
 
-````
+```
 You are a senior test engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -722,7 +722,7 @@ Completion Protocol (after you finish):
 5. Update Phase 4's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `test(storage): add e2e fixtures (Testcontainers MinIO) (4.8)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -756,7 +756,7 @@ Five end-to-end spec files exercising the full library against a live MinIO cont
 
 #### Agent prompt
 
-````
+```
 You are a senior test engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -807,7 +807,7 @@ Completion Protocol (after you finish):
 5. Update Phase 4's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `test(storage): add e2e specs against MinIO (4.9)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -837,7 +837,7 @@ Run Stryker to establish the mutation-testing baseline for the library. Validate
 
 #### Agent prompt
 
-````
+```
 You are a senior test/release engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -881,7 +881,7 @@ Completion Protocol (after you finish):
 5. Update Phase 4's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `test(storage): establish mutation testing baseline (4.10)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -910,7 +910,7 @@ An end-to-end spec proving `forRootAsync()` works against live MinIO: a stub `Co
 
 #### Agent prompt
 
-````
+```
 You are a senior test engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -952,7 +952,7 @@ Completion Protocol (after you finish):
 5. Update Phase 4's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `test(storage): add forRootAsync e2e async-config spec (4.11)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -984,7 +984,7 @@ Consolidated gate for the phase: the full static + coverage + e2e + build + size
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS release engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -1027,7 +1027,7 @@ Completion Protocol (after you finish):
 5. Update Phase 4's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `chore(storage): finalize listing/async/e2e/mutation gate (4.12)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 

@@ -55,13 +55,13 @@ NestJS applications in the Bymax ecosystem that store files; multi-tenant applic
 
 ### 1.4 Distribution
 
-| Aspect        | Detail                                   |
-| ------------- | ---------------------------------------- |
-| Registry      | Public npm (`@bymax-one/nest-storage`)   |
-| License       | MIT                                      |
-| Runtime       | Node.js 24+                              |
-| Framework     | NestJS 11+                               |
-| Subpaths      | `.` (server), `./shared`                 |
+| Aspect    | Detail                                 |
+| --------- | -------------------------------------- |
+| Registry  | Public npm (`@bymax-one/nest-storage`) |
+| License   | MIT                                    |
+| Runtime   | Node.js 24+                            |
+| Framework | NestJS 11+                             |
+| Subpaths  | `.` (server), `./shared`               |
 
 ### 1.5 Design Principles
 
@@ -199,10 +199,10 @@ Three options were evaluated: (A) a separate SDK per provider — multiplies pee
 }
 ```
 
-| Subpath        | Description                                          | Dependencies        |
-| -------------- | ---------------------------------------------------- | ------------------- |
-| `.` (server)   | Dynamic module, services, interfaces                 | NestJS, @aws-sdk/*  |
-| `./shared`     | Types, constants, error codes                        | Zero                |
+| Subpath      | Description                          | Dependencies       |
+| ------------ | ------------------------------------ | ------------------ |
+| `.` (server) | Dynamic module, services, interfaces | NestJS, @aws-sdk/* |
+| `./shared`   | Types, constants, error codes        | Zero               |
 
 ### 3.3 Public exports
 
@@ -337,16 +337,16 @@ export interface BymaxStorageModuleOptions {
 
 **Main defaults** (all others are optional with sensible defaults — the JSDoc on the interface above covers each one):
 
-| Category         | Defaults                                                                                    |
-| ---------------- | ------------------------------------------------------------------------------------------- |
-| URL/ACL          | `forcePathStyle: false`, `defaultPublicRead: false`                                         |
-| Headers          | `defaultCacheControl: 'public, max-age=31536000, immutable'`, `defaultContentDisposition: 'inline'` |
-| Signed URLs      | `defaultGetTtlSeconds: 300`, `defaultPutTtlSeconds: 300`, `maxTtlSeconds: 604800` (7 days)  |
-| Multipart        | `thresholdBytes: 5_242_880` (5 MB), `partSizeBytes: 5_242_880`, `queueSize: 4`              |
-| Scanner          | `mode: 'pre-upload'`, `rejectOnUnknown: false`                                              |
-| Integrity        | `requestChecksumCalculation: 'WHEN_SUPPORTED'`, `responseChecksumValidation: 'WHEN_SUPPORTED'` (non-AWS recipes override to `'WHEN_REQUIRED'`) |
-| Network          | `maxAttempts: 3` (AWS SDK v3), `requestTimeoutMs: 30_000`, `uploadIdleTimeoutMs` and `bodyIdleTimeoutMs` (each = `requestTimeoutMs`) |
-| Optional         | `keyPrefix`, `publicBaseUrl`, `cdnBaseUrl`, `validation.*`, `scanner.*`, `serverSideEncryption`, `kmsKeyId` |
+| Category    | Defaults                                                                                                                                       |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| URL/ACL     | `forcePathStyle: false`, `defaultPublicRead: false`                                                                                            |
+| Headers     | `defaultCacheControl: 'public, max-age=31536000, immutable'`, `defaultContentDisposition: 'inline'`                                            |
+| Signed URLs | `defaultGetTtlSeconds: 300`, `defaultPutTtlSeconds: 300`, `maxTtlSeconds: 604800` (7 days)                                                     |
+| Multipart   | `thresholdBytes: 5_242_880` (5 MB), `partSizeBytes: 5_242_880`, `queueSize: 4`                                                                 |
+| Scanner     | `mode: 'pre-upload'`, `rejectOnUnknown: false`                                                                                                 |
+| Integrity   | `requestChecksumCalculation: 'WHEN_SUPPORTED'`, `responseChecksumValidation: 'WHEN_SUPPORTED'` (non-AWS recipes override to `'WHEN_REQUIRED'`) |
+| Network     | `maxAttempts: 3` (AWS SDK v3), `requestTimeoutMs: 30_000`, `uploadIdleTimeoutMs` and `bodyIdleTimeoutMs` (each = `requestTimeoutMs`)           |
+| Optional    | `keyPrefix`, `publicBaseUrl`, `cdnBaseUrl`, `validation.*`, `scanner.*`, `serverSideEncryption`, `kmsKeyId`                                    |
 
 ### 4.3 Provider Recipes
 
@@ -366,7 +366,7 @@ const options = providerRecipes.cloudflareR2({
   accountId: process.env.CF_ACCOUNT_ID!,
   bucket: process.env.CF_BUCKET!,
   accessKeyId: process.env.CF_ACCESS_KEY_ID!,
-  secretAccessKey: process.env.CF_SECRET_ACCESS_KEY!,
+  secretAccessKey: process.env.CF_SECRET_ACCESS_KEY!
 })
 ```
 
@@ -464,18 +464,18 @@ BymaxStorageModule.forRootAsync({
     bucket: config.getOrThrow('STORAGE_BUCKET'),
     credentials: {
       accessKeyId: config.getOrThrow('STORAGE_ACCESS_KEY_ID'),
-      secretAccessKey: config.getOrThrow('STORAGE_SECRET_ACCESS_KEY'),
+      secretAccessKey: config.getOrThrow('STORAGE_SECRET_ACCESS_KEY')
     },
     forcePathStyle: config.get('STORAGE_FORCE_PATH_STYLE') === 'true',
     cdnBaseUrl: config.get('STORAGE_CDN_BASE_URL'),
     defaultPublicRead: true,
     validation: {
       mimeWhitelist: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
-      maxSizeBytes: 10 * 1024 * 1024,
+      maxSizeBytes: 10 * 1024 * 1024
     },
     signedUrls: { defaultGetTtlSeconds: 300, maxTtlSeconds: 3600 },
-    serverSideEncryption: 'AES256',
-  }),
+    serverSideEncryption: 'AES256'
+  })
 })
 ```
 
@@ -507,13 +507,18 @@ export class StorageService {
   }>
 
   /** Buffer (files < 10 MB only). For large files use download() stream. */
-  downloadBuffer(options: DownloadBufferOptions): Promise<{ buffer: Buffer; metadata: ObjectMetadata }>
+  downloadBuffer(
+    options: DownloadBufferOptions
+  ): Promise<{ buffer: Buffer; metadata: ObjectMetadata }>
 
   /** Idempotent delete: does not throw if the object does not exist, just logs a warning. */
   delete(key: string, options?: { bucket?: string; abortSignal?: AbortSignal }): Promise<void>
 
   /** Batch delete (up to 1000 keys — S3 API limit). Returns failures individually. */
-  deleteMany(keys: string[], options?: { bucket?: string }): Promise<{
+  deleteMany(
+    keys: string[],
+    options?: { bucket?: string }
+  ): Promise<{
     deleted: string[]
     failed: Array<{ key: string; error: string }>
   }>
@@ -522,7 +527,10 @@ export class StorageService {
   list(options: ListOptions): Promise<ListResult>
 
   /** HEAD — metadata without downloading. @throws STORAGE_OBJECT_NOT_FOUND. */
-  head(key: string, options?: { bucket?: string; abortSignal?: AbortSignal }): Promise<ObjectMetadata>
+  head(
+    key: string,
+    options?: { bucket?: string; abortSignal?: AbortSignal }
+  ): Promise<ObjectMetadata>
 
   /** False on 404; a warning and false on any other error (403, 5xx, timeout), so a transient failure reads as absent. A missing bucket also reads as false (HEAD has no body). */
   exists(key: string, options?: { bucket?: string; abortSignal?: AbortSignal }): Promise<boolean>
@@ -651,8 +659,8 @@ await storageService.upload({
   key: 'large/video.mp4',
   body: createReadStream('/tmp/video.mp4'),
   contentType: 'video/mp4',
-  size: 250 * 1024 * 1024,                  // optional, enables optimized multipart
-  onProgress: (e) => console.log(`Loaded: ${e.loaded}`),
+  size: 250 * 1024 * 1024, // optional, enables optimized multipart
+  onProgress: (e) => console.log(`Loaded: ${e.loaded}`)
 })
 ```
 
@@ -753,8 +761,10 @@ export interface SignedUrlResult {
 export class BucketLifecycleService {
   get(options?: { bucket?: string }): Promise<BucketLifecycleRuleView[]>
   upsert(
-    rule: { id: string; prefix: string; expirationDays: number } | { id: string; prefix: string; abortIncompleteMultipartDays: number },
-    options?: { bucket?: string },
+    rule:
+      | { id: string; prefix: string; expirationDays: number }
+      | { id: string; prefix: string; abortIncompleteMultipartDays: number },
+    options?: { bucket?: string }
   ): Promise<void>
   remove(id: string, options?: { bucket?: string }): Promise<boolean>
 }
@@ -803,7 +813,9 @@ Case-insensitive comparison, supports `*` in the subtype.
 ### 8.3 Size limit
 
 ```typescript
-validation: { maxSizeBytes: 10 * 1024 * 1024 }
+validation: {
+  maxSizeBytes: 10 * 1024 * 1024
+}
 ```
 
 When `body` is a stream without a `size`, validates what it knows. For large streams, the multipart `Upload` aborts on the first out-of-limit part (cost: parts already sent must be paid for).
@@ -949,10 +961,12 @@ export class AdvancedStorageOps {
   constructor(@Inject(BYMAX_STORAGE_S3_CLIENT) private readonly s3: S3Client) {}
 
   async setLifecyclePolicy(bucket: string) {
-    await this.s3.send(new PutBucketLifecycleConfigurationCommand({
-      Bucket: bucket,
-      LifecycleConfiguration: { /* ... */ },
-    }))
+    await this.s3.send(
+      new PutBucketLifecycleConfigurationCommand({
+        Bucket: bucket,
+        LifecycleConfiguration: {/* ... */}
+      })
+    )
   }
 }
 ```
@@ -982,9 +996,11 @@ export class StorageException extends HttpException {
     code: keyof typeof STORAGE_ERROR_CODES,
     /** Defaults to `STORAGE_ERROR_STATUS[code]` (the §12.2 HTTP column). Pass only to override. */
     statusCode: HttpStatus = STORAGE_ERROR_STATUS[code],
-    details?: Record<string, unknown>,
+    details?: Record<string, unknown>
   ) {
-    const body: StorageErrorResponse = { error: { code, message: STORAGE_ERROR_MESSAGES[code], details } }
+    const body: StorageErrorResponse = {
+      error: { code, message: STORAGE_ERROR_MESSAGES[code], details }
+    }
     super(body, statusCode)
   }
 }
@@ -994,32 +1010,32 @@ export class StorageException extends HttpException {
 
 ### 12.2 Code table
 
-| Code                              | HTTP | When it occurs                                                                             |
-| --------------------------------- | ---- | ------------------------------------------------------------------------------------------ |
-| `STORAGE_NOT_CONFIGURED`          | 503  | Credentials missing and an operation was called                                            |
-| `STORAGE_KEY_INVALID`             | 400  | Empty key, null byte, path traversal (`..`), or key starts with `/`                   |
-| `STORAGE_BODY_MISSING`            | 400  | `upload()` without body                                                                    |
-| `STORAGE_CONTENT_TYPE_REQUIRED`   | 400  | `upload()` without `contentType`                                                           |
-| `STORAGE_MIME_NOT_ALLOWED`        | 415  | `contentType` outside `mimeWhitelist`                                                      |
-| `STORAGE_SIZE_EXCEEDED`           | 413  | `size > maxSizeBytes`                                                                      |
-| `STORAGE_VALIDATION_FAILED`       | 400  | `IUploadValidator` rejected (`details.reason`)                                             |
-| `STORAGE_SCAN_INFECTED`           | 422  | Scanner returned `'infected'` (`details.threat`)                                           |
-| `STORAGE_SCAN_INCONCLUSIVE`       | 422  | Scanner returned `'unknown'` and `rejectOnUnknown: true`                                   |
-| `STORAGE_OBJECT_NOT_FOUND`        | 404  | `head()`, `download()`, or `copy()` on a nonexistent key                                   |
-| `STORAGE_PROVIDER_ERROR`          | 502  | The provider rejected the request; 503 when it was unreachable or answered a server error (not 501), 500 when it refused the credentials; `details.awsCode`, `httpStatus`, `requestId` |
-| `STORAGE_SIGNED_URL_TTL_INVALID`  | 400  | Per-request `ttlSeconds` ≤ 0. (A `ttlSeconds` above `maxTtlSeconds` is silently clamped, not rejected; the configured `maxTtlSeconds` is itself clamped to the 604800s SigV4 cap at init.) |
-| `STORAGE_PART_TOO_SMALL`          | 400  | Reserved; not thrown today (a `multipart.partSizeBytes` under 5 MB fails at init as `STORAGE_INVALID_CONFIG`) |
-| `STORAGE_INVALID_PART_COUNT`      | 400  | `getMultipartUploadUrls()` called with `parts` not an integer from 1 to 10 000             |
-| `STORAGE_BUCKET_NOT_FOUND`        | 404  | `NoSuchBucket` from any operation that gets an error body, or a 404 from `checkBucket()`    |
-| `STORAGE_BUCKET_ACCESS_DENIED`    | 403  | `checkBucket()` got a 403 (no access, or a missing bucket the caller cannot list)           |
-| `STORAGE_BUCKET_REGION_MISMATCH`  | 500  | `checkBucket()` got a 301 / `PermanentRedirect` (the bucket is in another region)           |
-| `STORAGE_NOT_MODIFIED`            | 304  | `download()` with `ifNoneMatch` equal to the current ETag                                  |
-| `STORAGE_PRECONDITION_FAILED`     | 412  | `download()` with `ifMatch` different from the current ETag                                |
-| `STORAGE_REQUEST_ABORTED`         | 499  | The call's `abortSignal` aborted, before or during the call (`details.reason` is its name)  |
-| `STORAGE_BUCKET_UNDEFINED`        | 400  | Operation without a bucket and no default bucket in the config                                 |
-| `STORAGE_MULTIPART_ABORTED`       | 500  | Multipart upload failed and was aborted (503 when the cause is an outage). With `@aws-sdk/lib-storage` (`leavePartsOnError: false`) the abort is automatic; on the raw presigned-multipart path the lib issues `AbortMultipartUpload` to avoid orphan parts being billed |
-| `STORAGE_INVALID_CONFIG`          | 500  | `BymaxStorageModuleOptions` validation failed at initialization                            |
-| `STORAGE_TIMEOUT`                 | 503  | Request exceeded `requestTimeoutMs`, a multipart source was silent for `uploadIdleTimeoutMs` (`details.phase: 'source-idle'`), or a download body was silent for `bodyIdleTimeoutMs` (`details.phase: 'body-idle'`) |
+| Code                             | HTTP | When it occurs                                                                                                                                                                                                                                                           |
+| -------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `STORAGE_NOT_CONFIGURED`         | 503  | Credentials missing and an operation was called                                                                                                                                                                                                                          |
+| `STORAGE_KEY_INVALID`            | 400  | Empty key, null byte, path traversal (`..`), or key starts with `/`                                                                                                                                                                                                      |
+| `STORAGE_BODY_MISSING`           | 400  | `upload()` without body                                                                                                                                                                                                                                                  |
+| `STORAGE_CONTENT_TYPE_REQUIRED`  | 400  | `upload()` without `contentType`                                                                                                                                                                                                                                         |
+| `STORAGE_MIME_NOT_ALLOWED`       | 415  | `contentType` outside `mimeWhitelist`                                                                                                                                                                                                                                    |
+| `STORAGE_SIZE_EXCEEDED`          | 413  | `size > maxSizeBytes`                                                                                                                                                                                                                                                    |
+| `STORAGE_VALIDATION_FAILED`      | 400  | `IUploadValidator` rejected (`details.reason`)                                                                                                                                                                                                                           |
+| `STORAGE_SCAN_INFECTED`          | 422  | Scanner returned `'infected'` (`details.threat`)                                                                                                                                                                                                                         |
+| `STORAGE_SCAN_INCONCLUSIVE`      | 422  | Scanner returned `'unknown'` and `rejectOnUnknown: true`                                                                                                                                                                                                                 |
+| `STORAGE_OBJECT_NOT_FOUND`       | 404  | `head()`, `download()`, or `copy()` on a nonexistent key                                                                                                                                                                                                                 |
+| `STORAGE_PROVIDER_ERROR`         | 502  | The provider rejected the request; 503 when it was unreachable or answered a server error (not 501), 500 when it refused the credentials; `details.awsCode`, `httpStatus`, `requestId`                                                                                   |
+| `STORAGE_SIGNED_URL_TTL_INVALID` | 400  | Per-request `ttlSeconds` ≤ 0. (A `ttlSeconds` above `maxTtlSeconds` is silently clamped, not rejected; the configured `maxTtlSeconds` is itself clamped to the 604800s SigV4 cap at init.)                                                                               |
+| `STORAGE_PART_TOO_SMALL`         | 400  | Reserved; not thrown today (a `multipart.partSizeBytes` under 5 MB fails at init as `STORAGE_INVALID_CONFIG`)                                                                                                                                                            |
+| `STORAGE_INVALID_PART_COUNT`     | 400  | `getMultipartUploadUrls()` called with `parts` not an integer from 1 to 10 000                                                                                                                                                                                           |
+| `STORAGE_BUCKET_NOT_FOUND`       | 404  | `NoSuchBucket` from any operation that gets an error body, or a 404 from `checkBucket()`                                                                                                                                                                                 |
+| `STORAGE_BUCKET_ACCESS_DENIED`   | 403  | `checkBucket()` got a 403 (no access, or a missing bucket the caller cannot list)                                                                                                                                                                                        |
+| `STORAGE_BUCKET_REGION_MISMATCH` | 500  | `checkBucket()` got a 301 / `PermanentRedirect` (the bucket is in another region)                                                                                                                                                                                        |
+| `STORAGE_NOT_MODIFIED`           | 304  | `download()` with `ifNoneMatch` equal to the current ETag                                                                                                                                                                                                                |
+| `STORAGE_PRECONDITION_FAILED`    | 412  | `download()` with `ifMatch` different from the current ETag                                                                                                                                                                                                              |
+| `STORAGE_REQUEST_ABORTED`        | 499  | The call's `abortSignal` aborted, before or during the call (`details.reason` is its name)                                                                                                                                                                               |
+| `STORAGE_BUCKET_UNDEFINED`       | 400  | Operation without a bucket and no default bucket in the config                                                                                                                                                                                                           |
+| `STORAGE_MULTIPART_ABORTED`      | 500  | Multipart upload failed and was aborted (503 when the cause is an outage). With `@aws-sdk/lib-storage` (`leavePartsOnError: false`) the abort is automatic; on the raw presigned-multipart path the lib issues `AbortMultipartUpload` to avoid orphan parts being billed |
+| `STORAGE_INVALID_CONFIG`         | 500  | `BymaxStorageModuleOptions` validation failed at initialization                                                                                                                                                                                                          |
+| `STORAGE_TIMEOUT`                | 503  | Request exceeded `requestTimeoutMs`, a multipart source was silent for `uploadIdleTimeoutMs` (`details.phase: 'source-idle'`), or a download body was silent for `bodyIdleTimeoutMs` (`details.phase: 'body-idle'`)                                                      |
 
 ### 12.3 AWS SDK → `StorageException` mapping
 
@@ -1105,13 +1121,13 @@ Following `@bymax-one/nest-auth`: the target is `"dependencies": {}` in `package
 
 > The **authoritative** phase sequencing, sub-step granularity, and per-phase task files live in [`docs/development_plan.md`](development_plan.md) (the status dashboard) and [`docs/tasks/`](tasks/) (one file per phase). This section mirrors that same 5-phase breakdown.
 
-| Phase | Effort | Focus | Main deliverables |
-| ----- | ------ | ----- | ----------------- |
-| 1 | MEDIUM | Foundation + S3 Client + Config | Scaffold **+ the four CI workflows**, shared types/constants, interfaces, `Symbol` DI tokens, options merge/validation, `S3ClientProvider` lifecycle, `KeyResolverService` (path-traversal guard), error catalog + `StorageException`, synchronous `forRoot()` |
-| 2 | HIGH | Upload (single + multipart + stream + idempotency) + Download | `IdempotencyCache` (LRU), stream/header/upload-strategy utils, `StorageService` single-shot `upload` + multipart via `@aws-sdk/lib-storage`, `download` (stream + buffer), `head`, `exists`, idempotent `delete`, progress events |
-| 3 | MEDIUM | Signed URLs + Validation + Scanner | `SignedUrlService` (GET/PUT/multipart, TTL clamp, max-size policy), `ValidationService` (MIME wildcard + size + `IUploadValidator`), `FileScannerService` (`IFileScanner`, pre/post-upload), pipeline integration |
-| 4 | HIGH | Listing + forRootAsync + E2E + Mutation | `list()` + pagination, `copy()`, `deleteMany()` (chunked ≤ 1000), Provider Recipes, `forRootAsync()`, e2e (Testcontainers + MinIO), mutation baseline |
-| 5 | LOW | Release v0.1.0 | README/CHANGELOG/SECURITY/CLAUDE/AGENTS, bundle-size budgets, final mutation run, tag + `npm publish --provenance` |
+| Phase | Effort | Focus                                                         | Main deliverables                                                                                                                                                                                                                                              |
+| ----- | ------ | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | MEDIUM | Foundation + S3 Client + Config                               | Scaffold **+ the four CI workflows**, shared types/constants, interfaces, `Symbol` DI tokens, options merge/validation, `S3ClientProvider` lifecycle, `KeyResolverService` (path-traversal guard), error catalog + `StorageException`, synchronous `forRoot()` |
+| 2     | HIGH   | Upload (single + multipart + stream + idempotency) + Download | `IdempotencyCache` (LRU), stream/header/upload-strategy utils, `StorageService` single-shot `upload` + multipart via `@aws-sdk/lib-storage`, `download` (stream + buffer), `head`, `exists`, idempotent `delete`, progress events                              |
+| 3     | MEDIUM | Signed URLs + Validation + Scanner                            | `SignedUrlService` (GET/PUT/multipart, TTL clamp, max-size policy), `ValidationService` (MIME wildcard + size + `IUploadValidator`), `FileScannerService` (`IFileScanner`, pre/post-upload), pipeline integration                                              |
+| 4     | HIGH   | Listing + forRootAsync + E2E + Mutation                       | `list()` + pagination, `copy()`, `deleteMany()` (chunked ≤ 1000), Provider Recipes, `forRootAsync()`, e2e (Testcontainers + MinIO), mutation baseline                                                                                                          |
+| 5     | LOW    | Release v0.1.0                                                | README/CHANGELOG/SECURITY/CLAUDE/AGENTS, bundle-size budgets, final mutation run, tag + `npm publish --provenance`                                                                                                                                             |
 
 > **CI is front-loaded:** the `ci`/`codeql`/`scorecard`/`release` workflows are created in Phase 1 (incremental-safe, green from the first PR), not at release; Phase 5 only fires the tag/publish trigger.
 
@@ -1185,7 +1201,14 @@ External `IIdempotencyStore` (Redis) → v0.2. Async iterable `listAll()` → v0
 ### 17.1 Upload via NestJS controller
 
 ```typescript
-import { Controller, Post, UploadedFile, UseInterceptors, Body, BadRequestException } from '@nestjs/common'
+import {
+  Controller,
+  Post,
+  UploadedFile,
+  UseInterceptors,
+  Body,
+  BadRequestException
+} from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-express'
 import { StorageService } from '@bymax-one/nest-storage'
 import { randomUUID } from 'node:crypto'
@@ -1205,7 +1228,7 @@ export class AssetController {
       body: file.buffer,
       contentType: file.mimetype,
       size: file.size,
-      metadata: { originalName: file.originalname },
+      metadata: { originalName: file.originalname }
     })
     return { url: result.publicUrl, key: result.key, size: result.size }
   }
@@ -1255,7 +1278,7 @@ await storage.upload({
   body: createReadStream('/tmp/video.mp4'),
   contentType: 'video/mp4',
   size: statSync('/tmp/video.mp4').size,
-  onProgress: (e) => console.log(`Uploaded ${e.loaded}/${e.total ?? '?'} bytes`),
+  onProgress: (e) => console.log(`Uploaded ${e.loaded}/${e.total ?? '?'} bytes`)
 })
 ```
 
@@ -1291,16 +1314,16 @@ BymaxStorageModule.forRootAsync({
     bucket: config.getOrThrow('STORAGE_BUCKET'),
     credentials: {
       accessKeyId: config.getOrThrow('STORAGE_KEY_ID'),
-      secretAccessKey: config.getOrThrow('STORAGE_SECRET'),
+      secretAccessKey: config.getOrThrow('STORAGE_SECRET')
     },
     validation: {
       mimeWhitelist: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
-      maxSizeBytes: 25 * 1024 * 1024,
+      maxSizeBytes: 25 * 1024 * 1024
     },
     scanner: { impl: new ClamAvScanner(), mode: 'pre-upload', rejectOnUnknown: false },
     serverSideEncryption: 'AES256',
-    multipart: { thresholdBytes: 10 * 1024 * 1024, partSizeBytes: 8 * 1024 * 1024, queueSize: 6 },
-  }),
+    multipart: { thresholdBytes: 10 * 1024 * 1024, partSizeBytes: 8 * 1024 * 1024, queueSize: 6 }
+  })
 })
 ```
 

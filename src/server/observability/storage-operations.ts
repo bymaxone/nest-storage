@@ -29,7 +29,13 @@ export const STORAGE_OPERATIONS = /*#__PURE__*/ literal([
 export const STORAGE_OUTCOMES = /*#__PURE__*/ literal(['success', 'not_found', 'aborted', 'error'])
 
 /** What a scan ended as. */
-export const SCAN_VERDICTS = /*#__PURE__*/ literal(['clean', 'infected', 'unknown', 'timeout', 'error'])
+export const SCAN_VERDICTS = /*#__PURE__*/ literal([
+  'clean',
+  'infected',
+  'unknown',
+  'timeout',
+  'error'
+])
 
 /** One of {@link STORAGE_OPERATIONS}. */
 export type StorageOperation = (typeof STORAGE_OPERATIONS)[number]

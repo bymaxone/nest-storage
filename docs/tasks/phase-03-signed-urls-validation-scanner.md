@@ -18,7 +18,7 @@ Two pure security utilities underpin the phase: `clampTtl` (validates and silent
 
 1. **TDD — test-first.** For every implementation file, write the co-located `*.spec.ts` first, watch it fail, then implement to green. Implementation tasks drive each file to **100% line/branch coverage**; the dedicated test tasks (3.8–3.11) harden those specs with the full edge-case matrix and the mutation gate.
 2. **Coverage floor = 100% line/branch on every file implemented in this phase** (the Bymax library floor — not 80%, not 95%). **Mutation**: Stryker thresholds high 100 / low 95 / **break 95**; `clampTtl` and `mimeMatches` are security boundaries and must reach **mutation score 100%** (document any provably-equivalent mutant inline).
-3. **English-only and timeless comments.** No `Phase N` / `Task X` / roadmap-stage references inside any source, JSDoc (`@param`/`@returns`/`@throws`), inline note, or TODO. Explain *what* and *why*, never *which roadmap stage*.
+3. **English-only and timeless comments.** No `Phase N` / `Task X` / roadmap-stage references inside any source, JSDoc (`@param`/`@returns`/`@throws`), inline note, or TODO. Explain _what_ and _why_, never _which roadmap stage_.
 4. **`@fileoverview` + `@layer` header on every new file** (utilities → `@layer server/utils`, services → `@layer server/services`, providers → `@layer server/providers`).
 5. **Clean Code sizing.** Functions ≤ 50 lines; files ≤ 800 lines (200–400 typical). One responsibility per file/function.
 6. **Official-docs-first (context7) before any AWS SDK API.** Re-verify `@aws-sdk/client-s3` (the command classes) and `@aws-sdk/s3-request-presigner` (`getSignedUrl`) against the current docs before coding. **AWS SDK v3 is SigV4-only** — there is **no `signatureVersion` option** anywhere. Any client configuration uses **`maxAttempts`** (default `3`), never `maxRetries`.
@@ -43,20 +43,20 @@ Two pure security utilities underpin the phase: `clampTtl` (validates and silent
 
 ## Task index
 
-| ID | Task | Status | Priority | Size | Depends on |
-|---|---|---|---|---|---|
-| 3.1 | `ttl-clamp` utility (TTL validation + silent clamp) | ✅ Done | P0 | S | 1.11 |
-| 3.2 | `SignedUrlService` (GET, PUT, multipart) | ✅ Done | P0 | L | 1.13, 1.14, 2.4, 3.1 |
-| 3.3 | `mime-match` utility (wildcard MIME matching) | ✅ Done | P0 | S | 1.6 |
-| 3.4 | `ValidationService` (MIME → size → custom validators) | ✅ Done | P0 | M | 2.2, 3.3 |
-| 3.5 | `FileScannerService` (pre/post + reject-on-unknown) | ✅ Done | P0 | M | 1.9, 1.10, 1.11 |
-| 3.6 | Integrate validation + scanner into `StorageService.upload()` | ✅ Done | P0 | M | 2.6, 3.4, 3.5 |
-| 3.7 | Module wiring + barrel update | ✅ Done | P0 | S | 3.2, 3.4, 3.5, 3.6 |
-| 3.8 | Tests — `ttl-clamp` + `mime-match` (mutation 100%) | ✅ Done | P0 | M | 3.1, 3.3 |
-| 3.9 | Tests — `SignedUrlService` | ✅ Done | P1 | M | 3.2 |
-| 3.10 | Tests — `ValidationService` + `FileScannerService` | ✅ Done | P1 | M | 3.4, 3.5 |
-| 3.11 | Tests — `StorageService` validation/scanner integration | ✅ Done | P1 | M | 3.6 |
-| 3.12 | Phase validation + signed-URL smoke test | ✅ Done | P1 | M | 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11 |
+| ID   | Task                                                          | Status  | Priority | Size | Depends on                                              |
+| ---- | ------------------------------------------------------------- | ------- | -------- | ---- | ------------------------------------------------------- |
+| 3.1  | `ttl-clamp` utility (TTL validation + silent clamp)           | ✅ Done | P0       | S    | 1.11                                                    |
+| 3.2  | `SignedUrlService` (GET, PUT, multipart)                      | ✅ Done | P0       | L    | 1.13, 1.14, 2.4, 3.1                                    |
+| 3.3  | `mime-match` utility (wildcard MIME matching)                 | ✅ Done | P0       | S    | 1.6                                                     |
+| 3.4  | `ValidationService` (MIME → size → custom validators)         | ✅ Done | P0       | M    | 2.2, 3.3                                                |
+| 3.5  | `FileScannerService` (pre/post + reject-on-unknown)           | ✅ Done | P0       | M    | 1.9, 1.10, 1.11                                         |
+| 3.6  | Integrate validation + scanner into `StorageService.upload()` | ✅ Done | P0       | M    | 2.6, 3.4, 3.5                                           |
+| 3.7  | Module wiring + barrel update                                 | ✅ Done | P0       | S    | 3.2, 3.4, 3.5, 3.6                                      |
+| 3.8  | Tests — `ttl-clamp` + `mime-match` (mutation 100%)            | ✅ Done | P0       | M    | 3.1, 3.3                                                |
+| 3.9  | Tests — `SignedUrlService`                                    | ✅ Done | P1       | M    | 3.2                                                     |
+| 3.10 | Tests — `ValidationService` + `FileScannerService`            | ✅ Done | P1       | M    | 3.4, 3.5                                                |
+| 3.11 | Tests — `StorageService` validation/scanner integration       | ✅ Done | P1       | M    | 3.6                                                     |
+| 3.12 | Phase validation + signed-URL smoke test                      | ✅ Done | P1       | M    | 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11 |
 
 ---
 
@@ -93,7 +93,7 @@ A pure function `clampTtl(ttlSeconds, defaultTtl, maxTtl)` that resolves the eff
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS security/release engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — a production-grade NestJS storage library over an
@@ -148,7 +148,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add ttl-clamp utility (3.1)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -183,7 +183,7 @@ The service that issues presigned URLs via `@aws-sdk/s3-request-presigner`. Thre
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS security/release engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -254,7 +254,7 @@ Completion Protocol:
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add SignedUrlService GET/PUT/multipart (3.2)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -288,7 +288,7 @@ A pure function `mimeMatches(mime, whitelist)` that decides whether a content ty
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS security/release engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -335,7 +335,7 @@ Completion Protocol:
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add mime-match utility (3.3)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -371,7 +371,7 @@ The service that runs the upload validation pipeline in a fixed order: MIME whit
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS security/release engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -431,7 +431,7 @@ Completion Protocol:
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add ValidationService pipeline (3.4)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -466,7 +466,7 @@ The service that wraps the consumer-injected `IFileScanner` and applies the libr
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS security/release engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -523,7 +523,7 @@ Completion Protocol:
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add FileScannerService virus scan hook (3.5)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -556,7 +556,7 @@ Wire `ValidationService` and `FileScannerService` into `StorageService.upload()`
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -610,7 +610,7 @@ Completion Protocol:
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): integrate validation and scanner into upload (3.6)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -640,7 +640,7 @@ Register the three new services in `BymaxStorageModule.forRoot()` and expose the
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS architect working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -688,7 +688,7 @@ Completion Protocol:
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): wire SignedUrlService + validators + scanners (3.7)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -717,7 +717,7 @@ Harden the co-located specs for the two security-critical pure utilities to the 
 
 #### Agent prompt
 
-````
+```
 You are a senior test engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API,
@@ -760,7 +760,7 @@ Completion Protocol:
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `test(storage): ttl-clamp + mime-match mutation gate (3.8)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -787,7 +787,7 @@ Unit specs covering the GET / PUT / multipart paths of `SignedUrlService`, mocki
 
 #### Agent prompt
 
-````
+```
 You are a senior test engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -836,7 +836,7 @@ Completion Protocol:
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `test(storage): SignedUrlService unit tests (3.9)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -864,7 +864,7 @@ Unit specs for the two policy services, driving both to the 100% line/branch flo
 
 #### Agent prompt
 
-````
+```
 You are a senior test engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API,
@@ -909,7 +909,7 @@ Completion Protocol:
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `test(storage): ValidationService + FileScannerService tests (3.10)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -942,7 +942,7 @@ Integration specs that exercise the rewired `upload()` end-to-end (with mocked S
 
 #### Agent prompt
 
-````
+```
 You are a senior test engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API,
@@ -986,7 +986,7 @@ Completion Protocol:
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `test(storage): upload validation/scanner integration tests (3.11)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -1016,7 +1016,7 @@ Consolidated gate for the phase: the full static + coverage + build pipeline mus
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS release engineer working on the @bymax-one/nest-storage library.
 
 PROJECT: @bymax-one/nest-storage — production-grade NestJS storage over an S3-compatible API
@@ -1073,7 +1073,7 @@ Completion Protocol:
 5. Update this phase's row in the § 1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` § 1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `chore(storage): complete Phase 3 validation (3.12)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 

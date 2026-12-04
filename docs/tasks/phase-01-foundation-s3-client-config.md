@@ -22,7 +22,7 @@ When the phase closes, the library can be installed in a NestJS fixture app, cre
 
 1. **TDD — test-first.** Write the failing spec before the implementation for every service, mapper, validator, and config function; let the test drive the shape.
 2. **100% line/branch coverage on every file implemented in this phase** — the Bymax library floor (not 80%). Mutation testing runs under Stryker with thresholds **high 100 / low 95 / break 95**; `key-resolver.service.ts` is security-critical and must not relax the gate (use a narrow `// Stryker disable next-line` with a justification over lowering the threshold).
-3. **English-only and timeless comments.** No `Phase N`, `Task X`, or roadmap-stage references inside any code, JSDoc (`@param`/`@returns`/`@throws`), config, or committed YAML. Explain *what* and *why*, never *which roadmap stage*.
+3. **English-only and timeless comments.** No `Phase N`, `Task X`, or roadmap-stage references inside any code, JSDoc (`@param`/`@returns`/`@throws`), config, or committed YAML. Explain _what_ and _why_, never _which roadmap stage_.
 4. **`@fileoverview` + `@layer` header on every source file** — state the file's single responsibility and its architectural layer.
 5. **Clean-code sizing.** Functions ≤ 50 lines; files ≤ 800 (200–400 typical). Split by responsibility.
 6. **Official-docs-first.** Before touching any AWS SDK v3 API (`S3Client` config, `destroy()`, `@aws-sdk/s3-request-presigner`), re-verify the current docs via context7 (`resolve-library-id` → `query-docs`). Do not code SDK options from memory.
@@ -47,25 +47,25 @@ When the phase closes, the library can be installed in a NestJS fixture app, cre
 
 ## Task index
 
-| ID | Task | Status | Priority | Size | Depends on |
-|---|---|---|---|---|---|
-| 1.1 | Project scaffold — `package.json` + pnpm init | ✅ Done | P0 | S | — |
-| 1.2 | Build config — `tsconfig.*` + `tsup.config.ts` | ✅ Done | P0 | S | 1.1 |
-| 1.3 | ESLint + Prettier + `.gitignore` + `.npmignore` | ✅ Done | P1 | S | 1.1 |
-| 1.4 | Jest configs (4 variants) + Stryker config | ✅ Done | P0 | S | 1.2 |
-| 1.5 | `scripts/check-size.mjs` — brotli bundle gate | ✅ Done | P1 | S | 1.2 |
-| 1.6 | `src/` structure + four CI workflows (ci/codeql/scorecard/release, incl. e2e job) | ✅ Done | P0 | L | 1.2, 1.3, 1.4, 1.5 |
-| 1.7 | Shared types | ✅ Done | P0 | S | 1.6 |
-| 1.8 | Shared constants (`STORAGE_ERROR_CODES`, MIME whitelists, TTLs) | ✅ Done | P0 | S | 1.6 |
-| 1.9 | Server interfaces (8 contracts + barrel) | ✅ Done | P0 | M | 1.7 |
-| 1.10 | DI tokens (Symbol) + default-options constants | ✅ Done | P0 | S | 1.8 |
-| 1.11 | Error catalog — messages + status map + `StorageException` + AWS mapper | ✅ Done | P0 | M | 1.8 |
-| 1.12 | Config — `validate-options` + `resolved-options` + `apply-defaults` | ✅ Done | P0 | M | 1.9, 1.10, 1.11 |
-| 1.13 | `KeyResolverService` — path-traversal guard + `keyPrefix` | ✅ Done | P0 | M | 1.11, 1.12 |
-| 1.14 | `S3ClientProvider` — lifecycle + lazy init | ✅ Done | P0 | M | 1.12 |
-| 1.15 | `BymaxStorageModule.forRoot()` synchronous + initial barrel | ✅ Done | P0 | S | 1.13, 1.14 |
-| 1.16 | Unit tests — config, error catalog, KeyResolver, S3ClientProvider, module | ✅ Done | P0 | L | 1.12, 1.13, 1.14, 1.15 |
-| 1.17 | Phase validation + integration smoke | ✅ Done | P0 | S | 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15, 1.16 |
+| ID   | Task                                                                              | Status  | Priority | Size | Depends on                                                                            |
+| ---- | --------------------------------------------------------------------------------- | ------- | -------- | ---- | ------------------------------------------------------------------------------------- |
+| 1.1  | Project scaffold — `package.json` + pnpm init                                     | ✅ Done | P0       | S    | —                                                                                     |
+| 1.2  | Build config — `tsconfig.*` + `tsup.config.ts`                                    | ✅ Done | P0       | S    | 1.1                                                                                   |
+| 1.3  | ESLint + Prettier + `.gitignore` + `.npmignore`                                   | ✅ Done | P1       | S    | 1.1                                                                                   |
+| 1.4  | Jest configs (4 variants) + Stryker config                                        | ✅ Done | P0       | S    | 1.2                                                                                   |
+| 1.5  | `scripts/check-size.mjs` — brotli bundle gate                                     | ✅ Done | P1       | S    | 1.2                                                                                   |
+| 1.6  | `src/` structure + four CI workflows (ci/codeql/scorecard/release, incl. e2e job) | ✅ Done | P0       | L    | 1.2, 1.3, 1.4, 1.5                                                                    |
+| 1.7  | Shared types                                                                      | ✅ Done | P0       | S    | 1.6                                                                                   |
+| 1.8  | Shared constants (`STORAGE_ERROR_CODES`, MIME whitelists, TTLs)                   | ✅ Done | P0       | S    | 1.6                                                                                   |
+| 1.9  | Server interfaces (8 contracts + barrel)                                          | ✅ Done | P0       | M    | 1.7                                                                                   |
+| 1.10 | DI tokens (Symbol) + default-options constants                                    | ✅ Done | P0       | S    | 1.8                                                                                   |
+| 1.11 | Error catalog — messages + status map + `StorageException` + AWS mapper           | ✅ Done | P0       | M    | 1.8                                                                                   |
+| 1.12 | Config — `validate-options` + `resolved-options` + `apply-defaults`               | ✅ Done | P0       | M    | 1.9, 1.10, 1.11                                                                       |
+| 1.13 | `KeyResolverService` — path-traversal guard + `keyPrefix`                         | ✅ Done | P0       | M    | 1.11, 1.12                                                                            |
+| 1.14 | `S3ClientProvider` — lifecycle + lazy init                                        | ✅ Done | P0       | M    | 1.12                                                                                  |
+| 1.15 | `BymaxStorageModule.forRoot()` synchronous + initial barrel                       | ✅ Done | P0       | S    | 1.13, 1.14                                                                            |
+| 1.16 | Unit tests — config, error catalog, KeyResolver, S3ClientProvider, module         | ✅ Done | P0       | L    | 1.12, 1.13, 1.14, 1.15                                                                |
+| 1.17 | Phase validation + integration smoke                                              | ✅ Done | P0       | S    | 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15, 1.16 |
 
 ---
 
@@ -98,7 +98,7 @@ Initialize `package.json` under the `@bymax-one` scope with canonical scripts, t
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS library release engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — a public, provider-agnostic S3-compatible object-storage
@@ -153,7 +153,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): scaffold package.json (1.1)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -183,7 +183,7 @@ Create `tsconfig.json` plus the four variants (`build`/`server`/`e2e`/`jest`) an
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS library build engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible object storage for NestJS on a
@@ -234,7 +234,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add tsconfig and tsup build config (1.2)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -263,7 +263,7 @@ Lint and format configuration mirroring `nest-auth` (flat ESLint v9), adapted to
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS library tooling engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible object storage for NestJS;
@@ -308,7 +308,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `chore(storage): add eslint, prettier, gitignore, npmignore (1.3)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -339,7 +339,7 @@ Author `jest.config.ts`, `jest.coverage.config.ts` (100% release gate), `jest.e2
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS library test-infrastructure engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible object storage for NestJS;
@@ -392,7 +392,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `chore(storage): add jest and stryker configs (1.4)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -419,7 +419,7 @@ A native, zero-dependency Node script that measures the **brotli** size of each 
 
 #### Agent prompt
 
-````
+```
 You are a senior release engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible object storage for NestJS;
@@ -465,7 +465,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `chore(storage): add brotli bundle-size gate (1.5)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -763,7 +763,7 @@ Define the public data shapes in `src/shared/types/` — `UploadResult`, `Object
 
 #### Agent prompt
 
-````
+```
 You are a senior TypeScript API designer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible object storage for NestJS. The
@@ -810,7 +810,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add shared types (1.7)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -840,7 +840,7 @@ Public constants in `src/shared/constants/` — the 17 stable error codes (`as c
 
 #### Agent prompt
 
-````
+```
 You are a senior TypeScript API designer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible object storage for NestJS; the
@@ -893,7 +893,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add shared constants (1.8)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -922,7 +922,7 @@ Define the eight public interfaces consumers reference or implement — `BymaxSt
 
 #### Agent prompt
 
-````
+```
 You are a senior TypeScript API designer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible object storage for NestJS on a
@@ -984,7 +984,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add server interfaces (1.9)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -1013,7 +1013,7 @@ Define the six `Symbol`-based injection tokens and the internal default-options 
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS architect working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible object storage for NestJS on a
@@ -1065,7 +1065,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add DI tokens and default-options constants (1.10)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -1095,7 +1095,7 @@ Build the error catalog: the internal `STORAGE_ERROR_MESSAGES` (code→message) 
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS security/reliability engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible object storage for NestJS.
@@ -1150,7 +1150,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add error catalog with status map and AWS mapper (1.11)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -1179,7 +1179,7 @@ Manual options validation (no zod), the `ResolvedBymaxStorageOptions` interface 
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS/TypeScript engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible object storage for NestJS
@@ -1229,7 +1229,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add options validation and resolution (1.12)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -1258,7 +1258,7 @@ The security-critical service that centralizes key normalization, applies the gl
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS security engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible object storage for NestJS.
@@ -1308,7 +1308,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add KeyResolverService with path-traversal guard (1.13)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -1337,7 +1337,7 @@ The injectable provider that creates and destroys the singleton `S3Client`, tole
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS architect working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible object storage for NestJS on a
@@ -1391,7 +1391,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add S3ClientProvider lifecycle (1.14)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -1420,7 +1420,7 @@ The synchronous `@Global()` dynamic module (`forRootAsync` lands in a later phas
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS architect working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible object storage for NestJS,
@@ -1470,7 +1470,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `feat(storage): add synchronous BymaxStorageModule.forRoot (1.15)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -1503,7 +1503,7 @@ Author the unit specs that bring every file implemented in this phase to the 100
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS test engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible object storage for NestJS. The
@@ -1557,7 +1557,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `test(storage): add phase 1 unit tests (1.16)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 
@@ -1587,7 +1587,7 @@ Consolidated phase gate: typecheck, lint, coverage, build, brotli size, and a Ne
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS code reviewer / release engineer working on @bymax-one/nest-storage.
 
 PROJECT: @bymax-one/nest-storage — provider-agnostic S3-compatible object storage for NestJS;
@@ -1638,7 +1638,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in the §1.5 Phase dashboard of `../development_plan.md` (Status + Progress + Last updated).
 6. Recompute Overall progress in `../development_plan.md` §1.4 (N/5 phases + %, M/64 tasks) and the dashboard Total row.
 7. Commit with a Conventional Commit `chore(storage): complete phase 1 validation (1.17)` — NO Co-Authored-By trailer.
-````
+```
 
 ---
 

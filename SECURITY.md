@@ -26,9 +26,9 @@ You will receive an acknowledgement within 72 hours. Coordinate disclosure timel
 
 ## Published Advisories
 
-| Advisory | Affected | Fixed in |
-| -------- | -------- | -------- |
-| [GHSA-4jg5-4qjr-pq55](https://github.com/bymaxone/nest-storage/security/advisories/GHSA-4jg5-4qjr-pq55): source stream errors during an upload can crash the host process | 1.0.0 to 1.1.25 | 1.1.26 |
+| Advisory                                                                                                                                                                  | Affected        | Fixed in |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | -------- |
+| [GHSA-4jg5-4qjr-pq55](https://github.com/bymaxone/nest-storage/security/advisories/GHSA-4jg5-4qjr-pq55): source stream errors during an upload can crash the host process | 1.0.0 to 1.1.25 | 1.1.26   |
 
 ---
 

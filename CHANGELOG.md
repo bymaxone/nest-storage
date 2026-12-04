@@ -710,8 +710,7 @@ observer the services hold as a protected member, gains an optional `answerStrea
   **Apply to a derived backend:** a host that read `details.details` from either error must read the log
   line instead, or put what it needs in `threat` or `engine`. The other fields of the body are unchanged.
   A rejection whose `details` could not be serialised (a circular object, a `BigInt`, a `toJSON` that
-  throws) used to fail while the error body was written, and the host answered 500; it is now the typed
-  422.
+  throws) used to fail while the error body was written, and the host answered 500; it is now the typed 422.
 
 - **The `abortSignal` option documentation states what a body read ends with.** It said a `download()` stream
   errors with the raw `AbortError` when `bodyIdleTimeoutMs` is `0` and left out `downloadBuffer()`. It now says
@@ -1129,6 +1128,7 @@ observer the services hold as a protected member, gains an optional `answerStrea
   takes the multipart path (no `size`, or at or above `multipart.thresholdBytes`); single-shot uploads
   and `Buffer` bodies are unchanged. An invalid value (negative, fractional, not a number) is rejected
   at startup as `STORAGE_INVALID_CONFIG`.
+
 - **Reporting a failure can no longer replace it.** `deleteMany()`, the post-upload cleanup, `exists()` and
   the multipart error mapping built a message with `String(err)` or `err.message`; for a rejection value
   with no usable `toString` (an object with no prototype, one whose `toString` throws) that raised from
@@ -1152,6 +1152,7 @@ observer the services hold as a protected member, gains an optional `answerStrea
   example `stored.slice(prefix.length + 1)`, where `prefix` is the normalized `keyPrefix` without
   surrounding slashes) before passing it to the library, and when you read keys from your database
   stop adding or removing the prefix yourself.
+
 - **`upload()` destroys a `Readable` body it rejects.** A rejected upload (invalid key or content
   type, a validation or scan failure, a provider error) used to leave the caller's stream open, so the
   file handle or the connection behind it stayed held. The library now takes ownership of the stream, as
@@ -1209,6 +1210,7 @@ observer the services hold as a protected member, gains an optional `answerStrea
   attempt, and an upload body counts toward it: a single-shot upload that needs longer than 30 s
   (a slow link, a body near `multipart.thresholdBytes`) now fails. Raise `requestTimeoutMs` for
   such workloads before upgrading. It does not limit reading a download stream.
+
 - **A stream body under a pre-upload scanner no longer hangs the upload.** The scanner and the upload
   were handed the same stream object; a scanner that read it left the upload with nothing to send, and
   `upload()` never returned (nothing was stored). In `pre-upload` mode a stream is now read into one
@@ -1220,6 +1222,7 @@ observer the services hold as a protected member, gains an optional `answerStrea
   (or switch the scanner to `post-upload`), and expect the stream to be held in memory up to that size.
   With `requestTimeoutMs` an upload whose stream was consumed fails as `STORAGE_TIMEOUT` instead of
   hanging.
+
 - **`getMultipartUploadUrls` validates `parts`.** Only `parts <= 0` was refused, so a fraction, `NaN`
   or a count above S3's 10 000 part numbers was accepted. `parts` must now be an integer from 1 to
   10 000, or the call throws `STORAGE_INVALID_PART_COUNT`. The README documents the 5 MiB minimum for
@@ -1269,11 +1272,11 @@ development, test and CI tooling.
   `UnknownDependenciesException` and the application failed to boot, so neither has ever been
   usable as an injectable token from this library.
 
-  **Apply to a derived backend:** delete every *import* of these two names, not only the
+  **Apply to a derived backend:** delete every _import_ of these two names, not only the
   injections. The reliable signal is the TypeScript error `TS2305: Module … has no exported
-  member '…'`, which fires in both module systems. At runtime the two differ, and only one is
+member '…'`, which fires in both module systems. At runtime the two differ, and only one is
   loud: an ESM consumer fails at module-link time with `SyntaxError: The requested module does
-  not provide an export named '…'` before Nest bootstraps, while a CommonJS consumer — the
+not provide an export named '…'` before Nest bootstraps, while a CommonJS consumer — the
   common case for a compiled NestJS application — silently receives `undefined` and fails later
   with a confusing resolution error. Do not wait for a crash to find these; grep for the names.
 

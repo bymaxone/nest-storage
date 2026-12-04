@@ -8,14 +8,14 @@
 
 ## Baseline (before this round)
 
-| Metric | Value |
-| --- | --- |
-| Mutation score | **81%** |
-| Killed | 510 |
-| Timeout (detected) | 10 |
-| Total detected | 520 |
-| **Survived** | **122** |
-| No coverage | 0 |
+| Metric             | Value   |
+| ------------------ | ------- |
+| Mutation score     | **81%** |
+| Killed             | 510     |
+| Timeout (detected) | 10      |
+| Total detected     | 520     |
+| **Survived**       | **122** |
+| No coverage        | 0       |
 
 Line/branch/function coverage was already 100%. Every survivor was an **assertion
 gap**: the mutated code was executed by a test, but no assertion pinned the exact
@@ -37,7 +37,7 @@ Representative assertion upgrades, grouped by source file:
   `/` in `publicBaseUrl` (regex `/\/+$/` + empty replacement).
 - **config/provider-recipes.ts** — assert `sessionToken` key absence when no token.
 - **services/key-resolver.service.ts** — assert exact `details.reason` per guard;
-  assert prefix trimming preserves internal slashes and strips *multiple* leading /
+  assert prefix trimming preserves internal slashes and strips _multiple_ leading /
   trailing slashes (the four `/^\/+|\/+$/g` regex mutants).
 - **services/validation.service.ts** — assert `MIME_NOT_ALLOWED`/`SIZE_EXCEEDED`
   details; assert the `size > maxSizeBytes` boundary (exact-limit upload passes);
@@ -80,16 +80,16 @@ These mutations cannot change observable behaviour within the code's actual inpu
 contract, so no test can distinguish them (disabling them is correct, not a coverage
 gap).
 
-| # | File : Line | Mutator | Original → Mutated | Why it is equivalent |
-| --- | --- | --- | --- | --- |
-| 1 | `utils/mime-match.ts:35` | ConditionalExpression | `normalized.length === 0` → `false` | An empty `normalized` can never contain `/`, so the second operand `!normalized.includes('/')` already covers the length-0 case. Forcing the first operand to `false` leaves the disjunction's truth value unchanged for every input. |
-| 2 | `utils/stream-utils.ts:89` | ConditionalExpression | `!isPeekClosed` → `true` | The `isPeekClosed` flag is still set to `true` inside the block, and calling `peekPT.end()` more than once on a `PassThrough` is a harmless no-op (verified empirically). Dropping this idempotency guard changes nothing observable, including the L105 backpressure branch. |
-| 3 | `services/storage.service.ts:432` | Regex | `/^[a-z][a-z\d+.-]*:\/\//i` → drop `^` anchor | `base` is always a well-formed absolute URL with a single leading `scheme://` (or a bare authority with no `://`). For that input domain the leftmost match is the leading scheme either way, so `schemeless` is identical. |
-| 4 | `services/storage.service.ts:432` | Regex | `/^[a-z][a-z\d+.-]*:\/\//i` → `\d`→`\D` | Same input domain: with a single `://` delimiter and standard scheme characters, widening the class to "any non-digit" backtracks to the identical scheme strip. It could only differ on malformed inputs (e.g. a second `://`) that `publicBaseUrl`/`cdnBaseUrl` never produce. |
-| 5 | `services/storage.service.ts:435` | StringLiteral | `''` → `"Stryker was here!"` | When `pathStart === -1`, `path` is consumed only by `pathSegments.includes(bucket)`. An empty string and any non-bucket sentinel yield the same `includes(bucket)` result, and no real bucket equals the injected sentinel. |
-| 6 | `services/storage.service.ts:437` | MethodExpression | `path.split('/').filter(s => s.length > 0)` → drop `.filter(...)` | `pathSegments` is used only via `.includes(bucket)`, and `bucket` is guaranteed non-empty by `resolveBucket`; retaining empty `''` segments can never match a non-empty bucket. |
-| 7 | `services/storage.service.ts:437` | ConditionalExpression | `segment.length > 0` → `true` | Same reason as #6 — the predicate becoming always-true only keeps empty `''` segments, which never equal the non-empty `bucket`. |
-| 8 | `services/storage.service.ts:437` | EqualityOperator | `segment.length > 0` → `segment.length >= 0` | Same reason as #6 — `>= 0` is always true, keeping empty `''` segments that never match the non-empty `bucket`. |
+| #   | File : Line                       | Mutator               | Original → Mutated                                                | Why it is equivalent                                                                                                                                                                                                                                                             |
+| --- | --------------------------------- | --------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `utils/mime-match.ts:35`          | ConditionalExpression | `normalized.length === 0` → `false`                               | An empty `normalized` can never contain `/`, so the second operand `!normalized.includes('/')` already covers the length-0 case. Forcing the first operand to `false` leaves the disjunction's truth value unchanged for every input.                                            |
+| 2   | `utils/stream-utils.ts:89`        | ConditionalExpression | `!isPeekClosed` → `true`                                          | The `isPeekClosed` flag is still set to `true` inside the block, and calling `peekPT.end()` more than once on a `PassThrough` is a harmless no-op (verified empirically). Dropping this idempotency guard changes nothing observable, including the L105 backpressure branch.    |
+| 3   | `services/storage.service.ts:432` | Regex                 | `/^[a-z][a-z\d+.-]*:\/\//i` → drop `^` anchor                     | `base` is always a well-formed absolute URL with a single leading `scheme://` (or a bare authority with no `://`). For that input domain the leftmost match is the leading scheme either way, so `schemeless` is identical.                                                      |
+| 4   | `services/storage.service.ts:432` | Regex                 | `/^[a-z][a-z\d+.-]*:\/\//i` → `\d`→`\D`                           | Same input domain: with a single `://` delimiter and standard scheme characters, widening the class to "any non-digit" backtracks to the identical scheme strip. It could only differ on malformed inputs (e.g. a second `://`) that `publicBaseUrl`/`cdnBaseUrl` never produce. |
+| 5   | `services/storage.service.ts:435` | StringLiteral         | `''` → `"Stryker was here!"`                                      | When `pathStart === -1`, `path` is consumed only by `pathSegments.includes(bucket)`. An empty string and any non-bucket sentinel yield the same `includes(bucket)` result, and no real bucket equals the injected sentinel.                                                      |
+| 6   | `services/storage.service.ts:437` | MethodExpression      | `path.split('/').filter(s => s.length > 0)` → drop `.filter(...)` | `pathSegments` is used only via `.includes(bucket)`, and `bucket` is guaranteed non-empty by `resolveBucket`; retaining empty `''` segments can never match a non-empty bucket.                                                                                                  |
+| 7   | `services/storage.service.ts:437` | ConditionalExpression | `segment.length > 0` → `true`                                     | Same reason as #6 — the predicate becoming always-true only keeps empty `''` segments, which never equal the non-empty `bucket`.                                                                                                                                                 |
+| 8   | `services/storage.service.ts:437` | EqualityOperator      | `segment.length > 0` → `segment.length >= 0`                      | Same reason as #6 — `>= 0` is always true, keeping empty `''` segments that never match the non-empty `bucket`.                                                                                                                                                                  |
 
 > Note: the disable comments on lines 432 and 437 are per-mutator, so they also
 > suppress the already-killed non-equivalent variants that share those mutator names
@@ -102,15 +102,15 @@ gap).
 With 114 survivors newly killed and 8 equivalents excluded, the full `pnpm mutation`
 run confirmed the baseline at the top of the range:
 
-| Metric | Value |
-| --- | --- |
-| **Mutation score** | **100.00%** |
-| Break threshold (`break: 95`) | **held** (no breach) |
-| Killed | 617 |
-| Timeout (detected) | 9 |
-| **Survived** | **0** |
-| Documented equivalents (disabled inline) | 8 |
-| No coverage | 0 |
+| Metric                                   | Value                |
+| ---------------------------------------- | -------------------- |
+| **Mutation score**                       | **100.00%**          |
+| Break threshold (`break: 95`)            | **held** (no breach) |
+| Killed                                   | 617                  |
+| Timeout (detected)                       | 9                    |
+| **Survived**                             | **0**                |
+| Documented equivalents (disabled inline) | 8                    |
+| No coverage                              | 0                    |
 
 Every remaining mutant is either killed by an assertion or one of the 8 documented
 provable equivalents excluded from the denominator; there are **zero survivors**. The
@@ -128,27 +128,27 @@ suppressed with written reasons.
 
 ### Global result
 
-| Metric | Value |
-| --- | --- |
-| **Mutation score** | **100.00%** |
-| Break threshold (`break: 95`) | **held** |
-| Killed | 617 |
-| Timeout (detected) | 9 |
-| **Survived** | **0** |
-| Documented equivalents (disabled inline) | 8 |
-| No coverage | 0 |
+| Metric                                   | Value       |
+| ---------------------------------------- | ----------- |
+| **Mutation score**                       | **100.00%** |
+| Break threshold (`break: 95`)            | **held**    |
+| Killed                                   | 617         |
+| Timeout (detected)                       | 9           |
+| **Survived**                             | **0**       |
+| Documented equivalents (disabled inline) | 8           |
+| No coverage                              | 0           |
 
 ### Critical-path scores
 
-| File | Score |
-| --- | --- |
-| `src/server/services/key-resolver.service.ts` | 100% |
-| `src/server/config/validate-options.ts` | 100% |
-| `src/server/config/resolved-options.ts` | 100% |
-| `src/server/utils/ttl-clamp.ts` | 100% |
-| `src/server/utils/mime-match.ts` | 100% |
-| `src/server/utils/idempotency-cache.ts` | 100% |
-| `src/server/utils/header-utils.ts` | 100% |
+| File                                          | Score |
+| --------------------------------------------- | ----- |
+| `src/server/services/key-resolver.service.ts` | 100%  |
+| `src/server/config/validate-options.ts`       | 100%  |
+| `src/server/config/resolved-options.ts`       | 100%  |
+| `src/server/utils/ttl-clamp.ts`               | 100%  |
+| `src/server/utils/mime-match.ts`              | 100%  |
+| `src/server/utils/idempotency-cache.ts`       | 100%  |
+| `src/server/utils/header-utils.ts`            | 100%  |
 
 All critical paths met the 100% target. The 8 provable equivalent mutants are documented inline in the source files with written reasons (see the "Provable equivalent mutants" section above). No production behaviour was changed to reach this score.
 
@@ -156,11 +156,11 @@ All critical paths met the 100% target. The 8 provable equivalent mutants are do
 
 ## Re-run — 2026-08-06
 
-| Metric              | Value            |
-| ------------------- | ---------------- |
-| **Mutation score**  | **100.00 %**  |
-| Surviving mutants   | 0               |
-| Break threshold     | 95 % -> PASS     |
+| Metric             | Value        |
+| ------------------ | ------------ |
+| **Mutation score** | **100.00 %** |
+| Surviving mutants  | 0            |
+| Break threshold    | 95 % -> PASS |
 
 The AWS keys are withheld behind a non-enumerable accessor, and the suite already checked every
 serialization path that would leak them. What it did not check is the flag those assertions rest
@@ -189,15 +189,15 @@ ineffective.
 
 Scheduled full run (`Mutation (full)` workflow) on the tree at `16e5048`.
 
-| Metric | Value |
-| --- | --- |
-| **Mutation score** | **100.00 %** |
-| Killed | 622 |
-| Timeout (detected) | 13 |
-| **Survived** | **0** |
-| No coverage | 0 |
-| Type-invalid mutants rejected by the TypeScript checker | 412 |
-| Break threshold (`break: 95`) | **held** |
+| Metric                                                  | Value        |
+| ------------------------------------------------------- | ------------ |
+| **Mutation score**                                      | **100.00 %** |
+| Killed                                                  | 622          |
+| Timeout (detected)                                      | 13           |
+| **Survived**                                            | **0**        |
+| No coverage                                             | 0            |
+| Type-invalid mutants rejected by the TypeScript checker | 412          |
+| Break threshold (`break: 95`)                           | **held**     |
 
 The weekly runs after this one, up to the most recent, measured nothing: the workflow skips when
 no file that can move the score changed since the last measured revision, and none did. The score
@@ -224,6 +224,7 @@ test failure. They are named by file, function and mutator, since line numbers m
 
   For both copies, `src/server/utils/decision-hop.spec.ts` shows the refusal and the clean load
   directly.
+
 - **`fieldsOf` in `prototype-guard.ts`, the `target === globalThis` branch.** ConditionalExpression makes the
   condition `false`, and BlockStatement empties the block. Each one sends a global binding, which
   may be a lazy accessor, down the descriptor path meant for the other built-ins. Node then aborts with

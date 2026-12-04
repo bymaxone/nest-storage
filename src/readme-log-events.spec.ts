@@ -11,7 +11,7 @@ const section = README.slice(
   README.indexOf('## 📋 Log events'),
   README.indexOf('## 🚫 What This Library Does NOT Do')
 )
-const listed = [...section.matchAll(/^\| `(STORAGE_[A-Z_]+)` \|/gm)].map((match) => match[1])
+const listed = [...section.matchAll(/^\| `(STORAGE_[A-Z_]+)`\s*\|/gm)].map((match) => match[1])
 
 describe('the README log events table', () => {
   it('lists every code of the catalog once', () => {
@@ -20,7 +20,7 @@ describe('the README log events table', () => {
 
   it('gives every row one of the four levels', () => {
     for (const row of section.split('\n').filter((line) => line.startsWith('| `STORAGE_'))) {
-      expect(row).toMatch(/\| (debug|log|warn|error) \|/)
+      expect(row).toMatch(/\| (debug|log|warn|error)\s*\|/)
     }
   })
 })

@@ -432,6 +432,7 @@ These derive from `docs/development_plan.md` (§1.2 Guiding principles, §1.7 Gl
 `docs/tasks/README.md`, and the Bymax Code-Craft Standard.
 
 ### Dependencies & API surface
+
 - **Zero runtime deps** — `package.json` ships `"dependencies": {}`. `@aws-sdk/client-s3 ^3.700.0`,
   `@aws-sdk/lib-storage ^3.700.0`, `@aws-sdk/s3-request-presigner ^3.700.0`, `@nestjs/common ^11`,
   `@nestjs/core ^11`, `reflect-metadata ^0.2` are **peer** deps.
@@ -453,6 +454,7 @@ These derive from `docs/development_plan.md` (§1.2 Guiding principles, §1.7 Gl
 - **Official docs first (context7)** before using any library/SDK/CLI — never from memory.
 
 ### Security (spec §16)
+
 - **Path traversal** — KeyResolverService blocks `..` / leading `/` / empty-after-normalize
   (→ STORAGE_KEY_INVALID); `keyPrefix` enforces multi-tenant isolation; validate user input upstream too.
 - **Signed URLs** — TTL clamped to `maxTtlSeconds`; `ttlSeconds ≤ 0` rejected; `maxTtlSeconds` clamped to
@@ -469,11 +471,13 @@ These derive from `docs/development_plan.md` (§1.2 Guiding principles, §1.7 Gl
   Trusted Publishing, NO NPM_TOKEN, behind the `npm-publish` environment).
 
 ### Error handling
+
 - **Typed errors only** — `StorageException extends HttpException` over the error catalog; response shape
   `{ error: { code, message, details } }`; the HTTP status is derived from `STORAGE_ERROR_STATUS[code]`
   (the internal code→HttpStatus map). `STORAGE_ERROR_MESSAGES`/`STORAGE_ERROR_STATUS` are internal (not exported).
 
 ### Quality floor
+
 - **TS strict, zero `any`** (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`).
 - **100% line + branch coverage** on every implemented file (`pnpm test:cov` per-PR with `jest.config.ts`
   global 100%; `pnpm test:cov:all` at the release gate folds e2e-covered lines) — hard gate.
@@ -491,6 +495,7 @@ These derive from `docs/development_plan.md` (§1.2 Guiding principles, §1.7 Gl
   job that is green-empty until Phase 4 adds specs); `release.yml` is tag-driven and inert until Phase 5.
 
 ### Memory safety
+
 - **One implementer at a time; one suite at a time; bounded Jest workers** (`maxWorkers: '50%'` baked into
   the configs; `NODE_OPTIONS=--max-old-space-size=4096`). One Testcontainers MinIO at a time (Phase 4 E2E).
 - **Never fan out parallel `Agent`/`Workflow` runs that execute a test suite**; never run multiple suites at
@@ -498,6 +503,7 @@ These derive from `docs/development_plan.md` (§1.2 Guiding principles, §1.7 Gl
   `workers × runners × agents` — keep it bounded.
 
 ### Comments, git & commits
+
 - **Timeless, English-only comments** — never reference `Phase N` / `Task N` / plan stages in committed
   source, JSDoc, or `.github/**` docs-as-config (the runbook and the planning docs may; shipped code/config
   may not).
@@ -511,8 +517,10 @@ These derive from `docs/development_plan.md` (§1.2 Guiding principles, §1.7 Gl
 ## 5. Operational playbook (the lessons, as concrete procedure)
 
 ### 5.1 Merge gate — a conjunction, after a bounded grace window
+
 Never merge the instant CI goes green. A second bot review can land ~90 s after a push; merging too early
 turns it into a stray follow-up PR. Merge only when ALL hold:
+
 - **CI green** — `gh pr checks <N> --json bucket` shows **0 fail and 0 pending** (the pipeline has many
   required jobs — the `verify` job (install, typecheck, lint, test:cov, build, build-integrity, size,
   dependency-review), the `e2e` job (Testcontainers MinIO), codeql, scorecard, secret-scan — all must pass).
@@ -524,6 +532,7 @@ turns it into a stray follow-up PR. Merge only when ALL hold:
   elapsed — do not eyeball it).
 
 After a fix-push, the poll has **two valid exit criteria**:
+
 - `COPILOT_REREVIEWED` — a review with `submittedAt` > HEAD `committedDate` arrived, **or**
 - `GRACE_NO_REVIEW` — `reviewRequests` empty **and** the grace window has elapsed with no new review (covers
   PRs where the bot doesn't re-review).
@@ -532,12 +541,14 @@ Don't idle during the window — sync main, read the next phase, pre-draft threa
 immediate when the gate opens.
 
 ### 5.2 Resolving bot threads (anti-stale)
+
 - **Re-fetch thread IDs FRESH each time**, and check `viewerCanResolve`. Thread IDs change when the bot
   re-reviews a new commit; reusing an old ID returns `NOT_FOUND` and looks (falsely) like a permission error.
 - **Respond + resolve one call at a time** — do NOT batch GraphQL mutations (one failure cancels its
   siblings). Verify `isResolved: true` before declaring a thread done. Cite the **real fix SHA** in each reply.
 
 ### 5.3 Autonomy backbone — never end a turn with a "dead gap"
+
 - The chain stays alive only while there is **always** either a tracked background job pending **or** a
   `ScheduleWakeup` armed. End a turn with neither and nothing re-invokes the loop — the chain stalls waiting
   for a human.
@@ -550,6 +561,7 @@ immediate when the gate opens.
   mutation run are slow — give those phases a wider window before declaring death.
 
 ### 5.4 Worktree discipline
+
 - **Every file-writing subagent runs in its own worktree** (`isolation: "worktree"`), **one agent per
   directory**. Two agents in the same tree collide — uncommitted edits mix and the husky hook breaks on the
   blended tree (recovery: kill both, `git reset --hard` + `git clean -fd`, re-run isolated).
@@ -557,11 +569,12 @@ immediate when the gate opens.
   refuses the same branch in two worktrees. Remove the prior worktree first: `git worktree remove <path> --force`.
 - **Clean up on merge — always delete the merged PR's own branch** from BOTH the remote and the local repo.
   Order: `gh pr merge --squash --delete-branch` → `git worktree remove <path> --force` → `git branch -D
-  <branch>` → `git push origin --delete <branch>` (fallback) → verify with `git ls-remote --heads origin
-  <branch>` AND `git branch --list <branch>` (both must print nothing — §STEP 4). Prune stale worktrees:
+<branch>` → `git push origin --delete <branch>` (fallback) → verify with `git ls-remote --heads origin
+<branch>` AND `git branch --list <branch>` (both must print nothing — §STEP 4). Prune stale worktrees:
   `git worktree prune`.
 
 ### 5.5 Anti-hallucination — verify, never trust narration
+
 - An agent's final message **can confabulate state** (claims fixes it didn't make, invents a SHA). **Always
   confirm real state via git/gh**, never via the agent's prose.
 - **`TaskList` is unreliable here** (has returned empty with jobs still active). The real "still running"
@@ -570,6 +583,7 @@ immediate when the gate opens.
   the output files your **bash polls** write.
 
 ### 5.6 Concrete `gh` signal vocabulary
+
 - **CI status:** `gh pr checks <N> --repo bymaxone/nest-storage --json bucket` → count `pass` / `fail` / `pending`.
 - **Pending review:** `gh pr view <N> --json reviewRequests` (empty = nothing queued).
 - **Re-review detection:** `reviews[].submittedAt` vs `commits[-1].committedDate`.
@@ -586,14 +600,15 @@ All 5 phases run in **this** repo (`bymaxone/nest-storage`). The sequence (see `
 
 `Phase 1` Foundation + S3 Client + Config: scaffold **+ the four CI workflows (CI from day one)**, shared
 types/constants, interfaces, Symbol DI tokens, options validate/merge, error catalog + STORAGE_ERROR_STATUS
-+ StorageException, KeyResolverService (path-traversal guard), S3ClientProvider (singleton lifecycle),
-synchronous `forRoot` (17 tasks) → `Phase 2` Upload (single, multipart, stream) + Download: IdempotencyCache
-(LRU), stream/header/upload-strategy utils, StorageService single-shot + multipart via @aws-sdk/lib-storage,
-download stream/buffer, head/exists/delete/getPublicUrl, progress events (14 tasks) → `Phase 3` Signed URLs +
-Validation + Scanner: ttl-clamp + SignedUrlService (GET/PUT/multipart), mime-match + ValidationService,
-FileScannerService + NoOp helpers, pipeline integration (12 tasks) → `Phase 4` Listing + Pagination +
-forRootAsync + E2E + Mutation: list/copy/deleteMany, Provider Recipes (non-AWS checksum opt-out), forRootAsync,
-the Testcontainers + MinIO E2E suite, mutation baseline (12 tasks) → **`Phase 5` Release v0.1.0** (9 tasks).
+
+- StorageException, KeyResolverService (path-traversal guard), S3ClientProvider (singleton lifecycle),
+  synchronous `forRoot` (17 tasks) → `Phase 2` Upload (single, multipart, stream) + Download: IdempotencyCache
+  (LRU), stream/header/upload-strategy utils, StorageService single-shot + multipart via @aws-sdk/lib-storage,
+  download stream/buffer, head/exists/delete/getPublicUrl, progress events (14 tasks) → `Phase 3` Signed URLs +
+  Validation + Scanner: ttl-clamp + SignedUrlService (GET/PUT/multipart), mime-match + ValidationService,
+  FileScannerService + NoOp helpers, pipeline integration (12 tasks) → `Phase 4` Listing + Pagination +
+  forRootAsync + E2E + Mutation: list/copy/deleteMany, Provider Recipes (non-AWS checksum opt-out), forRootAsync,
+  the Testcontainers + MinIO E2E suite, mutation baseline (12 tasks) → **`Phase 5` Release v0.1.0** (9 tasks).
 
 Dependency notes (plan Appendix A): the track is linear (1 → 2 → 3 → 4 → 5); every phase's `Depends on`
 references resolve to earlier task IDs (verified — 0 dangling, 0 forward). Phases 2 and 4 are the
@@ -612,4 +627,7 @@ on main, the orchestrator reports completion and STOPS.
 > **CI is not a final phase here — it exists from Phase 1** and gates every single PR (including the
 > Testcontainers/MinIO e2e job, green-empty until Phase 4 adds specs). The job names are contractual (branch
 > protection references them); do not rename them mid-roadmap. Publishing the npm package is THIS repo's job.
+
+```
+
 ```
