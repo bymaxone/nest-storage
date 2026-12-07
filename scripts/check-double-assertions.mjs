@@ -16,7 +16,8 @@
  *   entry at zero is removed, so a fixed file cannot quietly regress later.
  *
  * With `--base <ref>` the baseline is also compared with the one at that revision, because the
- * baseline in a change is the change's own file and could otherwise admit the site it adds.
+ * baseline in a change is the change's own file and could otherwise admit the site it adds. A
+ * revision without the file counts as an empty baseline.
  *
  * The check reads the syntax tree, so a string or a comment that mentions the pattern is not a
  * site, and a double assertion split over lines, wrapped in parentheses, written in angle brackets or
@@ -133,34 +134,40 @@ function hasDisjointValues(members) {
 }
 
 /**
- * What a type collapses to: `any`, `unknown`, `never` or `other`. A union is `any` or `unknown` as soon as one
- * member is (`any` first), `never` only when every member is, and otherwise `other`. An intersection is `never` as
- * soon as one member is or two members name disjoint primitives (`string & number`, `'a' & 'b'`), then `any` as soon
- * as one member is, and `unknown` only when every member is, since `unknown` changes nothing in it. A member is classified the same way, so the rules compose at any depth.
+ * What a type collapses to, `any`, `unknown`, `never` or `other`, and the members it brings to an intersection
+ * around it. A union is `any` or `unknown` as soon as one member is (`any` first), `never` only when every member
+ * is, and otherwise `other`. An intersection is `never` as soon as one member is or two members name disjoint
+ * primitives (`string & number`, `'a' & 'b'`), then `any` as soon as one member is, and `unknown` only when every
+ * member is, since `unknown` changes nothing in it. TypeScript flattens a nested intersection into the outer one,
+ * except one that is already `any`, which it resolves before the outer one sees its parts. Both answers come from
+ * one visit of each node, so the cost does not multiply with the depth.
  */
-function collapse(node) {
+function reduce(node) {
   const type = unwrapType(node)
-  if (type.kind === ts.SyntaxKind.AnyKeyword) return 'any'
-  if (type.kind === ts.SyntaxKind.UnknownKeyword) return 'unknown'
-  if (type.kind === ts.SyntaxKind.NeverKeyword) return 'never'
+  const alone = (result) => ({ result, members: [type] })
+  if (type.kind === ts.SyntaxKind.AnyKeyword) return alone('any')
+  if (type.kind === ts.SyntaxKind.UnknownKeyword) return alone('unknown')
+  if (type.kind === ts.SyntaxKind.NeverKeyword) return alone('never')
   if (ts.isUnionTypeNode(type)) {
-    const parts = type.types.map(collapse)
-    if (parts.includes('any')) return 'any'
-    if (parts.includes('unknown')) return 'unknown'
-    return parts.every((p) => p === 'never') ? 'never' : 'other'
+    const parts = type.types.map((member) => reduce(member).result)
+    if (parts.includes('any')) return alone('any')
+    if (parts.includes('unknown')) return alone('unknown')
+    return alone(parts.every((p) => p === 'never') ? 'never' : 'other')
   }
-  if (ts.isIntersectionTypeNode(type)) {
-    const parts = type.types.map(collapse)
-    if (parts.includes('never') || hasDisjointValues(type.types)) return 'never'
-    if (parts.includes('any')) return 'any'
-    return parts.every((p) => p === 'unknown') ? 'unknown' : 'other'
-  }
-  return 'other'
+  if (!ts.isIntersectionTypeNode(type)) return alone('other')
+  const parts = type.types.map(reduce)
+  const members = parts.flatMap((part, i) =>
+    part.result === 'any' ? [type.types[i]] : part.members
+  )
+  const has = (result) => parts.some((part) => part.result === result)
+  if (has('never') || hasDisjointValues(members)) return { result: 'never', members }
+  if (has('any')) return { result: 'any', members }
+  return { result: parts.every((p) => p.result === 'unknown') ? 'unknown' : 'other', members }
 }
 
 /** Whether a type lets the next assertion name any type: it collapses to `any`, `unknown` or `never`. */
 function launders(node) {
-  return collapse(node) !== 'other'
+  return reduce(node).result !== 'other'
 }
 
 /** Number of double assertions through `unknown`, `any` or `never` (`x as unknown as T` and its other spellings) in a source text. */
@@ -214,7 +221,7 @@ function parseBaseline(text, path) {
   return table
 }
 
-/** The baseline table at a git revision, or `null` when that revision has no baseline file. */
+/** The baseline table at a git revision, empty when that revision has no baseline file. */
 function baselineAt(root, ref, path) {
   try {
     execFileSync('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], {
@@ -224,11 +231,12 @@ function baselineAt(root, ref, path) {
   } catch {
     throw new Error(`${ref}: not a revision in this repository`)
   }
-  const spec = `${ref}:${relative(root, path).split('\\').join('/')}`
+  // `./` reads the path from `root`; without it git reads it from the top of the repository.
+  const spec = `${ref}:./${relative(root, path).split('\\').join('/')}`
   try {
     execFileSync('git', ['cat-file', '-e', spec], { cwd: root, stdio: 'ignore' })
   } catch {
-    return null
+    return new Map()
   }
   return parseBaseline(execFileSync('git', ['show', spec], { cwd: root, encoding: 'utf8' }), spec)
 }

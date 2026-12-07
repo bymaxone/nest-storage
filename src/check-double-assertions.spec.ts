@@ -172,6 +172,38 @@ describe('check-double-assertions', () => {
       'an intersection holding a union that holds any',
       'const a = value as (string & (any | number)) as number'
     ],
+    [
+      'a disjoint primitive one intersection down',
+      'const a = value as (string & (number & {})) as boolean'
+    ],
+    [
+      'a disjoint primitive two intersections down',
+      'const a = value as (string & ({} & ({} & number))) as boolean'
+    ],
+    [
+      'two disjoint literals each inside its own intersection',
+      "const a = value as (({} & 'a') & ({} & 'b')) as number"
+    ],
+    [
+      'disjoint primitives behind extra parentheses at both depths',
+      'const a = value as (((string & {})) & ((((number)) & {}))) as boolean'
+    ],
+    [
+      'a union of only nested disjoint intersections',
+      'const a = value as ((string & (number & {})) | never) as boolean'
+    ],
+    [
+      'a union holding a nested any intersection beside a disjoint primitive',
+      'const a = value as ((string & (number & any)) | number) as boolean'
+    ],
+    [
+      'a union holding an any two intersections down',
+      'const a = value as ((string & ({} & (number & any))) | number) as boolean'
+    ],
+    [
+      'a union holding a parenthesized nested any listed first',
+      "const a = value as ((((any & 'a')) & 'b') | number) as boolean"
+    ],
     ['an any inner hop', 'const a = value as any as string'],
     ['a never inner hop', 'const a = value as never as string'],
     ['a parenthesized any', 'const a = value as (any) as string'],
@@ -185,6 +217,21 @@ describe('check-double-assertions', () => {
 
     expect(result.status).toBe(1)
     expect(result.output).toContain('src/a.ts has 1 double-assertion site(s)')
+  })
+
+  /** Visiting a nested intersection more than once per level multiplies the cost, and a short type stalls the gate. */
+  it('classifies a deeply nested intersection without visiting a level twice', () => {
+    const type = `${'({} & '.repeat(40)}string${')'.repeat(40)}`
+    const root = repo({ 'src/a.ts': `const a = value as (${type} & number) as boolean\n` })
+
+    const result = spawnSync(process.execPath, [SCRIPT, '--root', root], {
+      encoding: 'utf8',
+      env: ENV,
+      timeout: 20_000
+    })
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('src/a.ts has 1 double-assertion site(s)')
   })
 
   /** An angle-bracket assertion is not valid in TSX, so it cannot hide a site there, but the `as` spellings can. */
@@ -225,6 +272,9 @@ describe('check-double-assertions', () => {
     'const a = value as (string & (string | never)) as number',
     "const a = value as ('a' & string) as number",
     "const a = value as ('a' & 'a') as number",
+    'const a = value as (string & (string & {})) as number',
+    "const a = value as ('a' & ({} & ('a' & string))) as number",
+    'const a = value as (string & ({} | (number & {}))) as boolean',
     'const a = value as (true & boolean) as string',
     'const a = value as (string & { brand: 1 }) as number',
     'const a = value as ((string & number) | string) as number',
@@ -345,7 +395,43 @@ describe('check-double-assertions', () => {
       commitBase(root)
 
       expect(run(root, '--base', 'HEAD').status).toBe(0)
-      expect(run(root, '--base', 'no-such-ref').status).not.toBe(0)
+      const unknown = run(root, '--base', 'no-such-ref')
+      expect(unknown.status).not.toBe(0)
+      expect(unknown.output).toContain('not a revision in this repository')
+    })
+
+    /**
+     * In a monorepo the baseline path is relative to the package, so reading it from the
+     * repository top would miss it and refuse every entry the base does have.
+     */
+    it('compares with the base revision when the root is below the repository top', () => {
+      const top = repo({
+        'pkg/src/a.ts': SITE,
+        'pkg/scripts/double-assertion-baseline.json': JSON.stringify({ files: { 'src/a.ts': 1 } })
+      })
+      commitBase(top)
+
+      expect(run(join(top, 'pkg'), '--base', 'HEAD').status).toBe(0)
+    })
+
+    /**
+     * A base without the file holds an empty baseline,
+     * so the change that introduces the file cannot list its own site.
+     */
+    it('treats a base revision without the baseline file as an empty baseline', () => {
+      const root = repo({ 'src/a.ts': SITE })
+      spawnSync('git', ['rm', '-q', '--cached', 'scripts/double-assertion-baseline.json'], {
+        cwd: root,
+        env: ENV
+      })
+      commitBase(root)
+      setBaseline(root, { files: { 'src/a.ts': 1 } })
+
+      const result = run(root, '--base', 'HEAD')
+
+      expect(result.status).toBe(1)
+      expect(result.output).toContain('the base revision does not have it')
+      expect(run(root).status).toBe(0)
     })
   })
 
