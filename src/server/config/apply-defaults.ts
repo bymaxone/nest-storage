@@ -31,6 +31,7 @@ import { MAX_SIGNED_URL_TTL_SECONDS } from '../../shared/constants/default-ttls.
 import {
   mathMin,
   objectAssign,
+  objectConstructor,
   objectCreate,
   objectDefineProperty,
   toBoolean
@@ -175,6 +176,12 @@ export function applyDefaults(options: BymaxStorageModuleOptions): ResolvedBymax
   // object when they were not configured, and a key planted on `Object.prototype` must not answer for them.
   const bare = objectAssign(objectCreate(null) as typeof resolved, resolved)
   attachCredentials(bare, credentials)
+  // Nest explorers (GraphQL and Apollo among them) read `instance.constructor` off every provider value and throw
+  // at startup when there is none. An own, hidden `constructor` answers them and the prototype stays null.
+  objectDefineProperty(bare, 'constructor', {
+    __proto__: null,
+    value: objectConstructor
+  } as PropertyDescriptor)
 
   return bare as ResolvedBymaxStorageOptions
 }

@@ -119,6 +119,8 @@ const symbolFor = symbolForRead as (key: string) => symbol
  * `undefined`. The `Buffer` and `ArrayBuffer` statics are bound all the same, because their typings declare them as
  * methods.
  */
+/** The `Object` function, read at load. */
+export const objectConstructor = Object
 /** `Object.assign`, read at load. */
 export const objectAssign = Object.assign
 /** `Object.create`, read at load. */
