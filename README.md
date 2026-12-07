@@ -371,9 +371,9 @@ Uploads are automatically routed to multipart when `size >= multipart.thresholdB
 
 ### Known limits of a stream body
 
-These sources can leave an upload unsettled. Pass an `abortSignal` (see [Cancelling a call](#cancelling-a-call-abortsignal)) to end it with `STORAGE_REQUEST_ABORTED`.
+These sources can leave a multipart upload waiting. `uploadIdleTimeoutMs` (by default `requestTimeoutMs`) ends it with `STORAGE_TIMEOUT`; with `0` it stays unsettled. An `abortSignal` (see [Cancelling a call](#cancelling-a-call-abortsignal)) ends it with `STORAGE_REQUEST_ABORTED`.
 
-- A source that calls `push(null)` then `destroy()` in `read()`, its `size` at or above the multipart threshold, or absent under `maxSizeBytes`, read by no validator or scanner.
+- A source that calls `push(null)` then `destroy()` in `read()`, its `size` at or above the multipart threshold, or absent under `validation.maxSizeBytes`, read by no validator or scanner.
 - A source created with `emitClose: false` and destroyed with no error during the upload: it reports nothing to wait for.
 
 Other limits, which do not leave the upload unsettled:
