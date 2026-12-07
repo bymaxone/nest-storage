@@ -12,6 +12,7 @@ export interface IFileScanner {
   scan(input: {
     /** `'pre-upload'` includes `body`; `'post-upload'` has only key/bucket/contentType. */
     mode: 'pre-upload' | 'post-upload'
+    /** Present in `'pre-upload'` mode only. The library passes a `Buffer`. */
     body?: Buffer | NodeJS.ReadableStream
     key: string
     bucket: string

@@ -167,7 +167,7 @@ The idempotency cache stores `UploadResult` objects keyed by `idempotencyKey`. I
 | TTL per entry | 24 h                 | Entries expire after 24 hours regardless of LRU position |
 | Scope         | Per process instance | Not shared across replicas                               |
 
-**Multi-replica caveat:** two pods can each receive the same `idempotencyKey` simultaneously and both upload the object. A distributed `IIdempotencyStore` (backed by Redis or a DB) is planned for v0.2.
+**Multi-replica caveat:** two pods can each receive the same `idempotencyKey` simultaneously and both upload the object. A distributed `IIdempotencyStore` (backed by Redis or a DB) is planned for 2.0.
 
 ---
 
