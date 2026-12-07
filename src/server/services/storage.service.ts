@@ -136,7 +136,7 @@ export class StorageService {
    * upload is rejected for any reason (configuration, validation, scan, provider failure)
    * the stream is destroyed (without an error: the SDK forwards a stream's error to wrappers
    * that nothing listens to), which releases the file handle or socket behind it; a cache hit
-   * destroys it unread. A stream consumed by a successful upload ends on its own.
+   * destroys it without uploading it. A stream consumed by a successful upload ends on its own.
    * A call the runtime guard refuses at its start (a property added to `Object.prototype` after
    * load) never owns the body: the caller still does.
    *
@@ -764,6 +764,10 @@ export class StorageService {
    * @param keys - The raw object keys to delete.
    * @param scoped - Optional per-call bucket override.
    * @returns The deleted keys and the per-key failures.
+   * @throws StorageException `STORAGE_NOT_CONFIGURED`, `STORAGE_BUCKET_UNDEFINED`, or `STORAGE_KEY_INVALID`
+   *   for any bad key, before any request.
+   * @throws StorageException `STORAGE_VALIDATION_FAILED` when `bucket` is not a string or the runtime guard
+   *   refuses; a refusal on a later request leaves the keys already deleted unreported.
    */
   @Observed('delete_many')
   async deleteMany(keys: string[], scoped?: DeleteManyOptions): Promise<DeleteManyResult> {

@@ -13,6 +13,10 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ## [Unreleased]
 
+### Changed
+
+- Documentation only: more known limits of a stream body, of failure classification and of metric durations; the errors `deleteMany()` can throw; the type of body a scanner is given.
+
 ## [1.2.1] - 2026-12-01
 
 ### Fixed

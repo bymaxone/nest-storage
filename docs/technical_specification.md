@@ -674,7 +674,7 @@ When `size` is unknown (transformation stream), the package uses multipart with 
 
 When the caller provides `idempotencyKey`, the lib computes `sha256(JSON.stringify([idempotencyKey, finalKey]))` (a structured encoding, so the boundary between the two parts is unambiguous), then looks up an in-memory LRU cache (default 1000 entries, TTL 24h). Cache hit: returns the previous `UploadResult` with `fromIdempotencyCache: true`. Cache miss: runs the upload and stores the result.
 
-> **Trade-off:** in-memory cache per instance. In multi-replica, two pods can accept the same key simultaneously. Cross-instance: future `IIdempotencyStore` (v0.2).
+> **Trade-off:** in-memory cache per instance. In multi-replica, two pods can accept the same key simultaneously. Cross-instance: future `IIdempotencyStore` (2.0).
 
 ### 6.5 Automatic headers
 
@@ -935,7 +935,7 @@ export interface ListResult {
 
 ### 10.2 Iterator helper (future)
 
-In v0.2, `listAll(prefix, options)` is planned to return `AsyncIterable<ObjectInfo>` — a common convention in modern SDKs for `for await`.
+In 2.0, `listAll(prefix, options)` is planned to return `AsyncIterable<ObjectInfo>` — a common convention in modern SDKs for `for await`.
 
 ---
 
@@ -1180,19 +1180,19 @@ Deliverables: complete JSDoc; README with quick start + provider scenarios; SECU
 
 - **MIME validation by header only.** The client can lie about `Content-Type`. No built-in magic-byte sniffing — plug in an `IUploadValidator`.
 - **Signed PUT bypasses local validation.** Bytes go straight to the provider; local MIME/size validation does not run. Use `maxSizeBytes` in the presigner + HEAD + post-upload scanner.
-- **In-memory idempotency cache.** Multi-replica: two pods accept the same key simultaneously. Future `IIdempotencyStore` in v0.2.
+- **In-memory idempotency cache.** Multi-replica: two pods accept the same key simultaneously. Future `IIdempotencyStore` in 2.0.
 - **Plaintext credentials in config.** Use AWS Secrets Manager, Vault, or Doppler in the app.
 - **SSE-KMS depends on IAM.** The user policy needs to allow `kms:Encrypt` and `kms:Decrypt` on the key.
 
 ### 16.3 Performance
 
 - **`downloadBuffer()` loads everything in memory** unless `maxBytes` is set, which bounds it (STORAGE_SIZE_EXCEEDED past it). Use `download()` (stream) for files > 10 MB.
-- **Listing is per page of 1000.** A bucket with millions of objects requires explicit iteration; `listAll()` async-iterable helper planned for v0.2.
+- **Listing is per page of 1000.** A bucket with millions of objects requires explicit iteration; `listAll()` async-iterable helper planned for 2.0.
 - **Multipart with part < 5 MB is rejected by S3.** Keep `partSizeBytes >= 5_242_880`.
 
 ### 16.4 Features outside v0.1
 
-External `IIdempotencyStore` (Redis) → v0.2. Async iterable `listAll()` → v0.2. Built-in magic-byte sniffing → v0.2 (dedicated validators). Bucket lifecycle in the public API → probably never (use IaC). `./client` subpath for direct browser upload → evaluate based on demand. Custom retry with backoff → AWS SDK has a default; `maxAttempts` covers the basics.
+External `IIdempotencyStore` (Redis) → 2.0. Async iterable `listAll()` → 2.0. Built-in magic-byte sniffing → 2.0 (dedicated validators). `./client` subpath for direct browser upload → evaluate based on demand. Custom retry with backoff → AWS SDK has a default; `maxAttempts` covers the basics.
 
 ---
 

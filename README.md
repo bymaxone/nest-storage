@@ -367,7 +367,7 @@ Uploads are automatically routed to multipart when `size >= multipart.thresholdB
 
 **A stream's declared size must be true.** A stream below the multipart threshold is sent as one request that carries `Content-Length` set to `size`, and a provider stores an object as soon as it has received that many bytes. So a body longer than `size` is refused with `STORAGE_SIZE_EXCEEDED` (`details.declaredSize`) before its last byte is sent, and a body shorter than `size` with `STORAGE_VALIDATION_FAILED` (`details.field: 'size'`, `details.declaredSize` and `details.receivedSize`); either way the request is abandoned and nothing is stored. A stream on the multipart path is held to `size` too, with the same two codes: no object is stored, so a source that ends early never becomes a truncated object. A multipart upload that was opened is aborted (`details.abort`); a stream that ends within its first part (`multipart.partSizeBytes`) opens none, and `details` has no `abort`. With a pre-upload scanner the stream is read into memory first, and the same rules apply to the length that was read, before any request. A `size` that is not a whole number of at least `0` fails with `STORAGE_VALIDATION_FAILED` before any request.
 
-**The library owns a `Readable` once you pass it to `upload()`**, as with `stream.pipeline`. When the upload is rejected for any reason, the stream is destroyed without an error, which releases the file handle or socket behind it: a listener on the stream sees `'close'`, and the failure is the rejection of `upload()`. A call answered from the idempotency cache destroys the stream unread. Do not reuse a stream you passed in; open a new one to retry. No listener on the stream is needed to avoid an unhandled `'error'` event. One limit: where a size cap reads your stream through Node's `stream.pipeline`, that function calls your stream's `destroy()` itself and ignores what it returns, so a `destroy()` of your own that returns a rejected promise goes unhandled there. The one exception is a call the runtime guard refuses at its start, because the runtime differs from what it was at load (for example code in the same process added a property to `Object.prototype`): it is refused before the library owns the body, so the stream is untouched and you still own it.
+**The library owns a `Readable` once you pass it to `upload()`**, as with `stream.pipeline`. When the upload is rejected for any reason, the stream is destroyed without an error, which releases the file handle or socket behind it: a listener on the stream sees `'close'`, and the failure is the rejection of `upload()`. A call answered from the idempotency cache destroys the stream without uploading it (an old-style stream has already been resumed by then). Do not reuse a stream you passed in; open a new one to retry. No listener on the stream is needed to avoid an unhandled `'error'` event. One limit: where a size cap reads your stream through Node's `stream.pipeline`, or a pre-upload scan reads it past its size bound, Node calls your stream's `destroy()` itself and ignores what it returns, so a `destroy()` of your own that returns a rejected promise goes unhandled there. The one exception is a call the runtime guard refuses at its start, because the runtime differs from what it was at load (for example code in the same process added a property to `Object.prototype`): it is refused before the library owns the body, so the stream is untouched and you still own it.
 
 ### Known limits of a stream body
 
@@ -375,6 +375,11 @@ These sources can leave an upload unsettled. Pass an `abortSignal` (see [Cancell
 
 - A source that calls `push(null)` then `destroy()` in `read()`, its `size` at or above the multipart threshold, or absent under `maxSizeBytes`, read by no validator or scanner.
 - A source created with `emitClose: false` and destroyed with no error during the upload: it reports nothing to wait for.
+
+Other limits, which do not leave the upload unsettled:
+
+- With a pre-upload scanner and no validator reading the body, a source that emits `'close'` by hand while it is still delivering fails the upload and nothing is stored: the scan's read takes the event for the end.
+- A refused `body` that is not a stream but has a `destroy()` method has that method called, as a stream would.
 
 ### Idempotency
 
@@ -629,8 +634,8 @@ BymaxStorageModule.forRoot({
 
 **What your scanner is given.** `scan(input)` receives `mode` (`'pre-upload'` or `'post-upload'`, the configured
 `scanner.mode`), the `key` and `bucket` as the provider holds them, the `contentType`, the `size` when known, a
-`signal` that aborts at `scanner.timeoutMs`, and a `body` (a `Buffer` or a stream) only when `mode` is
-`'pre-upload'`. In `'post-upload'` mode the scanner reads the object itself.
+`signal` that aborts at `scanner.timeoutMs`, and a `body` only when `mode` is
+`'pre-upload'` (typed as a `Buffer` or a stream; the library passes a `Buffer`). In `'post-upload'` mode the scanner reads the object itself.
 
 **Streams in pre-upload mode.** A stream can be read once, so in `pre-upload` mode it is first read
 into memory, bounded by `validation.maxSizeBytes`, and the scanner and the upload share that buffer. A `Buffer` or `Uint8Array` body is copied once in this mode, so a change the caller makes to its own array while the scan runs reaches neither (the second copy of the body is held until the upload ends, so the body takes twice its size in memory). The library validates and scans the bytes at call time; do not change a buffer you passed until the call settles. A
@@ -853,6 +858,8 @@ All errors are thrown as `StorageException extends HttpException`. The response 
 | `STORAGE_PRECONDITION_FAILED`    | 412  | `download()` with `ifMatch` different from the current ETag                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `STORAGE_REQUEST_ABORTED`        | 499  | The call's `abortSignal` aborted, before or during the call (`details.reason` is the name of the signal's reason: `AbortError`, `TimeoutError`, ...; for a multipart upload `details.abort` says whether the upload was aborted on the provider)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
+A network failure that reaches the library as an error from another JavaScript realm (a test runner's sandbox, for one) can keep its message and lose its code. It is then recognised as an unreachable provider only for the message wordings in [`provider-failure.ts`](./src/server/errors/provider-failure.ts).
+
 ```typescript
 import { StorageException, STORAGE_ERROR_CODES } from '@bymax-one/nest-storage'
 
@@ -925,6 +932,8 @@ message is ever a label:
 `exists()` is counted as `head`, `downloadBuffer()` as `download`, and the delete that removes an object a post-upload scan rejected as `delete`. A download is timed to the response, not to the
 last byte. A result returned from the idempotency cache counts as an upload but adds no bytes. The bytes are the ones the transfer sent: a stream without a declared `size` is counted too; a failed upload adds none. The counters start
 with the module; the histogram starts when `StorageMetrics` registers.
+Durations are read from `process.hrtime.bigint` as it was when the library loaded, so fake timers installed
+afterwards do not change them.
 
 `delete_many` reports how it ended as a call, not per key: `deleteMany()` returns the keys that failed instead of
 throwing, so a call in which every key failed is counted as `success`; read `failed` in its result for that. A `head`
