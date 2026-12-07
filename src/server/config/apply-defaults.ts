@@ -31,6 +31,7 @@ import { MAX_SIGNED_URL_TTL_SECONDS } from '../../shared/constants/default-ttls.
 import {
   mathMin,
   objectAssign,
+  objectConstructor,
   objectCreate,
   objectDefineProperty,
   toBoolean
@@ -92,6 +93,22 @@ function attachCredentials(
     configurable: false
   }
   objectDefineProperty(resolved, 'credentials', descriptor)
+}
+
+/**
+ * Gives the resolved options an own, hidden `constructor`. Nest explorers (GraphQL and Apollo among them) read
+ * `instance.constructor` off every provider value and throw at startup when there is none; the prototype stays null.
+ *
+ * @param resolved - The resolved options being built.
+ */
+function attachConstructor(resolved: object): void {
+  objectDefineProperty(resolved, 'constructor', {
+    __proto__: null,
+    value: objectConstructor,
+    writable: false,
+    enumerable: false,
+    configurable: false
+  } as PropertyDescriptor)
 }
 
 /**
@@ -175,6 +192,7 @@ export function applyDefaults(options: BymaxStorageModuleOptions): ResolvedBymax
   // object when they were not configured, and a key planted on `Object.prototype` must not answer for them.
   const bare = objectAssign(objectCreate(null) as typeof resolved, resolved)
   attachCredentials(bare, credentials)
+  attachConstructor(bare)
 
   return bare as ResolvedBymaxStorageOptions
 }

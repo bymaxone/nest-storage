@@ -21,6 +21,9 @@ allowBuilds:
   # `pnpm test:e2e`, neither of which watches. `test:watch` is a local convenience, and a
   # denied build costs it the native backend, never correctness.
   '@parcel/watcher': false
+  # Reached through `@apollo/server`, a dev dependency of the GraphQL boot spec. Its postinstall
+  # only prepares the protobuf CLI, which nothing here runs.
+  '@apollo/protobufjs': false
 
 # Forced versions for vulnerable transitive dev dependencies. These live here and
 # NOT in package.json: pnpm 11 no longer reads the `pnpm` field of package.json, so
@@ -124,3 +127,8 @@ overrides:
   'minimatch@9': '^11.0.10'
   'minimatch@10': '^11.0.10'
   'minimatch@11': '^11.0.10'
+  # GHSA-7mx3-vvmw-hjmv and GHSA-c4qx-w738-7hr3 (high), and GHSA-37g9-w4hg-h9qr (high, ws below 8.23.0).
+  # Arrive through `@nestjs/graphql` and `@apollo/server`, which only the GraphQL boot spec uses;
+  # nothing here ships them. Remove once those parents resolve them at or above these floors.
+  '@graphql-tools/utils@12': '^12.0.2'
+  'ws@8': '^8.23.0'

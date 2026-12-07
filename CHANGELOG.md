@@ -15,6 +15,10 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ## [1.2.2] - 2026-12-07
 
+### Fixed
+
+- The module no longer stops a Nest GraphQL application from starting. Since 1.1.22 the startup failed with a bare `TypeError` with `forRoot` and `forRootAsync` alike.
+
 ### Changed
 
 - Documentation: more known limits of a stream body, of failure classification and of metric durations; the errors
