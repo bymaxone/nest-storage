@@ -123,9 +123,10 @@ Known limits:
 - A `then` or a `Promise[Symbol.species]` that is planted and erased again inside one call is not seen.
 - A replacement made before the library is imported is not seen, and a dependency that reads `Promise` statics
   itself is not covered.
-- `StorageService.exists()` and `StorageService.downloadBuffer()` return their own promise, not a pinned one, so a
-  `then` or `constructor` replaced on `Promise.prototype` after load is refused on those two calls, but the
-  refusal reaches the caller through the replaced member, which can report success.
+- `StorageService.exists()` and `StorageService.downloadBuffer()` return their own promise, not a pinned one. A
+  `then` replaced on `Promise.prototype` after load is not refused on those two calls; an `await` of the call still
+  receives the real answer. A `constructor` replaced there is refused, but when `then` is replaced as well the
+  refusal reaches the caller through it, which can report success.
 
 ---
 
