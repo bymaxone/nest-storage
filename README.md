@@ -1157,7 +1157,7 @@ never from request input) or give each tenant its own bucket and credentials.
 ## 🧪 Testing & Quality
 
 New behaviour ships with tests. Every pull request runs the unit tests with a 100% coverage
-gate; mutation testing runs on `main` after the merge and fails below a score of 100.
+gate; mutation testing runs on `main`, not on pull requests, and fails below a score of 100.
 
 - ✅ **100% coverage** — statements, branches, functions and lines, enforced as a gate
 - ✅ **100% mutation score** — [Stryker](https://stryker-mutator.io/) at `break: 100`
