@@ -19,8 +19,8 @@ note on each entry is the compatibility contract — read it, not the number.
 
 - Documentation: more known limits of a stream body, of failure classification and of metric durations; the errors
   `deleteMany()` can throw; the type of body a scanner is given.
-- Documentation: the stream sources that can leave an upload waiting are ended by `uploadIdleTimeoutMs` with
-  `STORAGE_TIMEOUT` unless it is `0`. `SECURITY.md` now says that a `then` replaced on `Promise.prototype` is not
+- Documentation: a multipart upload that certain stream sources leave waiting ends with `STORAGE_TIMEOUT` unless
+  `uploadIdleTimeoutMs` is `0`. `SECURITY.md` now says that a `then` replaced on `Promise.prototype` is not
   refused on `exists()` and `downloadBuffer()`; it said it was.
 - Internal: source refactors and formatting with no intended change of behaviour, and changes to tests, checks and
   development dependencies.
