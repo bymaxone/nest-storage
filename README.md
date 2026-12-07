@@ -16,6 +16,7 @@
   <a href="https://github.com/bymaxone/nest-storage/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/coverage-100%25-brightgreen?style=flat-square&colorA=000000" alt="coverage" /></a>
   <a href="https://github.com/bymaxone/nest-storage/blob/main/docs/mutation_testing_results.md"><img src="https://img.shields.io/badge/mutation-100%25-brightgreen?style=flat-square&colorA=000000" alt="mutation score" /></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/bymaxone/nest-storage"><img src="https://api.scorecard.dev/projects/github.com/bymaxone/nest-storage/badge?style=flat-square" alt="OpenSSF Scorecard" /></a>
+  <a href="https://www.bestpractices.dev/projects/17676"><img src="https://www.bestpractices.dev/projects/17676/badge?style=flat-square" alt="OpenSSF Best Practices" /></a>
   <a href="https://github.com/bymaxone/nest-storage/blob/main/LICENSE"><img src="https://img.shields.io/github/license/bymaxone/nest-storage?style=flat-square&colorA=000000&colorB=000000" alt="license" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" /></a>
   <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-24%2B-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js" /></a>
@@ -1154,6 +1155,9 @@ never from request input) or give each tenant its own bucket and credentials.
 ---
 
 ## 🧪 Testing & Quality
+
+New behaviour ships with tests. Every pull request runs the unit tests with a 100% coverage
+gate; mutation testing runs on `main`, not on pull requests, and fails below a score of 100.
 
 - ✅ **100% coverage** — statements, branches, functions and lines, enforced as a gate
 - ✅ **100% mutation score** — [Stryker](https://stryker-mutator.io/) at `break: 100`
