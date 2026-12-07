@@ -29,9 +29,17 @@ class PingResolver {
   }
 }
 
+// A key the module does not know is not copied, so a host's own `constructor` never replaces the hidden one.
+const withHostKey: BymaxStorageModuleOptions = Object.assign({}, base, { constructor: 'host' })
+
 const registrations: [string, () => DynamicModule][] = [
   ['forRoot', () => BymaxStorageModule.forRoot(base)],
-  ['forRootAsync', () => BymaxStorageModule.forRootAsync({ useFactory: () => base })]
+  ['forRootAsync', () => BymaxStorageModule.forRootAsync({ useFactory: () => base })],
+  ['forRoot (host constructor key)', () => BymaxStorageModule.forRoot(withHostKey)],
+  [
+    'forRootAsync (host constructor key)',
+    () => BymaxStorageModule.forRootAsync({ useFactory: () => withHostKey })
+  ]
 ]
 
 describe.each(registrations)('BymaxStorageModule.%s in a code-first GraphQL app', (_, storage) => {
