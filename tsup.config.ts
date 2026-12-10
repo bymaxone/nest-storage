@@ -9,14 +9,14 @@ import { defineConfig, type Options } from 'tsup'
  */
 const server: Options = {
   entry: { 'server/index': 'src/server/index.ts' },
-  format: ['esm', 'cjs'],
+  format: ['esm'],
   dts: true,
   tsconfig: 'tsconfig.build.json',
   outDir: 'dist',
-  outExtension: ({ format }) => ({ js: format === 'esm' ? '.mjs' : '.cjs' }),
+  outExtension: () => ({ js: '.mjs' }),
   // `@opentelemetry/api` is loaded with a dynamic import at start-up and is optional: the bundle must never inline it.
   external: [/^@nestjs\//, /^@aws-sdk\//, 'reflect-metadata', '@opentelemetry/api'],
-  target: 'node24',
+  target: 'node26',
   clean: false,
   splitting: false,
   treeshake: true,
@@ -30,13 +30,13 @@ const server: Options = {
  */
 const observability: Options = {
   entry: { 'observability/index': 'src/observability/index.ts' },
-  format: ['esm', 'cjs'],
+  format: ['esm'],
   dts: true,
   tsconfig: 'tsconfig.build.json',
   outDir: 'dist',
-  outExtension: ({ format }) => ({ js: format === 'esm' ? '.mjs' : '.cjs' }),
-  external: [/^@nestjs\//, 'reflect-metadata', '@bymax-one/nest-storage', 'prom-client'],
-  target: 'node24',
+  outExtension: () => ({ js: '.mjs' }),
+  external: [/^@nestjs\//, 'reflect-metadata', '@bymax-one/nest-storage', '@prometheus-io/client'],
+  target: 'node26',
   clean: false,
   splitting: false,
   treeshake: true,
@@ -45,12 +45,12 @@ const observability: Options = {
 
 const shared: Options = {
   entry: { 'shared/index': 'src/shared/index.ts' },
-  format: ['esm', 'cjs'],
+  format: ['esm'],
   dts: true,
   tsconfig: 'tsconfig.build.json',
   outDir: 'dist',
-  outExtension: ({ format }) => ({ js: format === 'esm' ? '.mjs' : '.cjs' }),
-  target: 'node24',
+  outExtension: () => ({ js: '.mjs' }),
+  target: 'node26',
   clean: false,
   splitting: false,
   treeshake: true,

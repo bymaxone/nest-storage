@@ -12,9 +12,9 @@ This file gives AI coding assistants a concise orientation to the repository. `A
 | **npm** | `https://www.npmjs.com/package/@bymax-one/nest-storage` |
 | **Repo** | `https://github.com/bymaxone/nest-storage` |
 | **Runtime deps** | **zero** — `"dependencies": {}` |
-| **Peer deps** | `@nestjs/common ^11.0.16`, `@nestjs/core ^11.1.18`, `@aws-sdk/client-s3 ^3.700.0`, `@aws-sdk/lib-storage ^3.700.0`, `@aws-sdk/s3-request-presigner ^3.700.0`, `reflect-metadata ^0.2` |
-| **Stack** | TypeScript 5, NestJS 11, AWS SDK v3 |
-| **Node** | ≥ 24 |
+| **Peer deps** | `@nestjs/common ^12.6.0`, `@nestjs/core ^12.6.0`, `@aws-sdk/client-s3 ^3.1188.0`, `@aws-sdk/lib-storage ^3.1188.0`, `@aws-sdk/s3-request-presigner ^3.1188.0`, `reflect-metadata ^0.2.2` |
+| **Stack** | TypeScript 7, NestJS 12, AWS SDK v3 |
+| **Node** | ≥ 26 |
 | **Test runner** | Jest 30 (ts-jest) |
 | **Bundler** | tsup |
 | **Subpath exports** | `.` (server) · `./observability` · `./shared` |
@@ -67,9 +67,9 @@ AWS SDK v3 is SigV4-only. There is no `signatureVersion` option. The retry knob 
 
 | Subpath | Entry | Contents |
 |---|---|---|
-| `.` | `dist/server/index.{mjs,cjs,d.ts}` | Module, services, provider recipes, DI tokens, interfaces, errors |
-| `./observability` | `dist/observability/index.{mjs,cjs,d.ts}` | Optional: `StorageMetrics` (Prometheus), `StorageHealthIndicator` (bucket readiness); needs `prom-client`, reads the tally the module exports |
-| `./shared` | `dist/shared/index.{mjs,cjs,d.ts}` | Framework-free types, `STORAGE_ERROR_CODES`, `StorageErrorCode` |
+| `.` | `dist/server/index.{mjs,d.ts}` | Module, services, provider recipes, DI tokens, interfaces, errors |
+| `./observability` | `dist/observability/index.{mjs,d.ts}` | Optional: `StorageMetrics` (Prometheus), `StorageHealthIndicator` (bucket readiness); needs `@prometheus-io/client`, reads the tally the module exports |
+| `./shared` | `dist/shared/index.{mjs,d.ts}` | Framework-free types, `STORAGE_ERROR_CODES`, `StorageErrorCode` |
 
 ---
 
@@ -79,7 +79,7 @@ AWS SDK v3 is SigV4-only. There is no `signatureVersion` option. The retry knob 
 pnpm typecheck           # TypeScript strict check (server + shared)
 pnpm lint                # ESLint (0 warnings expected)
 pnpm test:cov            # Unit tests with 100% line/branch coverage gate
-pnpm build               # tsup — produces dist/ with ESM + CJS + .d.ts for both subpaths
+pnpm build               # tsup — produces dist/ with ESM + .d.ts for every subpath
 pnpm size                # Brotli bundle budget check (the ceilings live in `scripts/check-size.mjs`)
 pnpm test:e2e            # E2E against real MinIO (Testcontainers — needs Docker)
 pnpm mutation            # Stryker mutation gate (break 95 — run manually pre-release)
@@ -125,7 +125,7 @@ Use context7 (`mcp__context7__resolve-library-id` + `mcp__context7__query-docs`)
 - `pnpm typecheck` — 0 errors
 - `pnpm lint` — 0 errors, 0 warnings (no `eslint-disable` or `@ts-ignore`)
 - `pnpm test:cov` — all tests pass, 100% line/branch coverage on every implemented file
-- `pnpm build` — `dist/server/index.{mjs,cjs,d.ts}` and `dist/shared/index.{mjs,cjs,d.ts}` present
+- `pnpm build` — `dist/server/index.{mjs,d.ts}` and `dist/shared/index.{mjs,d.ts}` present
 - `pnpm size` — every bundle within the ceiling in `scripts/check-size.mjs`
 - `/bymax-quality:code-review` — 0 CRITICAL, 0 HIGH
 - `/security-review` — 0 CRITICAL, 0 HIGH, 0 MEDIUM, 0 LOW

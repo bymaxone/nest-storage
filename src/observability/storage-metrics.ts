@@ -1,7 +1,7 @@
 /**
  * @fileoverview Publishes what the storage operations counted to the application's metrics registry.
  *
- * An optional subpath: it names `prom-client`, which an application that publishes no metrics never installs, so
+ * An optional subpath: it names `@prometheus-io/client`, which an application that publishes no metrics never installs, so
  * nothing outside `src/observability` may import it. The counts are kept by `StorageMetricsTally` in the server
  * entry, in plain numbers; this class only reads them.
  *
@@ -12,8 +12,8 @@
  * @layer observability
  */
 import { Inject, Injectable, SetMetadata } from '@nestjs/common'
-import { Counter, Histogram } from 'prom-client'
-import type { Registry } from 'prom-client'
+import { Counter, Histogram } from '@prometheus-io/client'
+import type { Registry } from '@prometheus-io/client'
 import {
   SCAN_VERDICTS,
   STORAGE_OPERATIONS,

@@ -24,6 +24,9 @@ jobs:
   ci:
     uses: bymaxone/.github/.github/workflows/node-lib-ci.yml@v1
     with:
+      node-version: '26'
+      peer-floor: '@nestjs/common @nestjs/core @aws-sdk/client-s3 @aws-sdk/lib-storage @aws-sdk/s3-request-presigner'
+      mutation-inventory-node-options: --experimental-vm-modules
       run-format-check: true
       run-build: false # build + integrity + size verified in the `verify` job below
       unit-command: pnpm test:cov:all
@@ -62,6 +65,8 @@ jobs:
           # The length check compares a pull request's baseline with its base branch's.
           fetch-depth: 0
       - uses: bymaxone/.github/.github/actions/setup-node-pnpm@v1
+        with:
+          node-version: '26'
       - name: Mutation directives parse and carry their reason
         run: pnpm check:mutants
       - name: Source files stay within the length limit
@@ -112,15 +117,15 @@ jobs:
         run: pnpm build
       - name: Verify build output integrity
         run: |
-          for subpath in server shared; do
-            for ext in mjs cjs d.ts d.cts; do
+          for subpath in server observability shared; do
+            for ext in mjs d.ts; do
               if [ ! -f "dist/$subpath/index.$ext" ]; then
                 echo "Missing dist/$subpath/index.$ext"
                 exit 1
               fi
             done
           done
-          echo "Both subpaths produced ESM + CJS + .d.ts + .d.cts"
+          echo "Every subpath produced ESM + .d.ts"
 
       - name: Published surface
         # The README snippets are compiled against the built package, and its links, its CHANGELOG
@@ -137,7 +142,7 @@ jobs:
         run: pnpm check:exports
       - name: Consumer load
         # attw proves the declarations resolve; it never runs the JavaScript.
-        # This loads every subpath from the packed tarball in ESM and CommonJS.
+        # This loads every subpath from the packed tarball with import and require.
         run: pnpm check:runtime
       - name: Bundle size budget
         run: pnpm size
@@ -154,6 +159,8 @@ jobs:
           # not stay in the repository's git configuration for them to read.
           persist-credentials: false
       - uses: bymaxone/.github/.github/actions/setup-node-pnpm@v1
+        with:
+          node-version: '26'
       - name: Pre-pull the pinned S3 image (cache for Testcontainers)
         # Read from the fixture that starts the container, so the image pulled here and the
         # image the suite runs cannot drift apart.
