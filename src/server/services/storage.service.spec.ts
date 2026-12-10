@@ -614,3 +614,21 @@ describe('StorageService — getPublicUrl', () => {
     expect(service.getPublicUrl('a.png')).toBe('https://a.b.c/x/a.b.c/a.png')
   })
 })
+
+describe('an unconfigured service refuses before it judges the key or sends', () => {
+  /*
+   * The key is unusable too: a method that skips its own configuration check answers for the key
+   * instead, since the key is judged before the client is asked for.
+   */
+  it.each([
+    ['head', (service: StorageService) => service.head('')],
+    ['download', (service: StorageService) => service.download({ key: '' })],
+    ['delete', (service: StorageService) => service.delete('')]
+  ])('%s answers STORAGE_NOT_CONFIGURED', async (_name, call) => {
+    const { service, send } = makeService({}, { configured: false })
+
+    await expect(call(service)).rejects.toMatchObject({ code: 'STORAGE_NOT_CONFIGURED' })
+
+    expect(send).not.toHaveBeenCalled()
+  })
+})

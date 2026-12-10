@@ -229,6 +229,42 @@ describe('@Observed', () => {
     expect(tally.snapshot().operations.copy.not_found).toBe(1)
   })
 
+  describe('with the runtime changed by what runs between the call and the method', () => {
+    class Bare {
+      entered = 0
+
+      constructor(protected readonly observer: StorageObserver) {}
+
+      @Observed('head')
+      method(): Promise<string> {
+        this.entered += 1
+        return Promise.resolve('real')
+      }
+    }
+
+    /*
+     * The observer (a host tracer runs inside it) plants a key before it runs the method. The method has
+     * no guard of its own here, so only the check made right before the dispatch keeps it from running.
+     */
+    it('checks the runtime again right before the method, and never enters it', async () => {
+      const { observer: subject } = observer()
+      jest.spyOn(subject, 'observe').mockImplementation((_operation, run) => {
+        Reflect.set(Object.prototype, 'plantedByObserver', true)
+        return run()
+      })
+      const service = new Bare(subject)
+
+      try {
+        await expect(service.method()).rejects.toMatchObject({
+          code: 'STORAGE_VALIDATION_FAILED'
+        })
+      } finally {
+        Reflect.deleteProperty(Object.prototype, 'plantedByObserver')
+      }
+      expect(service.entered).toBe(0)
+    })
+  })
+
   describe('with Function.prototype.apply replaced after load', () => {
     class Guarded {
       entered = 0
