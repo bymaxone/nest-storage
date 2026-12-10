@@ -1163,8 +1163,8 @@ gate; mutation testing runs on `main`, not on pull requests, and fails below a s
 - ✅ **100% mutation score** — [Stryker](https://stryker-mutator.io/) at `break: 100`
 - ✅ **Real object storage in e2e** — MinIO through Testcontainers, so multipart, presigning and
   listing are exercised against an actual S3 API rather than a mock
-- ✅ **Published-artifact gates** — `check:exports` resolves the types the way each module system
-  does, `check:runtime` loads every subpath from the packed tarball with `import` and `require`, and
+- ✅ **Published-artifact gates** — `check:exports` resolves the types,
+  `check:runtime` loads every subpath from the packed tarball with `import` and `require`, and
   `check:published` compiles this README's snippets against `dist/`
 - ✅ **Every suppression is justified** — no coverage directives anywhere; each `// Stryker disable`
   comment in the production source names why its mutant is provably equivalent, and `check:mutants`
