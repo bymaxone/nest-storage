@@ -27,7 +27,7 @@ note on each entry is the compatibility contract — read it, not the number.
 - **Breaking:** the build is ESM only. The `.cjs` and `.d.cts` files are gone, and each subpath exports `types` and
   `default`. `require()` of a subpath still works, through Node's own loading of an ES module. A tool that
   resolves with TypeScript's `node10` setting, or that cannot load an ES module, cannot load the package.
-- The built code and declarations of the three subpaths are otherwise byte-identical to 1.2.2.
+- The built code and declarations differ from 1.2.2 only in the metrics client that `./observability` imports.
 
   **Apply to a derived backend:** move to Node.js 26 and NestJS 12, and raise the peers named above. A Jest suite
   that loads NestJS 12 needs `node --experimental-vm-modules`. A backend that publishes metrics replaces
