@@ -1,5 +1,5 @@
 /**
- * @fileoverview A public method of a service runs the root-prototype guard itself, as its first step,
+ * @fileoverview An observed method of a service runs the root-prototype guard itself, as its first step,
  * and does not lean on the observing wrapper that checks before it. The wrapper is replaced with one
  * that leaves each method as written, so what refuses here is the method's own check.
  * @layer server/services
@@ -19,7 +19,7 @@ jest.mock('../observability/storage-observer', () => ({
 /** An argument no entry can accept: without the guard first, each fails on its own validation. */
 const BAD = undefined as never
 
-describe('every public method runs the guard itself', () => {
+describe('every observed method runs the guard itself', () => {
   let moduleRef: TestingModule | undefined
 
   afterEach(async () => {
@@ -64,9 +64,12 @@ describe('every public method runs the guard itself', () => {
     ['delete', (s) => s.storage.delete(BAD)],
     ['checkBucket', (s) => s.storage.checkBucket({ bucket: 1 } as never)],
     ['list', (s) => s.storage.list(BAD)],
+    ['copy', (s) => s.storage.copy(BAD)],
     ['deleteMany', (s) => s.storage.deleteMany(BAD)],
+    ['getDownloadUrl', (s) => s.signed.getDownloadUrl(BAD)],
     ['getUploadUrl', (s) => s.signed.getUploadUrl(BAD)],
     ['getMultipartUploadUrls', (s) => s.signed.getMultipartUploadUrls(BAD)],
+    ['lifecycle get', (s) => s.lifecycle.get({ bucket: 1 } as never)],
     ['lifecycle upsert', (s) => s.lifecycle.upsert(BAD)],
     ['lifecycle remove', (s) => s.lifecycle.remove(BAD)]
   ]

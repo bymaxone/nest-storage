@@ -13,7 +13,7 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ## [Unreleased]
 
-## [1.3.0] - 2026-12-09
+## [1.3.0] - 2026-12-11
 
 ### Changed
 
@@ -24,6 +24,8 @@ note on each entry is the compatibility contract — read it, not the number.
   `@opentelemetry/api` `^1.10.0`.
 - **Breaking:** the optional metrics peer of `./observability` is `@prometheus-io/client` `^0.16.1`, the Prometheus
   project's replacement for the deprecated `prom-client`. `registerMetrics()` takes its `Registry`.
+- **Breaking:** the optional peer `@bymax-one/nest-core` is `^1.8.0`, the release whose metrics registry comes from
+  `@prometheus-io/client`.
 - **Breaking:** the build is ESM only. The `.cjs` and `.d.cts` files are gone, and each subpath exports `types` and
   `default`. `require()` of a subpath still works, through Node's own loading of an ES module. TypeScript's
   `node10` setting cannot resolve `./observability` or `./shared`.

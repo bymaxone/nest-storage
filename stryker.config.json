@@ -13,6 +13,7 @@
   "reporters": ["clear-text", "progress", "json"],
   "coverageAnalysis": "perTest",
   "timeoutMS": 15000,
+  "maxTestRunnerReuse": 2,
   "mutate": [
     "src/server/**/*.ts",
     "src/observability/**/*.ts",

@@ -8,6 +8,8 @@ import base from './jest.config.ts'
 const config: Config = {
   ...base,
   collectCoverage: false,
+  // The watchman cookie wait can outlast a mutant timeout, which records a kill as `Timeout`.
+  watchman: false,
   coverageThreshold: undefined,
   // `check-api-surface.spec.ts` runs a repository script on fixture directories and touches no code
   // in `src`, so it kills no mutant; `pnpm test` still runs it. The two `*.source.spec.ts` scans read
