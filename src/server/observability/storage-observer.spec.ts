@@ -263,6 +263,26 @@ describe('@Observed', () => {
       }
       expect(service.entered).toBe(0)
     })
+
+    /*
+     * The observer is host code (a tracer runs inside it): with a planted key it is not handed the method.
+     */
+    it('checks the runtime before the observer is handed the method', async () => {
+      const { observer: subject } = observer()
+      const observe = jest.spyOn(subject, 'observe')
+      const service = new Bare(subject)
+      Reflect.set(Object.prototype, 'plantedByObserver', true)
+
+      try {
+        await expect(service.method()).rejects.toMatchObject({
+          code: 'STORAGE_VALIDATION_FAILED'
+        })
+      } finally {
+        Reflect.deleteProperty(Object.prototype, 'plantedByObserver')
+      }
+      expect(observe).not.toHaveBeenCalled()
+      expect(service.entered).toBe(0)
+    })
   })
 
   describe('with Function.prototype.apply replaced after load', () => {

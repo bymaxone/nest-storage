@@ -623,3 +623,22 @@ describe('SignedUrlService', () => {
     })
   })
 })
+
+describe('getMultipartUploadUrls with a client that is not configured', () => {
+  /*
+   * Without the check, the call goes on to start the upload, and a stubbed provider answers it with no
+   * `UploadId`: the failure is then a provider error and not the configuration one.
+   */
+  it('answers STORAGE_NOT_CONFIGURED before any request', async () => {
+    const provider = buildMockS3Provider(false)
+    const service = await buildService(buildOptions(), provider, buildMockKeyResolver())
+
+    const err = await service
+      .getMultipartUploadUrls({ key: KEY, contentType: 'text/plain', parts: 2 })
+      .catch((e: unknown) => e)
+
+    expect(err).toBeInstanceOf(StorageException)
+    expect((err as StorageException).code).toBe(STORAGE_ERROR_CODES.STORAGE_NOT_CONFIGURED)
+    expect(provider.getClient).not.toHaveBeenCalled()
+  })
+})
