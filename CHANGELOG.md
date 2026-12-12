@@ -13,6 +13,28 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-11
+
+### Changed
+
+- **Breaking:** the package needs Node.js 26 or later; `engines.node` was `>=24.0.0`.
+- **Breaking:** the `@nestjs/common` and `@nestjs/core` peers are `^12.6.0`; NestJS 11 is no longer supported.
+- **Breaking:** the other peers start at the releases this one is tested with: `@aws-sdk/client-s3`,
+  `@aws-sdk/lib-storage` and `@aws-sdk/s3-request-presigner` `^3.1188.0`, `reflect-metadata` `^0.2.2`,
+  `@opentelemetry/api` `^1.10.0`.
+- **Breaking:** the optional metrics peer of `./observability` is `@prometheus-io/client` `^0.16.1`, the Prometheus
+  project's replacement for the deprecated `prom-client`. `registerMetrics()` takes its `Registry`.
+- **Breaking:** the optional peer `@bymax-one/nest-core` is `^1.8.0`, the release whose metrics registry comes from
+  `@prometheus-io/client`.
+- **Breaking:** the build is ESM only. The `.cjs` and `.d.cts` files are gone, and each subpath exports `types` and
+  `default`. `require()` of a subpath still works, through Node's own loading of an ES module. TypeScript's
+  `node10` setting cannot resolve `./observability` or `./shared`.
+- The built code and declarations differ from 1.2.2 only in the metrics client that `./observability` imports.
+
+  **Apply to a derived backend:** move to Node.js 26 and NestJS 12, and raise the peers named above. A Jest suite
+  that loads NestJS 12 needs `node --experimental-vm-modules`. A backend that publishes metrics replaces
+  `prom-client` with `@prometheus-io/client` and registers into one `Registry` of the new package.
+
 ## [1.2.2] - 2026-12-07
 
 ### Fixed
@@ -1625,4 +1647,5 @@ have regressed from. They are kept because the reasoning is worth having.
 [1.2.0]: https://github.com/bymaxone/nest-storage/compare/v1.1.27...v1.2.0
 [1.2.1]: https://github.com/bymaxone/nest-storage/compare/v1.2.0...v1.2.1
 [1.2.2]: https://github.com/bymaxone/nest-storage/compare/v1.2.1...v1.2.2
-[Unreleased]: https://github.com/bymaxone/nest-storage/compare/v1.2.2...HEAD
+[1.3.0]: https://github.com/bymaxone/nest-storage/compare/v1.2.2...v1.3.0
+[Unreleased]: https://github.com/bymaxone/nest-storage/compare/v1.3.0...HEAD

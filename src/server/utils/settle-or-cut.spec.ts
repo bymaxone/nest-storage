@@ -5,7 +5,7 @@
  */
 import { StorageException } from '../errors/storage-exception'
 import { abortable } from './abort-support'
-import { nothing, settleOrCut, verdictOf, type Cut } from './settle-or-cut'
+import { nothing, settleOrCut, stepOf, verdictOf, type Cut } from './settle-or-cut'
 import { ok } from 'node:assert/strict'
 
 /** A promise that settles when the test says so, built without a static of `Promise`. */
@@ -212,6 +212,62 @@ describe('settleOrCut', () => {
     }
     void nativeThen.call(call, finish, finish)
     await ended
+    await new Promise<void>((done) => setTimeout(done, 20))
+    process.off('unhandledRejection', seen)
+    expect(unhandled).toBe(0)
+  })
+
+  it('refuses before it follows the work, so a thenable it was handed is never asked for its then', async () => {
+    /* The entry check comes first: with a planted key the work is not followed at all. */
+    const then = jest.fn((fulfil: (value: unknown) => void) => {
+      fulfil('answer')
+    })
+    const thenable = { then }
+    const root = Object.prototype as Record<string, unknown>
+    root.plantedByEntry = 1
+    let outcome: unknown
+    try {
+      outcome = await verdictOf(thenable).then(
+        () => undefined,
+        (reason: unknown) => reason
+      )
+    } finally {
+      Reflect.deleteProperty(root, 'plantedByEntry')
+    }
+    await new Promise<void>((done) => setTimeout(done, 10))
+    expect(outcome).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED' })
+    expect(then).not.toHaveBeenCalled()
+    await expect(verdictOf(thenable)).resolves.toBe('answer')
+    expect(then).toHaveBeenCalledTimes(1)
+  })
+
+  it('stepOf leaves no unhandled rejection when the constructor on the prototype throws at entry', async () => {
+    /* The wait of a step is pinned like the others: a hostile slot is never read, and nothing is left unhandled. */
+    let unhandled = 0
+    const seen = (): void => {
+      unhandled += 1
+    }
+    process.on('unhandledRejection', seen)
+    const reason = new Error('late')
+    const failing = nothing().then(() => {
+      throw reason
+    })
+    const original = ownDescriptor('constructor')
+    Object.defineProperty(proto, 'constructor', {
+      configurable: true,
+      get(): never {
+        throw new Error('hostile')
+      }
+    })
+    let call: Promise<unknown>
+    try {
+      call = stepOf(failing)
+    } finally {
+      Object.defineProperty(proto, 'constructor', original)
+    }
+    await new Promise<void>((done) => {
+      void nativeThen.call(call, done, done)
+    })
     await new Promise<void>((done) => setTimeout(done, 20))
     process.off('unhandledRejection', seen)
     expect(unhandled).toBe(0)

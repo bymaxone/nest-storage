@@ -3,9 +3,9 @@
  * Consumer load gate.
  *
  * Every other gate reads the source or the type declarations. This one packs the
- * tarball, lays it out the way npm would, and loads every subpath from it — in
- * ESM and in CommonJS — asserting the values each one is supposed to export are
- * really there.
+ * tarball, lays it out the way npm would, and loads every subpath from it — with
+ * `import` and with `require` (the build is ESM, which Node requires natively) —
+ * asserting the values each one is supposed to export are really there.
  *
  * `attw` proves the declarations *resolve*; it never runs the JavaScript. A
  * broken `exports` map, a bundler misconfiguration, or an entry that ships an
@@ -106,17 +106,17 @@ const SUBPATHS = ${JSON.stringify(SUBPATHS)}
 const loaded = { ${Object.keys(SUBPATHS)
   .map((s, i) => `'${s}': m${i}`)
   .join(', ')} }
-const FORMAT = 'ESM'
+const FORMAT = 'import'
 ${probeBody}`
 
-const cjsProbe = `${Object.keys(SUBPATHS)
+const requireProbe = `${Object.keys(SUBPATHS)
   .map((s, i) => `const m${i} = require('${specifier(s)}')`)
   .join('\n')}
 const SUBPATHS = ${JSON.stringify(SUBPATHS)}
 const loaded = { ${Object.keys(SUBPATHS)
   .map((s, i) => `'${s}': m${i}`)
   .join(', ')} }
-const FORMAT = 'CJS'
+const FORMAT = 'require'
 ${probeBody}`
 
 function run(command, args, options = {}) {
@@ -181,7 +181,8 @@ try {
     `${JSON.stringify({ name: 'consumer-runtime-check', private: true, version: '0.0.0', type: 'module' }, null, 2)}\n`
   )
   writeFileSync(join(consumerDir, 'probe.mjs'), esmProbe)
-  writeFileSync(join(consumerDir, 'probe.cjs'), cjsProbe)
+
+  writeFileSync(join(consumerDir, 'probe.cjs'), requireProbe)
 
   for (const probe of ['probe.mjs', 'probe.cjs']) {
     try {
@@ -206,4 +207,4 @@ if (failed) {
   process.exit(1)
 }
 
-console.log('✓ Every subpath loads in ESM and CommonJS.')
+console.log('✓ Every subpath loads with import and with require.')

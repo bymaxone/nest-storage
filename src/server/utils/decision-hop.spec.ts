@@ -470,11 +470,21 @@ describe('the hop every decision path goes through', () => {
   })
 
   describe('when the `constructor` slot of the promise prototype was replaced before a module loaded', () => {
+    // Loaded while the slot is still the engine's: Nest is ESM, and evaluating it needs promises.
+    const nestCommon = jest.requireActual<object>('@nestjs/common')
+
     const loaders: [string, () => unknown][] = [
-      ['the server guard', () => jest.requireActual<object>('./prototype-guard')],
+      [
+        'the server guard',
+        () => {
+          jest.doMock('@nestjs/common', () => nestCommon)
+          return jest.requireActual<object>('./prototype-guard')
+        }
+      ],
       [
         'the health indicator',
         () => {
+          jest.doMock('@nestjs/common', () => nestCommon)
           jest.doMock('@bymax-one/nest-storage', () => ({ StorageService: class {} }))
           return jest.requireActual<object>('../../observability/storage-health')
         }

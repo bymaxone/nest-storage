@@ -30,12 +30,15 @@ function makePassthroughValidation(): ValidationService {
   } as unknown as ValidationService
 }
 
-/** Stub FileScannerService with scanning disabled. */
-function makeDisabledScanner(): FileScannerService {
+/** Stub FileScannerService: scanning disabled unless a mode and a `scan` are given. */
+function makeDisabledScanner(
+  mode: 'pre-upload' | null = null,
+  scan: jest.Mock = jest.fn()
+): FileScannerService {
   return {
-    isEnabled: jest.fn().mockReturnValue(false),
-    getMode: jest.fn().mockReturnValue(null),
-    scan: jest.fn()
+    isEnabled: jest.fn().mockReturnValue(mode !== null),
+    getMode: jest.fn().mockReturnValue(mode),
+    scan
   } as unknown as FileScannerService
 }
 
@@ -49,7 +52,12 @@ interface Harness {
 
 function makeService(
   overrides: Partial<BymaxStorageModuleOptions> = {},
-  opts: { configured?: boolean; bucket?: string; realValidation?: boolean } = {}
+  opts: {
+    configured?: boolean
+    bucket?: string
+    realValidation?: boolean
+    scanner?: FileScannerService
+  } = {}
 ): Harness {
   const resolved = applyDefaults({
     endpoint: 'https://s3.example.com',
@@ -76,7 +84,7 @@ function makeService(
     opts.realValidation === true
       ? new ValidationService(effective, [])
       : makePassthroughValidation(),
-    makeDisabledScanner()
+    opts.scanner ?? makeDisabledScanner()
   )
   return { service, send }
 }
@@ -612,5 +620,80 @@ describe('StorageService — getPublicUrl', () => {
     // path segment — a bucket equal to the whole authority is still appended.
     const { service } = makeService({ cdnBaseUrl: 'https://a.b.c/x' }, { bucket: 'a.b.c' })
     expect(service.getPublicUrl('a.png')).toBe('https://a.b.c/x/a.b.c/a.png')
+  })
+})
+
+describe('an unconfigured service refuses before it judges the key or sends', () => {
+  /*
+   * The key is unusable too: a method that skips its own configuration check answers for the key
+   * instead, since the key is judged before the client is asked for.
+   */
+  it.each([
+    ['head', (service: StorageService) => service.head('')],
+    ['download', (service: StorageService) => service.download({ key: '' })],
+    ['delete', (service: StorageService) => service.delete('')]
+  ])('%s answers STORAGE_NOT_CONFIGURED', async (_name, call) => {
+    const { service, send } = makeService({}, { configured: false })
+
+    await expect(call(service)).rejects.toMatchObject({ code: 'STORAGE_NOT_CONFIGURED' })
+
+    expect(send).not.toHaveBeenCalled()
+  })
+})
+
+describe('exists runs the root guard itself, before it asks head', () => {
+  /*
+   * `head` is replaced by a stub that answers, so only the check made by `exists` itself keeps it from
+   * being asked: the guard inside the awaited verdict would refuse the answer, but only after the ask.
+   */
+  it('refuses on a planted key and never calls head', async () => {
+    const { service } = makeService()
+    const head = jest.spyOn(service, 'head').mockResolvedValue({} as never)
+    Reflect.set(Object.prototype, 'plantedByExists', 1)
+    try {
+      await expect(service.exists('a.txt')).rejects.toMatchObject({
+        code: 'STORAGE_VALIDATION_FAILED'
+      })
+    } finally {
+      Reflect.deleteProperty(Object.prototype, 'plantedByExists')
+    }
+    expect(head).not.toHaveBeenCalled()
+  })
+
+  it('asks head when the runtime is clean', async () => {
+    const { service } = makeService()
+    const head = jest.spyOn(service, 'head').mockResolvedValue({} as never)
+    await expect(service.exists('a.txt')).resolves.toBe(true)
+    expect(head).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('an upload whose signal aborts after the last wait before the request', () => {
+  /*
+   * The signal reports `aborted` only once the pre-upload scan has answered, with no event: every wait
+   * before the request has already looked and let the call through, so only the check made right before
+   * the request can stop it.
+   */
+  it('ends with STORAGE_REQUEST_ABORTED and sends nothing', async () => {
+    const controller = new AbortController()
+    let late = false
+    Object.defineProperty(controller.signal, 'aborted', { configurable: true, get: () => late })
+    const scanner = makeDisabledScanner(
+      'pre-upload',
+      jest.fn(() =>
+        Promise.resolve().then(() => {
+          late = true
+          return { status: 'clean' }
+        })
+      )
+    )
+    const { service, send } = makeService({}, { scanner })
+    send.mockResolvedValue({ ETag: '"e"' })
+
+    await expect(
+      service.upload(uploadOf({ abortSignal: controller.signal }))
+    ).rejects.toMatchObject({ code: 'STORAGE_REQUEST_ABORTED' })
+
+    expect(send).not.toHaveBeenCalled()
   })
 })

@@ -118,6 +118,23 @@ describe('IdempotencyCache', () => {
     })
   })
 
+  describe('a key set again', () => {
+    /*
+     * A Map keeps a key at the place of its first insertion unless it is deleted before it is set again.
+     */
+    it('should count as the newest entry, so the next eviction takes another one', () => {
+      const cache = new IdempotencyCache(2, 1000, () => 0)
+      cache.set('a', makeResult('a'))
+      cache.set('b', makeResult('b'))
+      cache.set('a', makeResult('a'))
+
+      cache.set('c', makeResult('c'))
+
+      expect(cache.get('a')).toBeDefined()
+      expect(cache.get('b')).toBeUndefined()
+    })
+  })
+
   describe('clear / size', () => {
     it('should report the current size and clear all entries', () => {
       // size() tracks entries; clear() empties the map.

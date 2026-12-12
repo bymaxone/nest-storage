@@ -19,7 +19,7 @@
   <a href="https://www.bestpractices.dev/projects/17676"><img src="https://www.bestpractices.dev/projects/17676/badge?style=flat-square" alt="OpenSSF Best Practices" /></a>
   <a href="https://github.com/bymaxone/nest-storage/blob/main/LICENSE"><img src="https://img.shields.io/github/license/bymaxone/nest-storage?style=flat-square&colorA=000000&colorB=000000" alt="license" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" /></a>
-  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-24%2B-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js" /></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-26%2B-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js" /></a>
 </p>
 
 <p align="center">
@@ -100,17 +100,17 @@ minimal.
 
 The root re-exports some `./shared` names for convenience; import the rest from the subpath.
 
-All subpaths ship ESM **and** CommonJS with declarations for each format, so a
-`require()` consumer receives CommonJS declarations rather than ESM ones. The
-`pnpm check:exports` gate verifies this against the packed tarball.
+All subpaths ship as ESM only, with their declarations, on Node.js 26 or later.
+`require()` of a subpath works through Node's own loading of an ES module. The
+`pnpm check:exports` and `pnpm check:runtime` gates verify this against the packed tarball.
 
 ### Peer dependency matrix
 
-| Subpath           | Required peers                                                                                                                                                                                                                                                   |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.` (server)      | `@nestjs/common ^11.0.16`, `@nestjs/core ^11.1.18`, `@aws-sdk/client-s3 ^3.700`, `@aws-sdk/lib-storage ^3.700`, `@aws-sdk/s3-request-presigner ^3.700`, `reflect-metadata ^0.2`; optional: `@opentelemetry/api ^1.9` (the spans start only when it is installed) |
-| `./observability` | The peers of `.`, and `prom-client ^15` for the metrics; `@bymax-one/nest-core ^1.6.15` is how a host discovers the two classes. `prom-client` and `@bymax-one/nest-core` are optional for the package, needed only to use this subpath                          |
-| `./shared`        | None                                                                                                                                                                                                                                                             |
+| Subpath           | Required peers                                                                                                                                                                                                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.` (server)      | `@nestjs/common ^12.6.0`, `@nestjs/core ^12.6.0`, `@aws-sdk/client-s3 ^3.1188.0`, `@aws-sdk/lib-storage ^3.1188.0`, `@aws-sdk/s3-request-presigner ^3.1188.0`, `reflect-metadata ^0.2.2`; optional: `@opentelemetry/api ^1.10.0` (the spans start only when it is installed) |
+| `./observability` | The peers of `.`, and `@prometheus-io/client ^0.16.1` for the metrics; `@bymax-one/nest-core ^1.8.0` is how a host discovers the two classes. `@prometheus-io/client` and `@bymax-one/nest-core` are optional for the package, needed only to use this subpath               |
+| `./shared`        | None                                                                                                                                                                                                                                                                         |
 
 ---
 
@@ -884,7 +884,7 @@ The main entry counts and times every operation and starts spans. The packages b
 optional peers: install what you use.
 
 ```bash
-pnpm add prom-client @bymax-one/nest-core @opentelemetry/api
+pnpm add @prometheus-io/client @bymax-one/nest-core @opentelemetry/api
 ```
 
 ### Metrics
@@ -1143,10 +1143,10 @@ never from request input) or give each tenant its own bucket and credentials.
 
 ## 🧱 Tech Stack
 
-![Node.js 24+](https://img.shields.io/badge/Node.js-24%2B-339933?style=flat-square&logo=node.js&logoColor=white)
-![NestJS 11](https://img.shields.io/badge/NestJS-11-E0234E?style=flat-square&logo=nestjs&logoColor=white)
+![Node.js 26+](https://img.shields.io/badge/Node.js-26%2B-339933?style=flat-square&logo=node.js&logoColor=white)
+![NestJS 12](https://img.shields.io/badge/NestJS-12-E0234E?style=flat-square&logo=nestjs&logoColor=white)
 ![AWS SDK v3](<https://img.shields.io/badge/AWS%20SDK-v3%20(peer)-FF9900?style=flat-square&logo=amazons3&logoColor=white>)
-![TypeScript 5 strict](https://img.shields.io/badge/TypeScript-5%20strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![TypeScript 7 strict](https://img.shields.io/badge/TypeScript-7%20strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![tsup](https://img.shields.io/badge/build-tsup-000000?style=flat-square)
 ![Jest 30](https://img.shields.io/badge/tests-Jest%2030-C21325?style=flat-square&logo=jest&logoColor=white)
 ![Testcontainers](https://img.shields.io/badge/e2e-Testcontainers%20%2B%20MinIO-9B1D20?style=flat-square)
@@ -1163,8 +1163,8 @@ gate; mutation testing runs on `main`, not on pull requests, and fails below a s
 - ✅ **100% mutation score** — [Stryker](https://stryker-mutator.io/) at `break: 100`
 - ✅ **Real object storage in e2e** — MinIO through Testcontainers, so multipart, presigning and
   listing are exercised against an actual S3 API rather than a mock
-- ✅ **Published-artifact gates** — `check:exports` resolves the types the way each module system
-  does, `check:runtime` loads every subpath from the packed tarball in ESM and CommonJS, and
+- ✅ **Published-artifact gates** — `check:exports` resolves the types,
+  `check:runtime` loads every subpath from the packed tarball with `import` and `require`, and
   `check:published` compiles this README's snippets against `dist/`
 - ✅ **Every suppression is justified** — no coverage directives anywhere; each `// Stryker disable`
   comment in the production source names why its mutant is provably equivalent, and `check:mutants`

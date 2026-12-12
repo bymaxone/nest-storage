@@ -7,9 +7,8 @@ import { brotliCompressSync, constants as zlibConstants } from 'node:zlib'
  * Brotli-compressed bundle budgets in bytes (never gzip). The server entry
  * carries the full NestJS module surface; the AWS SDK is a peer dependency and
  * stays external, so the shipped bundle is library code only. The shared entry
- * is types and constants. Both the ESM and the CJS build are measured, at maximum brotli quality. A ceiling is the measured size plus 30 B, and
- * the number is stated where it is changed. The server ceilings are the measured 36129 B (ESM) and 36200 B
- * (CJS) plus 30 B. Brotli size does not follow source length here, so a ceiling is measured again after any
+ * is types and constants. The ESM build is measured, at maximum brotli quality. A ceiling is the measured size plus 30 B, and
+ * the number is stated where it is changed. The server ceiling is the measured 36129 B plus 30 B. Brotli size does not follow source length here, so a ceiling is measured again after any
  * source change, a shorter one included.
  */
 const BUDGETS = [
@@ -19,22 +18,11 @@ const BUDGETS = [
     brotli: 36_159
   },
   {
-    name: 'server CJS (NestJS module + AWS SDK externals)',
-    path: 'dist/server/index.cjs',
-    brotli: 36_230
-  },
-  {
     name: 'observability (metrics contributor + readiness indicator)',
     path: 'dist/observability/index.mjs',
     brotli: 2_300
   },
-  {
-    name: 'observability CJS (metrics contributor + readiness indicator)',
-    path: 'dist/observability/index.cjs',
-    brotli: 2_324
-  },
-  { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 3_500 },
-  { name: 'shared CJS (types + constants)', path: 'dist/shared/index.cjs', brotli: 3_500 }
+  { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 3_500 }
 ]
 
 let failed = false
