@@ -124,7 +124,7 @@ export class BymaxStorageUploadsModule {
    *   BymaxStorageUploadsModule.forRootAsync({
    *     inject: [ConfigService],
    *     useFactory: (config: ConfigService) => ({
-   *       maxDownloadTtlSeconds: config.getOrThrow('DOWNLOAD_TTL_SECONDS')
+   *       maxDownloadTtlSeconds: Number(config.getOrThrow('DOWNLOAD_TTL_SECONDS'))
    *     })
    *   })
    */
