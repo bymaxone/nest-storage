@@ -225,9 +225,9 @@ export class BymaxStorageModule {
   }
 
   /**
-   * Public DI surface: the facades, the resolved options, the raw-client token,
-   * and the user-supplied validators + scanner tokens. Internal services and the
-   * idempotency cache are intentionally not exported.
+   * DI surface: the facades, the resolved options, the raw-client token, the
+   * user-supplied validators + scanner tokens, and what the `uploads` subpath
+   * injects. The idempotency cache is intentionally not exported.
    */
   private static buildExports(): (Provider | symbol)[] {
     return [
@@ -238,7 +238,12 @@ export class BymaxStorageModule {
       BYMAX_STORAGE_OPTIONS,
       BYMAX_STORAGE_S3_CLIENT,
       BYMAX_STORAGE_UPLOAD_VALIDATORS,
-      BYMAX_STORAGE_FILE_SCANNER
+      BYMAX_STORAGE_FILE_SCANNER,
+      // For the module of the `uploads` subpath, which works on the same client, keys and counts.
+      // None of the three is exported by a package barrel.
+      S3ClientProvider,
+      KeyResolverService,
+      StorageObserver
     ]
   }
 

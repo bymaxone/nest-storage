@@ -11,7 +11,8 @@
     "types": ["node", "jest", "reflect-metadata"],
     "paths": {
       "@bymax-one/nest-storage": ["./src/server/index.ts"],
-      "@bymax-one/nest-storage/shared": ["./src/shared/index.ts"]
+      "@bymax-one/nest-storage/shared": ["./src/shared/index.ts"],
+      "@bymax-one/nest-storage/uploads": ["./src/uploads/index.ts"]
     }
   },
   "include": ["src/**/*.ts", "test/e2e/**/*.ts"],

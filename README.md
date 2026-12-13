@@ -96,6 +96,7 @@ minimal.
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.`               | Server runtime: `BymaxStorageModule`, `StorageService`, `SignedUrlService`, `BucketLifecycleService`, `providerRecipes`, DI tokens, interfaces, `StorageException`, `NoOpUploadValidator`, `NoOpFileScanner`                              |
 | `./observability` | Optional: `StorageMetrics` (Prometheus metrics), `StorageHealthIndicator` (readiness of the bucket)                                                                                                                                       |
+| `./uploads`       | Optional: `BymaxStorageUploadsModule` and `UploadSessionService`, the reads of an upload a client sends straight to the bucket, held inside a scope                                                                                       |
 | `./shared`        | Framework-free types (`UploadResult`, `ObjectMetadata`, `ListedObject`, `SignedUrlResult`, `StorageErrorResponse`) + `STORAGE_ERROR_CODES` + `StorageErrorCode` + the default MIME whitelists and the TTL and multipart default constants |
 
 The root re-exports some `./shared` names for convenience; import the rest from the subpath.
@@ -110,6 +111,7 @@ All subpaths ship as ESM only, with their declarations, on Node.js 26 or later.
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.` (server)      | `@nestjs/common ^12.6.0`, `@nestjs/core ^12.6.0`, `@aws-sdk/client-s3 ^3.1188.0`, `@aws-sdk/lib-storage ^3.1188.0`, `@aws-sdk/s3-request-presigner ^3.1188.0`, `reflect-metadata ^0.2.2`; optional: `@opentelemetry/api ^1.10.0` (the spans start only when it is installed) |
 | `./observability` | The peers of `.`, and `@prometheus-io/client ^0.16.1` for the metrics; `@bymax-one/nest-core ^1.8.0` is how a host discovers the two classes. `@prometheus-io/client` and `@bymax-one/nest-core` are optional for the package, needed only to use this subpath               |
+| `./uploads`       | The peers of `.`                                                                                                                                                                                                                                                             |
 | `./shared`        | None                                                                                                                                                                                                                                                                         |
 
 ---
@@ -569,6 +571,98 @@ const { uploadId, partUrls, completeUrl } = await signedUrls.getMultipartUploadU
 
 ---
 
+## 📤 Scoped upload reads (`./uploads`)
+
+For a client that sends files straight to the bucket, `UploadSessionService` answers what it needs to
+ask a backend: the limits it works under, a download link, the parts already sent and the bytes in
+use. Every method but `describeConfig()` takes a **scope** and reaches nothing outside it. The module
+adds no controller and no guard, and keeps no state.
+
+```typescript
+import { Controller, Get, Module, Query, Req, UseGuards, type CanActivate } from '@nestjs/common'
+import { BymaxStorageModule, type BymaxStorageModuleOptions } from '@bymax-one/nest-storage'
+import {
+  BymaxStorageUploadsModule,
+  UploadSessionService,
+  type SignedUrlResult
+} from '@bymax-one/nest-storage/uploads'
+
+declare const storageOptions: BymaxStorageModuleOptions
+// Yours: the library has no authentication.
+declare class SessionGuard implements CanActivate {
+  canActivate(): boolean
+}
+
+@Controller('files')
+@UseGuards(SessionGuard)
+export class FilesController {
+  constructor(private readonly uploads: UploadSessionService) {}
+
+  @Get('download-url')
+  downloadUrl(
+    @Req() request: { user: { tenantId: string } },
+    @Query('key') key: string
+  ): Promise<SignedUrlResult> {
+    const scope = { prefix: `tenants/${request.user.tenantId}` }
+    return this.uploads.getDownloadUrl({ scope, key, fileName: 'report.pdf' })
+  }
+}
+
+@Module({
+  imports: [BymaxStorageModule.forRoot(storageOptions), BymaxStorageUploadsModule.forRoot()],
+  controllers: [FilesController]
+})
+export class FilesModule {}
+```
+
+> **The scope is yours to build.** Take it from the authenticated request, never from a body, a query
+> or a path parameter. The library holds a caller inside the scope you give it; it cannot tell whether
+> the scope is the right one.
+
+A `prefix` is one or more segments of `A-Z a-z 0-9 _ -` (1 to 128 characters each) joined by `/`, at
+most 512 characters, relative to the module's `keyPrefix`. A key is inside it when it is the prefix,
+a `/`, and segments that are not empty, `.` or `..`, with no control character, at most 1024 UTF-8
+bytes with the `keyPrefix`. Anything else is `STORAGE_KEY_OUTSIDE_SCOPE`, answered 404 before any
+request to the provider.
+
+| Method                                                                 | Returns                                                                                                                                                                                                    |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `describeConfig()`                                                     | `UploadsConfigDescription`: whether credentials are set, the MIME whitelist, the size limit, the multipart sizes and the bounds below. No secret                                                           |
+| `getDownloadUrl({ scope, key, fileName?, disposition?, ttlSeconds? })` | `SignedUrlResult`. `disposition` is `'attachment'` (default) or `'inline'`; a `ttlSeconds` over the maximum is refused, never lowered                                                                      |
+| `listParts({ scope, key, uploadId, cursor?, abortSignal? })`           | `ListPartsResult`: `items` (`UploadedPart`: `partNumber`, `etag`, `sizeBytes`) and `nextCursor`, `null` on the last page. `STORAGE_UPLOAD_NOT_FOUND` for an upload that does not exist or has ended        |
+| `measureUsage({ scope, cursor?, abortSignal? })`                       | `UsageMeasurement`: `bytes`, `objectCount`, `isComplete`, `cursor`. One call reads at most `maxUsagePages` pages of 1000 keys; while `isComplete` is false, call again with the cursor and sum the results |
+
+- **A download URL is a secret** like every presigned URL. Signing is local: the object is not looked
+  up, so a link to a missing object answers 404 at the provider.
+- **`inline` renders the stored `Content-Type`** in the browser. For files your users upload, keep
+  `attachment`, or serve them from an origin that shares no cookies with your application.
+- **`measureUsage` costs one list request per page.** Cache its total where you read it often.
+
+The request types are `DownloadUrlRequest`, `ListPartsRequest` and `MeasureUsageRequest`, and
+`UploadScope` is `{ prefix }`.
+
+### Options
+
+| Option                      | Default                         | Bound                           |
+| --------------------------- | ------------------------------- | ------------------------------- |
+| `maxDownloadTtlSeconds`     | 300                             | 1 to `signedUrls.maxTtlSeconds` |
+| `defaultDownloadTtlSeconds` | 60                              | 1 to `maxDownloadTtlSeconds`    |
+| `maxUsagePages`             | 10                              | 1 to 100                        |
+| `timeoutMs`                 | the module's `requestTimeoutMs` | `0` (no deadline) to 2147483647 |
+| `isGlobal`                  | `false`                         |                                 |
+
+A default above its bound is lowered to it; a value you give outside its bound stops the boot with
+`STORAGE_INVALID_CONFIG`. `timeoutMs` is one deadline for a whole `listParts` or `measureUsage` call.
+`forRootAsync` takes `useFactory`, `useClass` or `useExisting`, typed by
+`BymaxStorageUploadsModuleAsyncOptions`, `BymaxStorageUploadsOptionsFactory` and
+`BymaxStorageUploadsFactoryOptions`; `forRoot` takes `BymaxStorageUploadsModuleOptions`, and
+`ResolvedUploadsOptions` is what the `BYMAX_STORAGE_UPLOADS_OPTIONS` token holds.
+
+The end-to-end suite runs these reads against the `pgsty/silo` image of MinIO; they are not measured
+against other providers.
+
+---
+
 ## ✅ Validation
 
 ```typescript
@@ -858,6 +952,9 @@ All errors are thrown as `StorageException extends HttpException`. The response 
 | `STORAGE_NOT_MODIFIED`           | 304  | `download()` with `ifNoneMatch` equal to the current ETag                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `STORAGE_PRECONDITION_FAILED`    | 412  | `download()` with `ifMatch` different from the current ETag                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `STORAGE_REQUEST_ABORTED`        | 499  | The call's `abortSignal` aborted, before or during the call (`details.reason` is the name of the signal's reason: `AbortError`, `TimeoutError`, ...; for a multipart upload `details.abort` says whether the upload was aborted on the provider)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `STORAGE_SCOPE_INVALID`          | 400  | A `/uploads` call was given a scope whose prefix is not 1 to 512 characters of `[A-Za-z0-9_-]` segments joined by `/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `STORAGE_KEY_OUTSIDE_SCOPE`      | 404  | A `/uploads` call named a key that is not inside its scope; no request reaches the provider, and the answer is the same for every reason                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `STORAGE_UPLOAD_NOT_FOUND`       | 404  | `listParts` named a multipart upload that does not exist or has already been completed or aborted                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 A `StorageException` that is left to Nest reaches a GraphQL or microservice (RPC) client without its `STORAGE_*` code. To send the code, catch the exception in the resolver or message handler, or in an exception filter.
 
@@ -927,8 +1024,9 @@ message is ever a label:
 
 - `operation`: `upload`, `download`, `head`, `delete`, `delete_many`, `list`, `copy`, `get_download_url`,
   `get_upload_url`, `get_multipart_upload_urls`, `check_bucket`, `lifecycle_get`, `lifecycle_upsert`,
-  `lifecycle_remove`.
-- `outcome`: `success`, `not_found` (the object was absent), `aborted` (your `abortSignal`, or an aborted multipart
+  `lifecycle_remove`, `upload_session_download_url`, `upload_session_list_parts`,
+  `upload_session_measure_usage`.
+- `outcome`: `success`, `not_found` (the object or the upload was absent), `aborted` (your `abortSignal`, or an aborted multipart
   upload), `error`.
 - `verdict`: `clean`, `infected`, `unknown`, `timeout`, `error`.
 

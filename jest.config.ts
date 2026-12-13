@@ -23,6 +23,7 @@ const config: Config = {
   },
   moduleNameMapper: {
     '^@bymax-one/nest-storage/shared$': '<rootDir>/src/shared/index.ts',
+    '^@bymax-one/nest-storage/uploads$': '<rootDir>/src/uploads/index.ts',
     '^@bymax-one/nest-storage$': '<rootDir>/src/server/index.ts'
   },
   clearMocks: true,

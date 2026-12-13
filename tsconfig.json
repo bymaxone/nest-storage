@@ -12,7 +12,8 @@
     "rootDir": "src",
     "paths": {
       "@bymax-one/nest-storage": ["./src/server/index.ts"],
-      "@bymax-one/nest-storage/shared": ["./src/shared/index.ts"]
+      "@bymax-one/nest-storage/shared": ["./src/shared/index.ts"],
+      "@bymax-one/nest-storage/uploads": ["./src/uploads/index.ts"]
     },
     "removeComments": false,
     "experimentalDecorators": true,

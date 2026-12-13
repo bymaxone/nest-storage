@@ -13,6 +13,28 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-13
+
+### Added
+
+- The `./uploads` subpath: `BymaxStorageUploadsModule` and `UploadSessionService`, the reads of an upload a client sends
+  straight to the bucket (`describeConfig`, `getDownloadUrl`, `listParts`, `measureUsage`), held inside a scope the host
+  gives.
+- The error codes `STORAGE_SCOPE_INVALID` (400), `STORAGE_KEY_OUTSIDE_SCOPE` (404) and `STORAGE_UPLOAD_NOT_FOUND`
+  (404).
+- The operations `upload_session_download_url`, `upload_session_list_parts` and `upload_session_measure_usage`, counted
+  and traced like the others.
+
+### Changed
+
+- `.` and `./uploads` are built together and share a chunk file, so both see the same DI tokens and `StorageException`.
+
+#### Apply to a derived backend
+
+Nothing has to change. A backend that switches exhaustively over `StorageErrorCode`, `STORAGE_ERROR_CODES` or
+`StorageOperation` adds the three codes and the three operations. To use the reads, import
+`BymaxStorageUploadsModule` from `@bymax-one/nest-storage/uploads` beside `BymaxStorageModule`.
+
 ## [1.3.0] - 2026-12-11
 
 ### Changed
@@ -1648,4 +1670,5 @@ have regressed from. They are kept because the reasoning is worth having.
 [1.2.1]: https://github.com/bymaxone/nest-storage/compare/v1.2.0...v1.2.1
 [1.2.2]: https://github.com/bymaxone/nest-storage/compare/v1.2.1...v1.2.2
 [1.3.0]: https://github.com/bymaxone/nest-storage/compare/v1.2.2...v1.3.0
-[Unreleased]: https://github.com/bymaxone/nest-storage/compare/v1.3.0...HEAD
+[1.3.1]: https://github.com/bymaxone/nest-storage/compare/v1.3.0...v1.3.1
+[Unreleased]: https://github.com/bymaxone/nest-storage/compare/v1.3.1...HEAD

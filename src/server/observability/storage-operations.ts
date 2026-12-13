@@ -22,7 +22,10 @@ export const STORAGE_OPERATIONS = /*#__PURE__*/ literal([
   'check_bucket',
   'lifecycle_get',
   'lifecycle_upsert',
-  'lifecycle_remove'
+  'lifecycle_remove',
+  'upload_session_download_url',
+  'upload_session_list_parts',
+  'upload_session_measure_usage'
 ])
 
 /** What an operation ended as. */
@@ -45,7 +48,7 @@ export type StorageOutcome = (typeof STORAGE_OUTCOMES)[number]
 export type ScanVerdict = (typeof SCAN_VERDICTS)[number]
 
 /**
- * Tells a failure into an outcome from its library code, never from its text: an absent object is
+ * Tells a failure into an outcome from its library code, never from its text: an absent object or upload is
  * `not_found`, a request or a multipart upload that was cancelled is `aborted`, anything else is `error`.
  *
  * @param error - What the operation threw.
@@ -53,7 +56,12 @@ export type ScanVerdict = (typeof SCAN_VERDICTS)[number]
  */
 export function outcomeOf(error: unknown): Exclude<StorageOutcome, 'success'> {
   if (!(error instanceof StorageException)) return 'error'
-  if (error.code === STORAGE_ERROR_CODES.STORAGE_OBJECT_NOT_FOUND) return 'not_found'
+  if (
+    error.code === STORAGE_ERROR_CODES.STORAGE_OBJECT_NOT_FOUND ||
+    error.code === STORAGE_ERROR_CODES.STORAGE_UPLOAD_NOT_FOUND
+  ) {
+    return 'not_found'
+  }
   if (
     error.code === STORAGE_ERROR_CODES.STORAGE_REQUEST_ABORTED ||
     error.code === STORAGE_ERROR_CODES.STORAGE_MULTIPART_ABORTED

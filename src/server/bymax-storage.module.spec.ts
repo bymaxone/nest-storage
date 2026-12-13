@@ -18,6 +18,7 @@ import { S3ClientProvider } from './providers/s3-client.provider'
 import { KeyResolverService } from './services/key-resolver.service'
 import { StorageService } from './services/storage.service'
 import { SignedUrlService } from './services/signed-url.service'
+import { StorageObserver } from './observability/storage-observer'
 import { IdempotencyCache } from './utils/idempotency-cache'
 import { StorageException } from './errors/storage-exception'
 import type { ResolvedBymaxStorageOptions } from './config/resolved-options'
@@ -63,7 +64,11 @@ describe('BymaxStorageModule', () => {
         BYMAX_STORAGE_OPTIONS,
         BYMAX_STORAGE_S3_CLIENT,
         BYMAX_STORAGE_UPLOAD_VALIDATORS,
-        BYMAX_STORAGE_FILE_SCANNER
+        BYMAX_STORAGE_FILE_SCANNER,
+        // What the `uploads` subpath injects.
+        S3ClientProvider,
+        KeyResolverService,
+        StorageObserver
       ])
     )
   })
