@@ -36,10 +36,14 @@ export interface DownloadUrlRequest {
   key: string
   /** Name the browser offers the file under: 1 to 255 characters. */
   fileName?: string
-  /** Default `'attachment'`. */
+  /**
+   * Default `'attachment'`. `inline` renders an HTML or SVG object on the bucket's origin, so never
+   * take this value from end-user input.
+   */
   disposition?: 'attachment' | 'inline'
   /** Whole seconds, from 1 to `maxDownloadTtlSeconds`; a value outside is refused, never lowered. */
   ttlSeconds?: number
+  abortSignal?: AbortSignal
 }
 
 /** Request of `listParts`. */

@@ -625,17 +625,22 @@ a `/`, and segments, split at `/` and `\`, that are not empty, `.` or `..`, with
 or unpaired surrogate, at most 1024 UTF-8 bytes with the `keyPrefix`. Anything else is
 `STORAGE_KEY_OUTSIDE_SCOPE`, answered 404 before any request to the provider.
 
-| Method                                                                 | Returns                                                                                                                                                                                                    |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `describeConfig()`                                                     | `UploadsConfigDescription`: the limits a client must know. No secret                                                                                                                                       |
-| `getDownloadUrl({ scope, key, fileName?, disposition?, ttlSeconds? })` | `SignedUrlResult`. `disposition` is `'attachment'` (default) or `'inline'`; a `ttlSeconds` over the maximum is refused, never lowered                                                                      |
-| `listParts({ scope, key, uploadId, cursor?, abortSignal? })`           | `ListPartsResult`: `items` (`UploadedPart`: `partNumber`, `etag`, `sizeBytes`) and `nextCursor`, `null` on the last page. `STORAGE_UPLOAD_NOT_FOUND` for an upload that does not exist or has ended        |
-| `measureUsage({ scope, cursor?, abortSignal? })`                       | `UsageMeasurement`: `bytes`, `objectCount`, `isComplete`, `cursor`. One call reads at most `maxUsagePages` pages of 1000 keys; while `isComplete` is false, call again with the cursor and sum the results |
+| Method                                                                               | Returns                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `describeConfig()`                                                                   | `UploadsConfigDescription`: the limits a client must know. No secret                                                                                                                                       |
+| `getDownloadUrl({ scope, key, fileName?, disposition?, ttlSeconds?, abortSignal? })` | `SignedUrlResult`. `disposition` is `'attachment'` (default) or `'inline'`; a `ttlSeconds` over the maximum is refused, never lowered                                                                      |
+| `listParts({ scope, key, uploadId, cursor?, abortSignal? })`                         | `ListPartsResult`: `items` (`UploadedPart`: `partNumber`, `etag`, `sizeBytes`) and `nextCursor`, `null` on the last page. `STORAGE_UPLOAD_NOT_FOUND` for an upload that does not exist or has ended        |
+| `measureUsage({ scope, cursor?, abortSignal? })`                                     | `UsageMeasurement`: `bytes`, `objectCount`, `isComplete`, `cursor`. One call reads at most `maxUsagePages` pages of 1000 keys; while `isComplete` is false, call again with the cursor and sum the results |
 
-- **A download URL is a secret** like every presigned URL. Signing is local: the object is not looked
-  up, so a link to a missing object fails at the provider.
-- **`inline` renders the stored `Content-Type`** in the browser. For files your users upload, keep
-  `attachment`, or serve them from an origin that shares no cookies with your application.
+- **A download URL is a secret** like every presigned URL. Signing does not look up the object, so a
+  link to a missing object fails at the provider. It is asynchronous, so `timeoutMs` and
+  `abortSignal` bound it.
+- **`inline` renders the stored `Content-Type`** in the browser: an HTML or SVG object runs on the
+  bucket's origin. Never pass end-user input to `disposition`. For files your users upload, keep
+  `attachment` (the default), or serve them from an origin that shares no cookies with your
+  application.
+- **A `fileName` loses U+202A to U+202E and U+2066 to U+2069**, which would reorder the name a save
+  dialog shows.
 - **`measureUsage` costs one list request per page.** Cache its total where you read it often.
 
 The request types are `DownloadUrlRequest`, `ListPartsRequest` and `MeasureUsageRequest`, and
@@ -652,7 +657,9 @@ The request types are `DownloadUrlRequest`, `ListPartsRequest` and `MeasureUsage
 | `isGlobal`                  | `false`                         |                                 |
 
 A default above its bound is lowered to it; a value you give outside its bound stops the boot with
-`STORAGE_INVALID_CONFIG`. `timeoutMs` is one deadline for a whole `listParts` or `measureUsage` call.
+`STORAGE_INVALID_CONFIG`. `timeoutMs` is one deadline for a whole `getDownloadUrl`, `listParts` or
+`measureUsage` call. `timeoutMs: 0` removes that deadline; the page cap of `measureUsage` still
+holds.
 `forRootAsync` takes `useFactory`, `useClass` or `useExisting`, typed by
 `BymaxStorageUploadsModuleAsyncOptions`, `BymaxStorageUploadsOptionsFactory` and
 `BymaxStorageUploadsFactoryOptions`; `forRoot` takes `BymaxStorageUploadsModuleOptions`, and
