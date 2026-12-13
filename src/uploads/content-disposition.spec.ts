@@ -33,4 +33,15 @@ describe('contentDisposition', () => {
       'attachment; filename="a____b"; filename*=UTF-8\'\'a___%EF%BF%BDb'
     )
   })
+
+  it('removes the bidirectional controls that would reorder the name shown', () => {
+    const controls = '\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069'
+    expect(contentDisposition('attachment', `invoice${controls}fdp.exe`)).toBe(
+      'attachment; filename="invoicefdp.exe"; filename*=UTF-8\'\'invoicefdp.exe'
+    )
+  })
+
+  it('is the bare disposition when nothing of the name is left', () => {
+    expect(contentDisposition('attachment', '\u202e\u2066')).toBe('attachment')
+  })
 })

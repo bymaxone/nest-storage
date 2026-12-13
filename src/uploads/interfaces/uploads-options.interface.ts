@@ -18,7 +18,7 @@ export interface BymaxStorageUploadsModuleOptions {
   /** List pages one `measureUsage` call reads at most: 1 to 100. Default 10. */
   maxUsagePages?: number
   /**
-   * Deadline of one call to `listParts` or `measureUsage`, in milliseconds; `0` sets none. Default
+   * Deadline of one call to `getDownloadUrl`, `listParts` or `measureUsage`, in milliseconds; `0` sets none. Default
    * the storage module's `requestTimeoutMs`.
    */
   timeoutMs?: number

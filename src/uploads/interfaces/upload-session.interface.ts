@@ -36,10 +36,15 @@ export interface DownloadUrlRequest {
   key: string
   /** Name the browser offers the file under: 1 to 255 characters. */
   fileName?: string
-  /** Default `'attachment'`. */
+  /**
+   * Default `'attachment'`. `inline` renders an HTML or SVG object on the bucket's origin, so never
+   * take this value from end-user input.
+   */
   disposition?: 'attachment' | 'inline'
   /** Whole seconds, from 1 to `maxDownloadTtlSeconds`; a value outside is refused, never lowered. */
   ttlSeconds?: number
+  /** Ends the call with `STORAGE_REQUEST_ABORTED` when it aborts. */
+  abortSignal?: AbortSignal
 }
 
 /** Request of `listParts`. */
@@ -49,6 +54,7 @@ export interface ListPartsRequest {
   uploadId: string
   /** `nextCursor` of the page before. */
   cursor?: string
+  /** Ends the call with `STORAGE_REQUEST_ABORTED` when it aborts. */
   abortSignal?: AbortSignal
 }
 
@@ -71,6 +77,7 @@ export interface MeasureUsageRequest {
   scope: UploadScope
   /** `cursor` of the measurement before. */
   cursor?: string
+  /** Ends the call with `STORAGE_REQUEST_ABORTED` when it aborts. */
   abortSignal?: AbortSignal
 }
 

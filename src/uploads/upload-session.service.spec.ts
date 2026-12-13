@@ -582,7 +582,7 @@ describe('every method that takes a key or a scope', () => {
 
   const listings = methods.slice(1)
 
-  it.each(listings)('%s refuses a bad signal before it looks for a bucket', async (_name, call) => {
+  it.each(methods)('%s refuses a bad signal before it looks for a bucket', async (_name, call) => {
     const { service } = setup({ core: { bucket: '' } })
     const error = await refusal(call(service, { abortSignal: 'x' }))
     expect(details(error).field).toBe('abortSignal')
@@ -591,13 +591,40 @@ describe('every method that takes a key or a scope', () => {
     expect((await refusal(work)).code).toBe(code)
   }
 
-  it.each(listings)('%s ends before any call when already aborted', async (_name, call) => {
+  it.each(methods)('%s ends before any call when already aborted', async (_name, call) => {
     const { service, send } = setup()
     await expectCode(
       call(service, { abortSignal: AbortSignal.abort() }),
       STORAGE_ERROR_CODES.STORAGE_REQUEST_ABORTED
     )
     expect(send).not.toHaveBeenCalled()
+    expect(presign).not.toHaveBeenCalled()
+  })
+
+  /** A presigner that never answers. */
+  const stalledSigning = (): void => {
+    presign.mockReturnValue(new Promise<string>(() => undefined))
+  }
+
+  it('getDownloadUrl ends when its signal aborts while it signs', async () => {
+    stalledSigning()
+    const controller = new AbortController()
+    const { service } = setup({ uploads: { timeoutMs: 0 } })
+    const work = service.getDownloadUrl({ scope, key: KEY, abortSignal: controller.signal })
+    controller.abort()
+    await expectCode(work, STORAGE_ERROR_CODES.STORAGE_REQUEST_ABORTED)
+  })
+
+  it('getDownloadUrl ends with STORAGE_TIMEOUT when signing outlasts its deadline', async () => {
+    stalledSigning()
+    const { service } = setup({ uploads: { timeoutMs: 20 } })
+    const error = await refusal(service.getDownloadUrl({ scope, key: KEY }))
+    expect(error.code).toBe(STORAGE_ERROR_CODES.STORAGE_TIMEOUT)
+    expect(details(error)).toEqual({ op: 'getDownloadUrl', key: KEY })
+    await expectCode(
+      service.getDownloadUrl({ scope, key: KEY, abortSignal: new AbortController().signal }),
+      STORAGE_ERROR_CODES.STORAGE_TIMEOUT
+    )
   })
 
   it.each(listings)('%s ends when its signal aborts during the call', async (_name, call) => {

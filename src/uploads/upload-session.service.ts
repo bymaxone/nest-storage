@@ -16,7 +16,7 @@ import { StorageException } from '../server/errors/storage-exception'
 import { Observed, StorageObserver } from '../server/observability/storage-observer'
 import { S3ClientProvider } from '../server/providers/s3-client.provider'
 import { KeyResolverService } from '../server/services/key-resolver.service'
-import { sendOptions } from '../server/utils/abort-support'
+import { abortable, sendOptions } from '../server/utils/abort-support'
 import { callDetails } from '../server/utils/call-details'
 import { assertAbortSignal, resolveBucket } from '../server/utils/call-input'
 import { arrayFrom, assertCleanRoot } from '../server/utils/prototype-guard'
@@ -108,18 +108,27 @@ export class UploadSessionService {
   }
 
   /**
-   * Presigns a download of one object. Signing is local, so the object is not looked up: a link to a
-   * missing object fails at the provider. The URL is a secret; never log it.
+   * Presigns a download of one object. Signing does not look up the object: a link to a missing
+   * object fails at the provider. It is asynchronous, so the deadline and the
+   * abort signal bound it. The URL is a secret; never log it.
    *
    * @param request - Scope, key and how the file is offered.
    * @returns The URL and when it expires.
    * @throws StorageException `STORAGE_NOT_CONFIGURED`, `STORAGE_SCOPE_INVALID`,
-   * `STORAGE_KEY_OUTSIDE_SCOPE`, `STORAGE_VALIDATION_FAILED` or `STORAGE_SIGNED_URL_TTL_INVALID`.
+   * `STORAGE_KEY_OUTSIDE_SCOPE`, `STORAGE_VALIDATION_FAILED`, `STORAGE_SIGNED_URL_TTL_INVALID`,
+   * `STORAGE_REQUEST_ABORTED` or `STORAGE_TIMEOUT`.
    */
   @Observed('upload_session_download_url')
   async getDownloadUrl(request: DownloadUrlRequest): Promise<SignedUrlResult> {
     assertCleanRoot()
-    const given = readOnce(request, ['scope', 'key', 'fileName', 'disposition', 'ttlSeconds'])
+    const given = readOnce(request, [
+      'scope',
+      'key',
+      'fileName',
+      'disposition',
+      'ttlSeconds',
+      'abortSignal'
+    ])
     this.assertConfigured()
     const key = this.scopedKey(readScope(given.scope), given.key)
     const header = contentDisposition(
@@ -131,21 +140,24 @@ export class UploadSessionService {
       this.options.defaultDownloadTtlSeconds,
       this.options.maxDownloadTtlSeconds
     )
+    assertAbortSignal(given.abortSignal)
     const bucket = resolveBucket(undefined, this.core.bucket)
+    const details = callDetails('getDownloadUrl', { key: given.key })
+    const deadline = startDeadline(this.options.timeoutMs, given.abortSignal ?? undefined, details)
     const command = new GetObjectCommand({
       Bucket: bucket,
       Key: key,
       ResponseContentDisposition: header
     })
     try {
-      const url = await verdictOf(
-        getSignedUrl(this.s3Provider.getClient(), command, { expiresIn: ttl })
-      )
+      const signing = getSignedUrl(this.s3Provider.getClient(), command, { expiresIn: ttl })
+      const url = await abortable(signing, deadline.signal, details)
       const expiresAt = new Date(Date.now() + ttl * 1000)
       return { url, expiresAt, method: 'GET', requiredHeaders: {} }
     } catch (error) {
-      if (error instanceof StorageException) throw error
-      throw mapAwsError(error, callDetails('getDownloadUrl', { key: given.key }))
+      throw deadline.failure(() =>
+        error instanceof StorageException ? error : mapAwsError(error, details)
+      )
     }
   }
 

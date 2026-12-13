@@ -23,6 +23,8 @@ note on each entry is the compatibility contract — read it, not the number.
   (404).
 - The operations `upload_session_download_url`, `upload_session_list_parts` and `upload_session_measure_usage`, counted
   like the others.
+- `getDownloadUrl` takes an `abortSignal`, and `timeoutMs` bounds it. A file name
+  loses U+202A-U+202E and U+2066-U+2069.
 
 ### Changed
 

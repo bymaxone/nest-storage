@@ -10,6 +10,9 @@ const LONE_SURROGATE = /\p{Cs}/gu
 /** Characters that no form of the name keeps: controls (line breaks among them) and path separators. */
 const NEVER_KEPT = /[\p{Cc}/\\]/gu
 
+/** The embeddings, overrides and isolates that reorder how a name is shown (`exe.pdf` for `fdp.exe`). */
+const BIDI_CONTROLS = /[\u202A-\u202E\u2066-\u2069]/gu
+
 /** What the quoted ASCII form cannot hold, with `%`, which some clients decode there. */
 const NOT_ASCII_SAFE = /[^\x20-\x7e]|["%]/gu
 
@@ -25,15 +28,19 @@ function percentEncoded(character: string): string {
  * fallback (`filename`) and in full (`filename*`, RFC 5987).
  *
  * @param disposition - `attachment` or `inline`.
- * @param fileName - The name to offer; control characters and path separators become `_`.
+ * @param fileName - The name to offer; control characters and path separators become `_`, and
+ * `BIDI_CONTROLS` are removed.
  * @returns The header value.
  */
 export function contentDisposition(
   disposition: 'attachment' | 'inline',
   fileName: string | undefined
 ): string {
-  if (fileName === undefined) return disposition
-  const name = fileName.replace(LONE_SURROGATE, '\uFFFD').replace(NEVER_KEPT, '_')
+  const name = fileName
+    ?.replace(BIDI_CONTROLS, '')
+    .replace(LONE_SURROGATE, '\uFFFD')
+    .replace(NEVER_KEPT, '_')
+  if (!name) return disposition
   const fallback = name.replace(NOT_ASCII_SAFE, '_')
   const full = encodeComponent(name).replace(LEFT_BY_ENCODING, percentEncoded)
   return `${disposition}; filename="${fallback}"; filename*=UTF-8''${full}`
