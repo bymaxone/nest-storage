@@ -5,7 +5,7 @@
  */
 import { STORAGE_ERROR_CODES } from '../shared/constants/error-codes.constants'
 import { StorageException } from '../server/errors/storage-exception'
-import { failureOrAbort, throwIfAborted } from '../server/utils/abort-support'
+import { requestAborted, throwIfAborted } from '../server/utils/abort-support'
 
 /** The bounds of one call. */
 export interface CallDeadline {
@@ -38,14 +38,11 @@ export function startDeadline(
   return {
     signal,
     failure(mapped) {
-      const expired = own?.aborted === true && caller?.aborted !== true
-      return failureOrAbort(
-        caller,
-        details,
-        expired
-          ? new StorageException(STORAGE_ERROR_CODES.STORAGE_TIMEOUT, undefined, details)
-          : mapped()
-      )
+      if (caller?.aborted) return requestAborted(caller, details)
+      if (own?.aborted) {
+        return new StorageException(STORAGE_ERROR_CODES.STORAGE_TIMEOUT, undefined, details)
+      }
+      return mapped()
     }
   }
 }

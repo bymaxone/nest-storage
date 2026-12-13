@@ -54,9 +54,9 @@ export function readScope(scope: unknown): string {
   return prefix
 }
 
-/** Whether every segment of the part after the prefix names something. */
-function namesSomething(rest: string): boolean {
-  return !rest.split(SEPARATORS).some((part) => part === '' || part === '.' || part === '..')
+/** Whether every segment of the key names something. */
+function namesSomething(key: string): boolean {
+  return !key.split(SEPARATORS).some((part) => part === '' || part === '.' || part === '..')
 }
 
 /**
@@ -77,7 +77,7 @@ export function assertKeyInScope(prefix: string, key: unknown, keyPrefix: string
     !key.startsWith(`${prefix}/`) ||
     bufferByteLength(`${keyPrefix}${key}`) > MAX_KEY_BYTES ||
     UNPRINTABLE.test(key) ||
-    !namesSomething(key.slice(prefix.length + 1))
+    !namesSomething(key)
   ) {
     throw new StorageException(STORAGE_ERROR_CODES.STORAGE_KEY_OUTSIDE_SCOPE)
   }

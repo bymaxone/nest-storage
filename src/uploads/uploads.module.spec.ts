@@ -98,12 +98,45 @@ describe('BymaxStorageUploadsModule', () => {
     })
   })
 
-  it.each([[null], ['x'], [{ isGlobal: 'yes' }]])('refuses %j at once', (options) => {
+  it.each([
+    [null, 'the uploads options must be an object'],
+    ['x', 'the uploads options must be an object'],
+    [{ isGlobal: 'yes' }, 'isGlobal must be a boolean']
+  ])('refuses %j at once', (options, reason) => {
     expect(() => {
       Reflect.apply(BymaxStorageUploadsModule.forRoot, BymaxStorageUploadsModule, [options])
     }).toThrow(
-      expect.objectContaining({ code: STORAGE_ERROR_CODES.STORAGE_INVALID_CONFIG }) as Error
+      expect.objectContaining({
+        code: STORAGE_ERROR_CODES.STORAGE_INVALID_CONFIG,
+        response: expect.objectContaining({
+          error: expect.objectContaining({ details: { reason } }) as unknown
+        }) as unknown
+      }) as Error
     )
+  })
+
+  it('exports the service to the module that imports it', async () => {
+    class Consumer {
+      constructor(readonly uploads: UploadSessionService) {}
+    }
+    const moduleRef = await Test.createTestingModule({
+      imports: [core, BymaxStorageUploadsModule.forRoot()],
+      providers: [
+        {
+          provide: Consumer,
+          useFactory: (uploads: UploadSessionService) => new Consumer(uploads),
+          inject: [UploadSessionService]
+        }
+      ]
+    }).compile()
+    expect(moduleRef.get(Consumer).uploads).toBeInstanceOf(UploadSessionService)
+    await moduleRef.close()
+  })
+
+  it('names its tokens', () => {
+    const [given] = BymaxStorageUploadsModule.forRoot().providers ?? []
+    expect((given as { provide: symbol }).provide.description).toBe('BYMAX_STORAGE_UPLOADS_GIVEN')
+    expect(BYMAX_STORAGE_UPLOADS_OPTIONS.description).toBe('BYMAX_STORAGE_UPLOADS_OPTIONS')
   })
 
   it('refuses options that throw on read, without their text', async () => {
@@ -171,7 +204,10 @@ describe('BymaxStorageUploadsModule', () => {
           useFactory: () => Promise.reject(new Error('host text'))
         })
       )
-    ).rejects.toMatchObject({ code: STORAGE_ERROR_CODES.STORAGE_INVALID_CONFIG })
+    ).rejects.toMatchObject({
+      code: STORAGE_ERROR_CODES.STORAGE_INVALID_CONFIG,
+      response: { error: { details: { reason: 'the options could not be read' } } }
+    })
     await expect(
       resolved(
         BymaxStorageUploadsModule.forRootAsync({

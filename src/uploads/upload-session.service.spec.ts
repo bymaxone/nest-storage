@@ -245,7 +245,22 @@ describe('getDownloadUrl', () => {
     const { service } = setup()
     const error = await refusal(service.getDownloadUrl({ scope, key: KEY, [field]: value }))
     expect(error.code).toBe(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED)
-    expect(details(error)).toEqual({ field, reason: expect.any(String) as string })
+    const needs =
+      field === 'fileName' ? 'a string of 1 to 255 characters' : "'attachment' or 'inline'"
+    expect(details(error)).toEqual({ field, reason: `${field} must be ${needs}` })
+  })
+
+  it('takes attachment by name and a lifetime of one second', async () => {
+    const { service } = setup()
+    await service.getDownloadUrl({ scope, key: KEY, disposition: 'attachment', ttlSeconds: 1 })
+    expect(signedInput().ResponseContentDisposition).toBe('attachment')
+    expect(presign.mock.calls[0]?.[2]).toEqual({ expiresIn: 1 })
+  })
+
+  it('says which lifetimes it takes', async () => {
+    const { service } = setup()
+    const error = await refusal(service.getDownloadUrl({ scope, key: KEY, ttlSeconds: 0 }))
+    expect(details(error)).toEqual({ reason: 'ttlSeconds must be a whole number from 1 to 300' })
   })
 
   it('accepts a file name of 255 characters', async () => {
@@ -370,6 +385,8 @@ describe('listParts', () => {
     ['cursor', '0'],
     ['cursor', '10001'],
     ['cursor', '1x'],
+    ['cursor', '05'],
+    ['cursor', '1.5'],
     ['cursor', 7]
   ])('refuses a bad %s without a provider call', async (field, value) => {
     const { service, send } = setup()
@@ -377,8 +394,38 @@ describe('listParts', () => {
       service.listParts({ scope, key: KEY, uploadId: UPLOAD, [field]: value })
     )
     expect(error.code).toBe(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED)
-    expect(details(error).field).toBe(field)
+    const needs =
+      field === 'uploadId' ? 'a string of 1 to 2048 characters' : 'the nextCursor of a page before'
+    expect(details(error)).toEqual({ field, reason: `${field} must be ${needs}` })
     expect(send).not.toHaveBeenCalled()
+  })
+
+  it.each([['12'], ['10000']])('takes the cursor %s', async (cursor) => {
+    const { service, send } = setup()
+    await service.listParts({ scope, key: KEY, uploadId: UPLOAD, cursor })
+    expect((send.mock.calls[0]?.[0] as ListPartsCommand).input.PartNumberMarker).toBe(cursor)
+  })
+
+  it('returns an empty part with the highest part number', async () => {
+    const answer = { Parts: [{ PartNumber: 10_000, ETag: '"z"', Size: 0 }] }
+    const { service } = setup({ send: recording().mockResolvedValue(answer) })
+    const page = await service.listParts({ scope, key: KEY, uploadId: UPLOAD })
+    expect(page.items).toEqual([{ partNumber: 10_000, etag: '"z"', sizeBytes: 0 }])
+  })
+
+  it('names the operation and the key when the listing fails or cannot be read', async () => {
+    const request = { scope, key: KEY, uploadId: UPLOAD }
+    const failing = setup({ send: recording().mockRejectedValue(new Error('down')) })
+    expect(details(await refusal(failing.service.listParts(request)))).toMatchObject({
+      op: 'listParts',
+      key: KEY
+    })
+    const unreadable = setup({ send: recording().mockResolvedValue({ Parts: 'x' }) })
+    expect(details(await refusal(unreadable.service.listParts(request)))).toMatchObject({
+      op: 'listParts',
+      key: KEY,
+      reason: 'the listing could not be read'
+    })
   })
 })
 
@@ -452,7 +499,9 @@ describe('measureUsage', () => {
     [{ IsTruncated: true }],
     [{ IsTruncated: true, NextContinuationToken: '' }]
   ])('refuses a listing it cannot read rather than under-count (%j)', async (answer) => {
-    const { service } = setup({ send: recording().mockResolvedValue(answer) })
+    // Only the first answer is bad, so accepting it would end in a successful measurement.
+    const send = recording().mockResolvedValue({}).mockResolvedValueOnce(answer)
+    const { service } = setup({ send })
     const error = await refusal(service.measureUsage({ scope }))
     expect(error.code).toBe(STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR)
   })
@@ -515,7 +564,29 @@ describe('every method that takes a key or a scope', () => {
     }
   )
 
+  it.each(methods)('%s refuses a polluted runtime before any call', async (_name, call) => {
+    const { service, send } = setup()
+    const root = Object.prototype as { zzPlanted?: string }
+    let error: StorageException
+    root.zzPlanted = 'x'
+    try {
+      error = await refusal(call(service, {}))
+    } finally {
+      delete root.zzPlanted
+    }
+    expect(error.code).toBe(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED)
+    expect(details(error)).toMatchObject({ planted: 1 })
+    expect(send).not.toHaveBeenCalled()
+    expect(presign).not.toHaveBeenCalled()
+  })
+
   const listings = methods.slice(1)
+
+  it.each(listings)('%s refuses a bad signal before it looks for a bucket', async (_name, call) => {
+    const { service } = setup({ core: { bucket: '' } })
+    const error = await refusal(call(service, { abortSignal: 'x' }))
+    expect(details(error).field).toBe('abortSignal')
+  })
   const expectCode = async (work: Promise<unknown>, code: StorageErrorCode): Promise<void> => {
     expect((await refusal(work)).code).toBe(code)
   }
