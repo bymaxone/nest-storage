@@ -4,7 +4,7 @@
  * second scrape, and a duration histogram that is fed as operations end.
  * @layer observability
  */
-import { Registry } from 'prom-client'
+import { Registry } from '@prometheus-io/client'
 import {
   SCAN_VERDICTS,
   STORAGE_OPERATIONS,
@@ -92,7 +92,7 @@ describe('StorageMetrics', () => {
   })
 
   it('still answers a scrape when the bytes uploaded overflow a number', async () => {
-    // Two finite sizes whose sum is Infinity: prom-client refuses `inc(Infinity)`, which would fail the whole scrape.
+    // Two finite sizes whose sum is Infinity: @prometheus-io/client refuses `inc(Infinity)`, which would fail the whole scrape.
     const { registry, tally } = registered()
     tally.bytesUploaded(Number.MAX_VALUE)
     tally.bytesUploaded(Number.MAX_VALUE)

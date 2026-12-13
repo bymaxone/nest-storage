@@ -6,7 +6,7 @@
  */
 import { Readable } from 'node:stream'
 import { Test, type TestingModule } from '@nestjs/testing'
-import { Registry } from 'prom-client'
+import { Registry } from '@prometheus-io/client'
 import {
   BymaxStorageModule,
   StorageMetricsTally,

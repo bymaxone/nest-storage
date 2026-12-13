@@ -405,5 +405,22 @@ describe('SignedUrlService', () => {
         .catch((e: unknown) => e)
       expect(err).toBe(original)
     })
+
+    /*
+     * The method's own check: without it an unconfigured service goes on to sign.
+     */
+    it('refuses an unconfigured service before it asks for a client or signs', async () => {
+      const provider = buildMockS3Provider(false)
+      const keyResolver = buildMockKeyResolver()
+      const service = await buildService(buildOptions(), provider, keyResolver)
+
+      await expect(
+        service.getUploadUrl({ key: KEY, contentType: 'image/png' })
+      ).rejects.toMatchObject({ code: STORAGE_ERROR_CODES.STORAGE_NOT_CONFIGURED })
+
+      expect(provider.getClient).not.toHaveBeenCalled()
+      expect(keyResolver.normalize).not.toHaveBeenCalled()
+      expect(mockedGetSignedUrl).not.toHaveBeenCalled()
+    })
   })
 })

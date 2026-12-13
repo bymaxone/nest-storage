@@ -33,7 +33,9 @@ jobs:
   full:
     uses: bymaxone/.github/.github/workflows/mutation-full.yml@v1
     with:
+      node-version: '26'
       inventory: enforce
+      inventory-node-options: --experimental-vm-modules
       # The ceiling is per shard job. The shards of the last cold run took 137.9, 93.9 and 96.2 minutes, and
       # the fourth, with the most static mutants (595 against 324 to 422) and the slowest dry run (78.6 s
       # against about 40 s), was cancelled at 150. The plan balances shards by weight, not by static

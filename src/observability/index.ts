@@ -1,6 +1,6 @@
 /**
  * @fileoverview The optional `observability` subpath: the metrics contributor and the readiness indicator.
- * It needs the optional peers `prom-client` (for the metrics) and, to be discovered, `@bymax-one/nest-core`.
+ * It needs the optional peers `@prometheus-io/client` (for the metrics) and, to be discovered, `@bymax-one/nest-core`.
  * @layer observability
  */
 export { StorageMetrics, METRICS_CONTRIBUTOR_METADATA } from './storage-metrics'
