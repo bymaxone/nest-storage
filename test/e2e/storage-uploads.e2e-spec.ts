@@ -105,7 +105,11 @@ describe('Storage E2E — scoped upload reads', () => {
     )
 
     await expect(
-      uploads.listParts({ scope: { prefix: 'tenants/other' }, key: 'tenants/other/draft', uploadId })
+      uploads.listParts({
+        scope: { prefix: 'tenants/other' },
+        key: 'tenants/other/draft',
+        uploadId
+      })
     ).rejects.toMatchObject({ code: STORAGE_ERROR_CODES.STORAGE_UPLOAD_NOT_FOUND })
     await client.send(new AbortMultipartUploadCommand({ ...target, UploadId: uploadId }))
   })

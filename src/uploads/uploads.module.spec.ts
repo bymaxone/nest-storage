@@ -99,9 +99,9 @@ describe('BymaxStorageUploadsModule', () => {
   })
 
   it.each([[null], ['x'], [{ isGlobal: 'yes' }]])('refuses %j at once', (options) => {
-    expect(() =>
-      BymaxStorageUploadsModule.forRoot(options as unknown as BymaxStorageUploadsModuleOptions)
-    ).toThrow(
+    expect(() => {
+      Reflect.apply(BymaxStorageUploadsModule.forRoot, BymaxStorageUploadsModule, [options])
+    }).toThrow(
       expect.objectContaining({ code: STORAGE_ERROR_CODES.STORAGE_INVALID_CONFIG }) as Error
     )
   })

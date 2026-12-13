@@ -5,14 +5,20 @@
 jest.mock('@aws-sdk/s3-request-presigner', () => ({ getSignedUrl: recording() }))
 
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
-import { GetObjectCommand, ListObjectsV2Command, ListPartsCommand } from '@aws-sdk/client-s3'
+import {
+  GetObjectCommand,
+  type GetObjectCommandInput,
+  ListObjectsV2Command,
+  ListPartsCommand,
+  S3Client
+} from '@aws-sdk/client-s3'
 import {
   STORAGE_ERROR_CODES,
   type StorageErrorCode
 } from '../shared/constants/error-codes.constants'
 import type { ResolvedBymaxStorageOptions } from '../server/config/resolved-options'
 import { StorageException } from '../server/errors/storage-exception'
-import type { S3ClientProvider } from '../server/providers/s3-client.provider'
+import { S3ClientProvider } from '../server/providers/s3-client.provider'
 import { KeyResolverService } from '../server/services/key-resolver.service'
 import type { ResolvedUploadsOptions } from './interfaces/uploads-options.interface'
 import { UploadSessionService } from './upload-session.service'
@@ -26,7 +32,7 @@ function recording(answer?: (...args: unknown[]) => Promise<unknown>): Recording
   return mock
 }
 
-const presign = getSignedUrl as unknown as Recording
+const presign = jest.mocked(getSignedUrl)
 const SIGNED = 'https://s3.example.com/b/k?X-Amz-Signature=abc'
 const scope = { prefix: 'tenants/t1' }
 const KEY = 'tenants/t1/file'
@@ -55,10 +61,11 @@ function setup(given: Setup = {}): { service: UploadSessionService; send: Record
     ...given.uploads
   }
   const send = given.send ?? recording().mockResolvedValue({})
-  const provider = {
-    isConfigured: () => given.configured ?? true,
-    getClient: () => ({ send })
-  } as unknown as S3ClientProvider
+  const provider = new S3ClientProvider(core)
+  jest.spyOn(provider, 'isConfigured').mockReturnValue(given.configured ?? true)
+  jest
+    .spyOn(provider, 'getClient')
+    .mockReturnValue(Object.assign(new S3Client({ region: 'us-east-1' }), { send }))
   const service = new UploadSessionService(core, uploads, provider, new KeyResolverService(core))
   return { service, send }
 }
@@ -78,10 +85,10 @@ function details(error: StorageException): Record<string, unknown> {
 }
 
 /** The input of the command the presigner was given. */
-function signedInput(): Record<string, unknown> {
+function signedInput(): GetObjectCommandInput {
   const command = presign.mock.calls[0]?.[1] as GetObjectCommand
   expect(command).toBeInstanceOf(GetObjectCommand)
-  return command.input as unknown as Record<string, unknown>
+  return command.input
 }
 
 /** A send that answers only when its signal aborts, as the SDK does. */
@@ -163,7 +170,11 @@ describe('what an error says about the host', () => {
       { Parts: 'x' },
       (service: UploadSessionService) => service.listParts(request)
     ],
-    ['a refused measurement', {}, (service: UploadSessionService) => service.measureUsage({ scope })]
+    [
+      'a refused measurement',
+      {},
+      (service: UploadSessionService) => service.measureUsage({ scope })
+    ]
   ])('does not name the configured bucket after %s', async (_case, answer, call) => {
     presign.mockRejectedValue(new Error('down'))
     const send = recording()
@@ -171,7 +182,7 @@ describe('what an error says about the host', () => {
     else send.mockRejectedValue(new Error('down'))
     const { service } = setup({ core: { bucket }, send })
     const error = await refusal(call(service))
-    expect(details(error)['op']).toBeDefined()
+    expect(details(error).op).toBeDefined()
     expect(JSON.stringify(error.getResponse())).not.toContain(bucket)
   })
 })
