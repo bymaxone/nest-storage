@@ -17,9 +17,6 @@ describe('StorageMetrics under BymaxCoreModule', () => {
     app = undefined
   })
 
-  /*
-   * A registry of another client package would take the registration and never serve these series.
-   */
   it('serves the storage series on the scrape endpoint of the core module', async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
