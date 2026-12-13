@@ -19,7 +19,7 @@ import { KeyResolverService } from '../server/services/key-resolver.service'
 import { sendOptions } from '../server/utils/abort-support'
 import { callDetails } from '../server/utils/call-details'
 import { assertAbortSignal, resolveBucket } from '../server/utils/call-input'
-import { arrayFrom, assertCleanRoot } from '../server/utils/prototype-guard'
+import { arrayFrom } from '../server/utils/prototype-guard'
 import { readOnce } from '../server/utils/read-once'
 import { verdictOf } from '../server/utils/settle-or-cut'
 import { startDeadline } from './call-deadline'
@@ -118,7 +118,6 @@ export class UploadSessionService {
    */
   @Observed('upload_session_download_url')
   async getDownloadUrl(request: DownloadUrlRequest): Promise<SignedUrlResult> {
-    assertCleanRoot()
     const given = readOnce(request, ['scope', 'key', 'fileName', 'disposition', 'ttlSeconds'])
     this.assertConfigured()
     const key = this.scopedKey(readScope(given.scope), given.key)
@@ -160,7 +159,6 @@ export class UploadSessionService {
    */
   @Observed('upload_session_list_parts')
   async listParts(request: ListPartsRequest): Promise<ListPartsResult> {
-    assertCleanRoot()
     const given = readOnce(request, ['scope', 'key', 'uploadId', 'cursor', 'abortSignal'])
     this.assertConfigured()
     const key = this.scopedKey(readScope(given.scope), given.key)
@@ -197,7 +195,6 @@ export class UploadSessionService {
    */
   @Observed('upload_session_measure_usage')
   async measureUsage(request: MeasureUsageRequest): Promise<UsageMeasurement> {
-    assertCleanRoot()
     const given = readOnce(request, ['scope', 'cursor', 'abortSignal'])
     this.assertConfigured()
     const scope = readScope(given.scope)

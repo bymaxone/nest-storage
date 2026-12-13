@@ -22,6 +22,7 @@ describe('startDeadline', () => {
     const caller = new AbortController().signal
     expect(startDeadline(1000, caller, {}).failure(mapped)).toBe(mappedError)
     expect(mapped).toHaveBeenCalledTimes(1)
+    expect(startDeadline(0, undefined, {}).failure(mapped)).toBe(mappedError)
   })
 
   it('maps nothing when the caller aborted', () => {
