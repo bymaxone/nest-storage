@@ -47,5 +47,8 @@ export const STORAGE_ERROR_MESSAGES: Record<StorageErrorCode, string> = {
     'The bucket cannot be accessed with these credentials (it may also not exist)',
   [STORAGE_ERROR_CODES.STORAGE_BUCKET_REGION_MISMATCH]:
     'The bucket belongs to a different region than the configured one',
-  [STORAGE_ERROR_CODES.STORAGE_REQUEST_ABORTED]: 'The call was aborted by its AbortSignal'
+  [STORAGE_ERROR_CODES.STORAGE_REQUEST_ABORTED]: 'The call was aborted by its AbortSignal',
+  [STORAGE_ERROR_CODES.STORAGE_SCOPE_INVALID]: 'The upload scope is invalid',
+  [STORAGE_ERROR_CODES.STORAGE_KEY_OUTSIDE_SCOPE]: 'Object not found',
+  [STORAGE_ERROR_CODES.STORAGE_UPLOAD_NOT_FOUND]: 'The upload does not exist or has ended'
 }

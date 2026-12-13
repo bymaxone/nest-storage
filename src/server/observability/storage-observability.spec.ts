@@ -13,6 +13,8 @@ import { SignedUrlService } from '../services/signed-url.service'
 import { StorageService } from '../services/storage.service'
 import { StorageMetricsTally } from './storage-metrics-tally'
 import { STORAGE_OPERATIONS, type StorageOperation } from './storage-operations'
+import { UploadSessionService } from '../../uploads/upload-session.service'
+import { BymaxStorageUploadsModule } from '../../uploads/uploads.module'
 
 /** A module with no credentials: every operation fails at once with `STORAGE_NOT_CONFIGURED`. */
 async function unconfigured(): Promise<TestingModule> {
@@ -24,7 +26,8 @@ async function unconfigured(): Promise<TestingModule> {
         region: 'us-east-1',
         bucket: 'b',
         credentials: { accessKeyId: '', secretAccessKey: '' }
-      })
+      }),
+      BymaxStorageUploadsModule.forRoot()
     ]
   }).compile()
 }
@@ -34,6 +37,8 @@ function callsOf(moduleRef: TestingModule): Record<StorageOperation, () => Promi
   const storage = moduleRef.get(StorageService)
   const signed = moduleRef.get(SignedUrlService)
   const lifecycle = moduleRef.get(BucketLifecycleService)
+  const uploads = moduleRef.get(UploadSessionService)
+  const scope = { prefix: 'a' }
   return {
     upload: () => storage.upload({ key: 'a', body: Buffer.from('x'), contentType: 'text/plain' }),
     download: () => storage.download({ key: 'a' }),
@@ -49,7 +54,10 @@ function callsOf(moduleRef: TestingModule): Record<StorageOperation, () => Promi
     check_bucket: () => storage.checkBucket(),
     lifecycle_get: () => lifecycle.get(),
     lifecycle_upsert: () => lifecycle.upsert({ id: 'r', prefix: 'a/', expirationDays: 1 }),
-    lifecycle_remove: () => lifecycle.remove('r')
+    lifecycle_remove: () => lifecycle.remove('r'),
+    upload_session_download_url: () => uploads.getDownloadUrl({ scope, key: 'a/b' }),
+    upload_session_list_parts: () => uploads.listParts({ scope, key: 'a/b', uploadId: 'u' }),
+    upload_session_measure_usage: () => uploads.measureUsage({ scope })
   }
 }
 

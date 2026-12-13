@@ -1,16 +1,16 @@
 import { defineConfig, type Options } from 'tsup'
 
 /**
- * Bundling configuration for the three published subpaths. Every `@nestjs/*`
+ * Bundling configuration for the four published subpaths. Every `@nestjs/*`
  * package, every `@aws-sdk/*` package, and `reflect-metadata` stay external so
  * they are never bundled — the library declares them as peer dependencies and
  * resolves them from the host application at runtime. The `shared` entry has no
  * externals because it carries zero dependencies (pure types and constants).
  */
 const server: Options = {
-  entry: { 'server/index': 'src/server/index.ts' },
+  entry: { 'server/index': 'src/server/index.ts', 'uploads/index': 'src/uploads/index.ts' },
   format: ['esm'],
-  dts: true,
+  dts: false,
   tsconfig: 'tsconfig.build.json',
   outDir: 'dist',
   outExtension: () => ({ js: '.mjs' }),
@@ -18,10 +18,22 @@ const server: Options = {
   external: [/^@nestjs\//, /^@aws-sdk\//, 'reflect-metadata', '@opentelemetry/api'],
   target: 'node26',
   clean: false,
-  splitting: false,
+  // One build with shared chunks: bundled apart, `/uploads` would carry its own copies of the DI tokens
+  // and of `StorageException`, and the storage module's providers would not be found.
+  splitting: true,
   treeshake: true,
   sourcemap: false
 }
+
+/**
+ * The declarations of one of the two entries above, built alone, so that each declaration file is complete
+ * by itself and no hashed declaration chunk is published.
+ */
+const declarationsOf = (output: string, source: string): Options => ({
+  ...server,
+  entry: { [output]: source },
+  dts: { only: true }
+})
 
 /**
  * The optional observability entry: the metrics contributor and the readiness indicator. It reads the main entry,
@@ -57,4 +69,10 @@ const shared: Options = {
   sourcemap: false
 }
 
-export default defineConfig([server, observability, shared])
+export default defineConfig([
+  server,
+  declarationsOf('server/index', 'src/server/index.ts'),
+  declarationsOf('uploads/index', 'src/uploads/index.ts'),
+  observability,
+  shared
+])

@@ -43,7 +43,10 @@ describe('STORAGE_ERROR_MESSAGES', () => {
         'The bucket cannot be accessed with these credentials (it may also not exist)',
       STORAGE_BUCKET_REGION_MISMATCH:
         'The bucket belongs to a different region than the configured one',
-      STORAGE_REQUEST_ABORTED: 'The call was aborted by its AbortSignal'
+      STORAGE_REQUEST_ABORTED: 'The call was aborted by its AbortSignal',
+      STORAGE_SCOPE_INVALID: 'The upload scope is invalid',
+      STORAGE_KEY_OUTSIDE_SCOPE: 'Object not found',
+      STORAGE_UPLOAD_NOT_FOUND: 'The upload does not exist or has ended'
     })
   })
 
@@ -85,7 +88,10 @@ describe('STORAGE_ERROR_STATUS', () => {
       STORAGE_BUCKET_NOT_FOUND: HttpStatus.NOT_FOUND,
       STORAGE_BUCKET_ACCESS_DENIED: HttpStatus.FORBIDDEN,
       STORAGE_BUCKET_REGION_MISMATCH: HttpStatus.INTERNAL_SERVER_ERROR,
-      STORAGE_REQUEST_ABORTED: 499
+      STORAGE_REQUEST_ABORTED: 499,
+      STORAGE_SCOPE_INVALID: HttpStatus.BAD_REQUEST,
+      STORAGE_KEY_OUTSIDE_SCOPE: HttpStatus.NOT_FOUND,
+      STORAGE_UPLOAD_NOT_FOUND: HttpStatus.NOT_FOUND
     })
   })
 

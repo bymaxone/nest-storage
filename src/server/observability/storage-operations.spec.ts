@@ -29,7 +29,10 @@ describe('the closed sets', () => {
       'check_bucket',
       'lifecycle_get',
       'lifecycle_upsert',
-      'lifecycle_remove'
+      'lifecycle_remove',
+      'upload_session_download_url',
+      'upload_session_list_parts',
+      'upload_session_measure_usage'
     ])
     expect(STORAGE_OUTCOMES).toEqual(['success', 'not_found', 'aborted', 'error'])
     expect(SCAN_VERDICTS).toEqual(['clean', 'infected', 'unknown', 'timeout', 'error'])
@@ -42,6 +45,8 @@ describe('the closed sets', () => {
 describe('outcomeOf', () => {
   it.each([
     [STORAGE_ERROR_CODES.STORAGE_OBJECT_NOT_FOUND, 'not_found'],
+    [STORAGE_ERROR_CODES.STORAGE_UPLOAD_NOT_FOUND, 'not_found'],
+    [STORAGE_ERROR_CODES.STORAGE_KEY_OUTSIDE_SCOPE, 'error'],
     [STORAGE_ERROR_CODES.STORAGE_REQUEST_ABORTED, 'aborted'],
     [STORAGE_ERROR_CODES.STORAGE_MULTIPART_ABORTED, 'aborted'],
     [STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR, 'error'],

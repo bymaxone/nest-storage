@@ -1,6 +1,6 @@
 {
   "name": "@bymax-one/nest-storage",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Provider-agnostic S3-compatible object storage for NestJS. Works with AWS S3, DigitalOcean Spaces, Cloudflare R2, Backblaze B2, MinIO, Wasabi.",
   "author": "Bymax One <support@bymax.one>",
   "license": "MIT",
@@ -28,6 +28,10 @@
     "./observability": {
       "types": "./dist/observability/index.d.ts",
       "default": "./dist/observability/index.mjs"
+    },
+    "./uploads": {
+      "types": "./dist/uploads/index.d.ts",
+      "default": "./dist/uploads/index.mjs"
     },
     "./shared": {
       "types": "./dist/shared/index.d.ts",

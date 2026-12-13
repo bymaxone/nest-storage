@@ -65,6 +65,11 @@ const SUBPATHS = {
     'HEALTH_INDICATOR_METADATA',
     'STORAGE_HEALTH_INDICATOR_NAME'
   ],
+  './uploads': [
+    'BymaxStorageUploadsModule',
+    'UploadSessionService',
+    'BYMAX_STORAGE_UPLOADS_OPTIONS'
+  ],
   './shared': [
     'STORAGE_ERROR_CODES',
     'DEFAULT_SIGNED_URL_TTL_SECONDS',
