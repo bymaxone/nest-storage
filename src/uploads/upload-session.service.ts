@@ -109,7 +109,7 @@ export class UploadSessionService {
 
   /**
    * Presigns a download of one object. Signing is local, so the object is not looked up: a link to a
-   * missing object answers 404 at the provider. The URL is a secret; never log it.
+   * missing object fails at the provider. The URL is a secret; never log it.
    *
    * @param request - Scope, key and how the file is offered.
    * @returns The URL and when it expires.
