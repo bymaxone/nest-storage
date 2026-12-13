@@ -96,6 +96,20 @@ describe('Storage E2E — scoped upload reads', () => {
     })
   })
 
+  it('does not list an upload through a key of another scope', async () => {
+    const target = { Bucket: minio.bucket, Key: `${KEY_PREFIX}tenants/acme/draft` }
+    const { UploadId } = await client.send(new CreateMultipartUploadCommand(target))
+    const uploadId = UploadId ?? ''
+    await client.send(
+      new UploadPartCommand({ ...target, UploadId: uploadId, PartNumber: 1, Body: 'first' })
+    )
+
+    await expect(
+      uploads.listParts({ scope: { prefix: 'tenants/other' }, key: 'tenants/other/draft', uploadId })
+    ).rejects.toMatchObject({ code: STORAGE_ERROR_CODES.STORAGE_UPLOAD_NOT_FOUND })
+    await client.send(new AbortMultipartUploadCommand({ ...target, UploadId: uploadId }))
+  })
+
   it('counts the objects of one scope and none of a neighbour', async () => {
     await put('tenants/usage/a', 'abc')
     await put('tenants/usage/nested/b', 'defgh')

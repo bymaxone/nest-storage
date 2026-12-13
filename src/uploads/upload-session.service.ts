@@ -145,7 +145,7 @@ export class UploadSessionService {
       return { url, expiresAt, method: 'GET', requiredHeaders: {} }
     } catch (error) {
       if (error instanceof StorageException) throw error
-      throw mapAwsError(error, callDetails('getDownloadUrl', { key: given.key, bucket }))
+      throw mapAwsError(error, callDetails('getDownloadUrl', { key: given.key }))
     }
   }
 
@@ -168,7 +168,7 @@ export class UploadSessionService {
     const cursor = readPartsCursor(given.cursor)
     assertAbortSignal(given.abortSignal)
     const bucket = resolveBucket(undefined, this.core.bucket)
-    const details = callDetails('listParts', { key: given.key, bucket })
+    const details = callDetails('listParts', { key: given.key })
     const deadline = startDeadline(this.options.timeoutMs, given.abortSignal ?? undefined, details)
     const command = new ListPartsCommand({
       Bucket: bucket,
@@ -205,7 +205,7 @@ export class UploadSessionService {
     let token = readUsageCursor(given.cursor)
     assertAbortSignal(given.abortSignal)
     const bucket = resolveBucket(undefined, this.core.bucket)
-    const details = callDetails('measureUsage', { bucket })
+    const details = callDetails('measureUsage', {})
     const deadline = startDeadline(this.options.timeoutMs, given.abortSignal ?? undefined, details)
     let bytes = 0
     let objectCount = 0

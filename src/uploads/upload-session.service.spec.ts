@@ -151,6 +151,31 @@ describe('describeConfig', () => {
   })
 })
 
+describe('what an error says about the host', () => {
+  const bucket = 'MARKER-host-bucket'
+  const request = { scope, key: KEY, uploadId: UPLOAD }
+
+  it.each([
+    ['a presigner failure', {}, (service: UploadSessionService) => service.getDownloadUrl(request)],
+    ['a refused listing', {}, (service: UploadSessionService) => service.listParts(request)],
+    [
+      'an unreadable listing',
+      { Parts: 'x' },
+      (service: UploadSessionService) => service.listParts(request)
+    ],
+    ['a refused measurement', {}, (service: UploadSessionService) => service.measureUsage({ scope })]
+  ])('does not name the configured bucket after %s', async (_case, answer, call) => {
+    presign.mockRejectedValue(new Error('down'))
+    const send = recording()
+    if ('Parts' in answer) send.mockResolvedValue(answer)
+    else send.mockRejectedValue(new Error('down'))
+    const { service } = setup({ core: { bucket }, send })
+    const error = await refusal(call(service))
+    expect(details(error)['op']).toBeDefined()
+    expect(JSON.stringify(error.getResponse())).not.toContain(bucket)
+  })
+})
+
 describe('getDownloadUrl', () => {
   it('signs a GET of the prefixed key as an attachment for the default lifetime', async () => {
     const { service } = setup()
