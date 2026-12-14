@@ -642,7 +642,8 @@ or unpaired surrogate, at most 1024 UTF-8 bytes with the `keyPrefix`. Anything e
 - **The offered name never carries a format character** (Unicode `Cf`): a `fileName` loses them,
   among them the marks and overrides that reorder the name a save dialog shows and the zero-width
   joiners. Without a `fileName`, a key whose last segment holds one is signed with that segment,
-  stripped, as the name.
+  stripped, as the name. A name of dots alone is offered as `_`. Known limit: a character that shows as
+  blank and is not `Cf` stays in the name, among them U+034F, U+115F, U+3164 and U+2800.
 - **`measureUsage` costs one list request per page.** Cache its total where you read it often.
 
 The request types are `DownloadUrlRequest`, `ListPartsRequest` and `MeasureUsageRequest`, and

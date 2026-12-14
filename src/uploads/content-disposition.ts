@@ -16,6 +16,9 @@ const NEVER_KEPT = /[\p{Cc}/\\]/gu
  */
 const FORMAT_CHARACTERS = /\p{Cf}/gu
 
+/** A name of dots alone, which names a directory and not a file. */
+const DOTS_ONLY = /^\.+$/
+
 /** What the quoted ASCII form cannot hold, with `%`, which some clients decode there. */
 const NOT_ASCII_SAFE = /[^\x20-\x7e]|["%]/gu
 
@@ -42,7 +45,7 @@ function nameFromKey(key: string): string | undefined {
  *
  * @param disposition - `attachment` or `inline`.
  * @param fileName - The name to offer; control characters and path separators become `_`, and
- * format characters are removed.
+ * format characters are removed. A name of dots alone is offered as `_`.
  * @param key - The object's key; it names the file when `fileName` leaves nothing and the last segment
  * holds a format character.
  * @returns The header value.
@@ -56,10 +59,9 @@ export function contentDisposition(
   // A key holds none.
   const given = fileName?.replace(LONE_SURROGATE, '\uFFFD').replace(FORMAT_CHARACTERS, '')
   // An empty name is no name, so this is not `??`.
-  const name = (given === undefined || given === '' ? nameFromKey(key) : given)?.replace(
-    NEVER_KEPT,
-    '_'
-  )
+  const name = (given === undefined || given === '' ? nameFromKey(key) : given)
+    ?.replace(NEVER_KEPT, '_')
+    .replace(DOTS_ONLY, '_')
   if (!name) return disposition
   const fallback = name.replace(NOT_ASCII_SAFE, '_')
   const full = encodeComponent(name).replace(LEFT_BY_ENCODING, percentEncoded)

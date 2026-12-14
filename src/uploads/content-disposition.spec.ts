@@ -76,6 +76,33 @@ describe('contentDisposition', () => {
     )
   })
 
+  // A name of dots alone names a directory, not a file.
+  it.each([
+    ['one dot', '.'],
+    ['two dots', '..'],
+    ['two dots around U+200B', '.\u200b.'],
+    ['one dot after U+202E', '\u202e.']
+  ])('offers a placeholder for a given name of %s', (_case, name) => {
+    expect(contentDisposition('attachment', name, 'k')).toBe(
+      'attachment; filename="_"; filename*=UTF-8\'\'_'
+    )
+  })
+
+  it.each([
+    ['two dots around U+200B', 's/.\u200b.'],
+    ['one dot after U+202E', 's/\u202e.']
+  ])('offers a placeholder for a last segment of %s', (_case, key) => {
+    expect(contentDisposition('attachment', undefined, key)).toBe(
+      'attachment; filename="_"; filename*=UTF-8\'\'_'
+    )
+  })
+
+  it('keeps a name that only starts with dots', () => {
+    expect(contentDisposition('attachment', '..a', 'k')).toBe(
+      'attachment; filename="..a"; filename*=UTF-8\'\'..a'
+    )
+  })
+
   it('leaves the naming to the browser for a key whose last segment has no format character', () => {
     expect(contentDisposition('attachment', undefined, 's\u200e/report.pdf')).toBe('attachment')
     expect(contentDisposition('inline', '\u202e', 's/report.pdf')).toBe('inline')
