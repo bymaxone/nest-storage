@@ -250,6 +250,14 @@ describe('getDownloadUrl', () => {
     expect(details(error)).toEqual({ field, reason: `${field} must be ${needs}` })
   })
 
+  it('names the file itself when the key would give it a name with a format character', async () => {
+    const { service } = setup()
+    await service.getDownloadUrl({ scope, key: `${scope.prefix}/a\u202eb` })
+    expect(signedInput().ResponseContentDisposition).toBe(
+      'attachment; filename="ab"; filename*=UTF-8\'\'ab'
+    )
+  })
+
   it('takes attachment by name and a lifetime of one second', async () => {
     const { service } = setup()
     await service.getDownloadUrl({ scope, key: KEY, disposition: 'attachment', ttlSeconds: 1 })

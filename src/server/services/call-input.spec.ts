@@ -132,7 +132,10 @@ const hostileSignals: [string, unknown][] = [
         return SENTINEL
       }
     }
-  ]
+  ],
+  ['a look-alike of a signal', { aborted: false, addEventListener(): void {} }],
+  ['a proxy of a signal', new Proxy(new AbortController().signal, {})],
+  ['an object inheriting a signal', Object.create(new AbortController().signal) as object]
 ]
 
 /** What a call ended with: the typed error's code, status, field and its whole response body. */
@@ -206,6 +209,21 @@ describe('a per-call input of the wrong kind', () => {
         expect(result.response).not.toContain('SENTINEL')
       }
     )
+  })
+
+  describe('exists: the signal', () => {
+    // As for the bucket, `exists` answers false for the refusal: it makes no request and warns.
+    it.each(hostileSignals)('answers false for %s without echoing it', async (_what, bad) => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
+      try {
+        await expect(
+          services.storage.exists('k', { abortSignal: bad as AbortSignal })
+        ).resolves.toBe(false)
+        expect(JSON.stringify(warn.mock.calls)).not.toContain('SENTINEL')
+      } finally {
+        warn.mockRestore()
+      }
+    })
   })
 
   describe('exists: the bucket', () => {

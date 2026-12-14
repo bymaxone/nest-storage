@@ -145,6 +145,31 @@ describe('StorageHealthIndicator', () => {
     expect(checkBucket).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    ['a hand-made look-alike', { aborted: false, addEventListener: jest.fn() }],
+    ['a proxy of a signal', new Proxy(new AbortController().signal, {})],
+    ['an object inheriting a signal', Object.create(new AbortController().signal) as object],
+    [
+      'a signal without addEventListener',
+      Object.assign(new AbortController().signal, { addEventListener: 'no' })
+    ]
+  ])('answers down to %s without a request, cached answer or not', async (_what, bad) => {
+    const checkBucket = jest.fn().mockResolvedValue(undefined)
+    const indicator = indicatorOver(checkBucket)
+
+    await expect(indicator.check(bad as AbortSignal)).resolves.toEqual({ status: 'down' })
+    expect(checkBucket).not.toHaveBeenCalled()
+    await expect(indicator.check()).resolves.toEqual({ status: 'up' })
+    await expect(indicator.check(bad as AbortSignal)).resolves.toEqual({ status: 'down' })
+    expect(checkBucket).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes null for no signal', async () => {
+    const checkBucket = jest.fn().mockResolvedValue(undefined)
+
+    await expect(indicatorOver(checkBucket).check(null as never)).resolves.toEqual({ status: 'up' })
+  })
+
   it('ends one caller wait when its signal aborts, and does not fail the other callers', async () => {
     let finish: () => void = () => undefined
     const checkBucket = jest.fn(

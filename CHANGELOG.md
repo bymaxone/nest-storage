@@ -18,13 +18,21 @@ note on each entry is the compatibility contract — read it, not the number.
 - An `abortSignal` that only looks like one (an object with `aborted` and `addEventListener`, a proxy of a signal) is
   refused with `STORAGE_VALIDATION_FAILED` naming `abortSignal` by every call that takes a signal. Under a deadline,
   the `./uploads` calls ended with a raw `TypeError` for it.
+- `StorageHealthIndicator.check` answers `down`, without a request, to a `signal` that is not an `AbortSignal`. `null` counts as no
+  signal.
+- The name `getDownloadUrl` offers carries no format character (Unicode `Cf`): a `fileName` also loses U+200E, U+200F,
+  U+061C, the zero-width characters and the rest of the category, and a key whose last segment holds one is signed
+  with that segment, stripped, as the name.
 - README: the refusal of an altered runtime does not cover `describeConfig`, which reads configuration only.
 - README: limits of the `./uploads` reads are written down.
 
 #### Apply to a derived backend
 
 Pass the `signal` of an `AbortController`, or one from `AbortSignal.timeout` or `AbortSignal.any`. A backend that
-passed its own stand-in object now gets the validation error.
+passed its own stand-in object now gets the validation error, or `down` from the health check.
+
+A name that relies on U+200C or U+200D (some scripts and emoji sequences) is offered without them. The object's
+key is not changed.
 
 ## [1.3.1] - 2026-12-13
 

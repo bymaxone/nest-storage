@@ -47,6 +47,26 @@ const intrinsicPrototype = getPrototype(
   })()
 )
 const NativePromise = checkedPromise(intrinsicPrototype)
+// Given an already aborted source first, `AbortSignal.any` still checks the kind of the next one and
+// registers nothing on it.
+const ABORTED_SIGNAL = AbortSignal.abort()
+
+/**
+ * Whether the engine takes `signal` as an `AbortSignal` and it still has what the wait reads: the check the
+ * server entry makes, held here as a copy of its own.
+ */
+function isUsableSignal(signal: unknown): boolean {
+  try {
+    AbortSignal.any([ABORTED_SIGNAL, signal as AbortSignal])
+    const { aborted, addEventListener } = signal as {
+      aborted?: unknown
+      addEventListener?: unknown
+    }
+    return typeof aborted === 'boolean' && typeof addEventListener === 'function'
+  } catch {
+    return false
+  }
+}
 
 /**
  * Gives a promise built here an own, fixed `constructor`, set from a descriptor without a prototype: whoever
@@ -114,6 +134,15 @@ function answerOf(status: 'up' | 'down'): HealthIndicatorResult {
   return answer
 }
 
+/** An answer already known, as the promise `check` returns. */
+function answered(status: 'up' | 'down'): Promise<HealthIndicatorResult> {
+  return pinned(
+    new NativePromise<HealthIndicatorResult>((resolve) => {
+      resolve(answerOf(status))
+    })
+  )
+}
+
 /** The outcome of one readiness check. */
 interface HealthIndicatorResult {
   status: 'up' | 'down'
@@ -157,15 +186,16 @@ export class StorageHealthIndicator implements HealthIndicator {
 
   constructor(@Inject(StorageService) private readonly storage: StorageService) {}
 
-  /** Whether the bucket answers in time; the aggregator's signal ends this caller's wait. */
+  /**
+   * Whether the bucket answers in time; the aggregator's signal ends this caller's wait. A `signal` that is
+   * not an `AbortSignal` is answered `down` without a request.
+   */
   check(signal?: AbortSignal): Promise<HealthIndicatorResult> {
+    const given = signal ?? undefined
+    if (given !== undefined && !isUsableSignal(given)) return answered('down')
     const kept = this.#answer
     if (kept !== undefined && now() - kept.at < STORAGE_HEALTH_CACHE_MS) {
-      return pinned(
-        new NativePromise<HealthIndicatorResult>((resolve) => {
-          resolve(answerOf(kept.status))
-        })
-      )
+      return answered(kept.status)
     }
     // Followed with the captured `then`, never awaited: the answer is built here, after the last step that could
     // run host code, and handed on without a prototype.
@@ -174,7 +204,7 @@ export class StorageHealthIndicator implements HealthIndicator {
         const settle = (status: 'up' | 'down'): void => {
           resolve(answerOf(status))
         }
-        void chain(this.waitFor(this.#running ?? this.probe(), signal), settle, () => {
+        void chain(this.waitFor(this.#running ?? this.probe(), given), settle, () => {
           settle('down')
         })
       })

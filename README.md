@@ -639,8 +639,10 @@ or unpaired surrogate, at most 1024 UTF-8 bytes with the `keyPrefix`. Anything e
   bucket's origin. Never pass end-user input to `disposition`. For files your users upload, keep
   `attachment` (the default), or serve them from an origin that shares no cookies with your
   application.
-- **A `fileName` loses U+202A to U+202E and U+2066 to U+2069**, which would reorder the name a save
-  dialog shows.
+- **The offered name never carries a format character** (Unicode `Cf`): a `fileName` loses them,
+  among them the marks and overrides that reorder the name a save dialog shows and the zero-width
+  joiners. Without a `fileName`, a key whose last segment holds one is signed with that segment,
+  stripped, as the name.
 - **`measureUsage` costs one list request per page.** Cache its total where you read it often.
 
 The request types are `DownloadUrlRequest`, `ListPartsRequest` and `MeasureUsageRequest`, and
@@ -1067,7 +1069,8 @@ far as copies. A host that publishes its own metrics reads `snapshot()`.
 `HeadBucket` and answers `up` or `down` with no detail, so nothing about the bucket, the region or the endpoint
 leaves with it. The probe has its own deadline, the answer is kept, and checks that arrive
 while one is running share it. The probe is counted as `check_bucket`. The answer lags the bucket's real state by up to the 5 seconds it is kept plus the 2 seconds the probe may take,
-so a bucket that stops answering can still read `up` for up to 7 seconds.
+so a bucket that stops answering can still read `up` for up to 7 seconds. `check(signal)` given something that is
+not an `AbortSignal` answers `down` without a request.
 
 ### Spans
 

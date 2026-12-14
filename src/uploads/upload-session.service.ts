@@ -133,7 +133,8 @@ export class UploadSessionService {
     const key = this.scopedKey(readScope(given.scope), given.key)
     const header = contentDisposition(
       readDisposition(given.disposition),
-      readFileName(given.fileName)
+      readFileName(given.fileName),
+      key
     )
     const ttl = readTtlSeconds(
       given.ttlSeconds,
