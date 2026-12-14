@@ -1070,7 +1070,7 @@ far as copies. A host that publishes its own metrics reads `snapshot()`.
 leaves with it. The probe has its own deadline, the answer is kept, and checks that arrive
 while one is running share it. The probe is counted as `check_bucket`. The answer lags the bucket's real state by up to the 5 seconds it is kept plus the 2 seconds the probe may take,
 so a bucket that stops answering can still read `up` for up to 7 seconds. `check(signal)` given something that is
-not an `AbortSignal` answers `down` without a request.
+neither `null` nor an `AbortSignal` answers `down` without a request.
 
 ### Spans
 
