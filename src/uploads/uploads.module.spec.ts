@@ -2,7 +2,7 @@
  * @fileoverview The uploads module: its options and what it registers beside the storage module.
  * @layer uploads
  */
-import { Module } from '@nestjs/common'
+import { type DynamicModule, Module } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { BymaxStorageModule } from '../server/bymax-storage.module'
 import { S3ClientProvider } from '../server/providers/s3-client.provider'
@@ -16,19 +16,22 @@ import { UploadSessionService } from './upload-session.service'
 import { BYMAX_STORAGE_UPLOADS_OPTIONS } from './uploads.constants'
 import { BymaxStorageUploadsModule } from './uploads.module'
 
-const core = BymaxStorageModule.forRoot({
-  endpoint: 'https://s3.example.com',
-  region: 'us-east-1',
-  bucket: 'bucket',
-  credentials: { accessKeyId: 'AK', secretAccessKey: 'SK' },
-  signedUrls: { maxTtlSeconds: 60 },
-  requestTimeoutMs: 1234
-})
+// Built inside the test that needs it: a configuration refused while this file loads
+// fails the whole suite without naming a test.
+const core = (): DynamicModule =>
+  BymaxStorageModule.forRoot({
+    endpoint: 'https://s3.example.com',
+    region: 'us-east-1',
+    bucket: 'bucket',
+    credentials: { accessKeyId: 'AK', secretAccessKey: 'SK' },
+    signedUrls: { maxTtlSeconds: 60 },
+    requestTimeoutMs: 1234
+  })
 
 async function resolved(
   uploads: ReturnType<typeof BymaxStorageUploadsModule.forRoot>
 ): Promise<ResolvedUploadsOptions> {
-  const moduleRef = await Test.createTestingModule({ imports: [core, uploads] }).compile()
+  const moduleRef = await Test.createTestingModule({ imports: [core(), uploads] }).compile()
   const options = moduleRef.get<ResolvedUploadsOptions>(BYMAX_STORAGE_UPLOADS_OPTIONS)
   await moduleRef.close()
   return options
@@ -40,7 +43,7 @@ const boot = async (options: unknown): Promise<ResolvedUploadsOptions> =>
 describe('BymaxStorageUploadsModule', () => {
   it('registers the service on the client of the storage module', async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [core, BymaxStorageUploadsModule.forRoot()]
+      imports: [core(), BymaxStorageUploadsModule.forRoot()]
     }).compile()
     await moduleRef.init()
     const service = moduleRef.get(UploadSessionService)
@@ -50,7 +53,7 @@ describe('BymaxStorageUploadsModule', () => {
   })
 
   it('leaves the service unresolved without it', async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [core] }).compile()
+    const moduleRef = await Test.createTestingModule({ imports: [core()] }).compile()
     expect(() => moduleRef.get(UploadSessionService)).toThrow()
     await moduleRef.close()
   })
@@ -120,7 +123,7 @@ describe('BymaxStorageUploadsModule', () => {
       constructor(readonly uploads: UploadSessionService) {}
     }
     const moduleRef = await Test.createTestingModule({
-      imports: [core, BymaxStorageUploadsModule.forRoot()],
+      imports: [core(), BymaxStorageUploadsModule.forRoot()],
       providers: [
         {
           provide: Consumer,
