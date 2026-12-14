@@ -20,8 +20,8 @@ note on each entry is the compatibility contract — read it, not the number.
   the `./uploads` calls ended with a raw `TypeError` for it.
 - `StorageHealthIndicator.check` answers `down`, without a request, to a `signal` that is not an `AbortSignal`. `null` counts as no
   signal.
-- The name `getDownloadUrl` offers carries no format character (Unicode `Cf`): without a `fileName`, a key whose last
-  segment holds one is signed with that segment, stripped, as the name.
+- The name `UploadSessionService.getDownloadUrl` offers carries no format character (Unicode `Cf`): without a
+  `fileName`, a key whose last segment holds one is signed with that segment, stripped, as the name.
 - README: the refusal of an altered runtime does not cover `describeConfig`, which reads configuration only.
 - README: limits of the `./uploads` reads are written down.
 
