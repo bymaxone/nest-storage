@@ -16,10 +16,10 @@ note on each entry is the compatibility contract — read it, not the number.
 ### Fixed
 
 - An `abortSignal` that only looks like one (an object with `aborted` and `addEventListener`, a proxy of a signal) is
-  refused with `STORAGE_VALIDATION_FAILED` naming `abortSignal` by every call that takes a signal. The `./uploads`
-  calls ended with a raw `TypeError` for it.
+  refused with `STORAGE_VALIDATION_FAILED` naming `abortSignal` by every call that takes a signal. Under a deadline,
+  the `./uploads` calls ended with a raw `TypeError` for it.
 - README: the refusal of an altered runtime does not cover `describeConfig`, which reads configuration only.
-- README: three limits of the `./uploads` reads are written down.
+- README: limits of the `./uploads` reads are written down.
 
 #### Apply to a derived backend
 
