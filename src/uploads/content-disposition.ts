@@ -52,11 +52,14 @@ export function contentDisposition(
   fileName: string | undefined,
   key: string
 ): string {
-  const given = fileName?.replace(FORMAT_CHARACTERS, '')
+  // Surrogates first: two lone ones could join into a format character once what parts them is removed.
+  // A key holds none.
+  const given = fileName?.replace(LONE_SURROGATE, '\uFFFD').replace(FORMAT_CHARACTERS, '')
   // An empty name is no name, so this is not `??`.
-  const name = (given === undefined || given === '' ? nameFromKey(key) : given)
-    ?.replace(LONE_SURROGATE, '\uFFFD')
-    .replace(NEVER_KEPT, '_')
+  const name = (given === undefined || given === '' ? nameFromKey(key) : given)?.replace(
+    NEVER_KEPT,
+    '_'
+  )
   if (!name) return disposition
   const fallback = name.replace(NOT_ASCII_SAFE, '_')
   const full = encodeComponent(name).replace(LEFT_BY_ENCODING, percentEncoded)

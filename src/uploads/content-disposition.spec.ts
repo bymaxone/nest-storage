@@ -66,6 +66,16 @@ describe('contentDisposition', () => {
     expect(contentDisposition('attachment', character, `s/a${character}b`)).toBe(expected)
   })
 
+  // Two lone surrogates join into a supplementary format character once what separates them is gone.
+  it.each([
+    ['one format character', '\udb40\u200b\udc41'],
+    ['several format characters', '\udb40\u200b\u202e\udc41']
+  ])('rebuilds no format character from lone surrogates around %s', (_case, halves) => {
+    expect(contentDisposition('attachment', `a${halves}b`, 'k')).toBe(
+      'attachment; filename="a__b"; filename*=UTF-8\'\'a%EF%BF%BD%EF%BF%BDb'
+    )
+  })
+
   it('leaves the naming to the browser for a key whose last segment has no format character', () => {
     expect(contentDisposition('attachment', undefined, 's\u200e/report.pdf')).toBe('attachment')
     expect(contentDisposition('inline', '\u202e', 's/report.pdf')).toBe('inline')
