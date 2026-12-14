@@ -665,6 +665,14 @@ holds.
 `BymaxStorageUploadsFactoryOptions`; `forRoot` takes `BymaxStorageUploadsModuleOptions`, and
 `ResolvedUploadsOptions` is what the `BYMAX_STORAGE_UPLOADS_OPTIONS` token holds.
 
+Limits of these reads:
+
+- **A provider whose continuation tokens alternate** can keep your sum-until-`isComplete` loop going.
+  Each call is bounded; bound the number of calls yourself.
+- **`measureUsage` gives no partial total when it times out.** Treat the error as a refusal, or lower
+  `maxUsagePages` and sum across calls.
+- **The deadline is tested against a mocked client**, not against a socket that stalls mid-response.
+
 The end-to-end suite runs these reads against MinIO; they are not measured against other
 providers.
 
@@ -1207,8 +1215,8 @@ sensitive in your deployment, do not log the envelope verbatim.
 ### The runtime must stay as the library found it
 
 The library compares the built-ins its decisions read with how they were when it loaded, and refuses
-every public call and every attempt of every command with `STORAGE_VALIDATION_FAILED` (counts only, no
-name) while one differs: a key on `Object.prototype`, a replaced standard method, or a replaced
+every public call that reaches the provider and every attempt of every command with `STORAGE_VALIDATION_FAILED` (counts only, no
+name) while one differs (`describeConfig` of `./uploads` reads configuration only and still answers): a key on `Object.prototype`, a replaced standard method, or a replaced
 `Promise` member the verdicts depend on (the `constructor` of the promise prototype). A scan verdict,
 a validation result and an upload id are read with `await` on a promise built from the constructor
 captured at load, so replacing `Promise.race`, `Promise.resolve`, `Promise.all` or `Promise.prototype.then`

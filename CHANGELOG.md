@@ -13,6 +13,19 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ## [Unreleased]
 
+### Fixed
+
+- An `abortSignal` that only looks like one (an object with `aborted` and `addEventListener`, a proxy of a signal) is
+  refused with `STORAGE_VALIDATION_FAILED` naming `abortSignal` by every call that takes a signal. The `./uploads`
+  calls ended with a raw `TypeError` for it.
+- README: the refusal of an altered runtime does not cover `describeConfig`, which reads configuration only.
+- README: three limits of the `./uploads` reads are written down.
+
+#### Apply to a derived backend
+
+Pass the `signal` of an `AbortController`, or one from `AbortSignal.timeout` or `AbortSignal.any`. A backend that
+passed its own stand-in object now gets the validation error.
+
 ## [1.3.1] - 2026-12-13
 
 ### Added

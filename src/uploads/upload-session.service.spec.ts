@@ -582,6 +582,16 @@ describe('every method that takes a key or a scope', () => {
 
   const listings = methods.slice(1)
 
+  it.each(methods)('%s refuses a look-alike of a signal before any call', async (_name, call) => {
+    const { service, send } = setup()
+    const lookalike = { aborted: false, addEventListener: () => undefined }
+    const error = await refusal(call(service, { abortSignal: lookalike }))
+    expect(error.code).toBe(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED)
+    expect(details(error).field).toBe('abortSignal')
+    expect(send).not.toHaveBeenCalled()
+    expect(presign).not.toHaveBeenCalled()
+  })
+
   it.each(methods)('%s refuses a bad signal before it looks for a bucket', async (_name, call) => {
     const { service } = setup({ core: { bucket: '' } })
     const error = await refusal(call(service, { abortSignal: 'x' }))
