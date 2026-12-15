@@ -10,7 +10,7 @@ import {
   type StorageErrorCode
 } from '../shared/constants/error-codes.constants'
 import type { ResolvedBymaxStorageOptions } from '../server/config/resolved-options'
-import type { StorageException } from '../server/errors/storage-exception'
+import { StorageException } from '../server/errors/storage-exception'
 import { S3ClientProvider } from '../server/providers/s3-client.provider'
 import { KeyResolverService } from '../server/services/key-resolver.service'
 import type {
@@ -305,6 +305,24 @@ describe('confirm', () => {
     const check = (): UploadQuotaAnswer => {
       throw new Error('down')
     }
+    const { service, sent } = setup({}, { check })
+    const error = await refusal(service.confirm(confirm()))
+    expect(error.code).toBe(STORAGE_ERROR_CODES.STORAGE_QUOTA_UNAVAILABLE)
+    expect(sent()).toEqual(['HeadObject'])
+  })
+
+  const exceeded = (): StorageException =>
+    new StorageException(STORAGE_ERROR_CODES.STORAGE_QUOTA_EXCEEDED)
+
+  it.each([
+    [
+      'throws',
+      (): UploadQuotaAnswer => {
+        throw exceeded()
+      }
+    ],
+    ['rejects with', (): Promise<UploadQuotaAnswer> => Promise.reject(exceeded())]
+  ])('keeps the object when the quota rule %s a refusal instead of answering', async (_, check) => {
     const { service, sent } = setup({}, { check })
     const error = await refusal(service.confirm(confirm()))
     expect(error.code).toBe(STORAGE_ERROR_CODES.STORAGE_QUOTA_UNAVAILABLE)

@@ -51,11 +51,14 @@ export async function quotaRefusal(
   deadline: CallDeadline
 ): Promise<StorageException | undefined> {
   if (policy === undefined) return undefined
+  let answer: unknown
   try {
     // A rule that throws at once rejects this promise like one that rejects later.
     const asked = (async (): Promise<unknown> => await verdictOf(policy.check(request)))()
-    return refusalOf(await verdictOf(abortable(asked, deadline.signal, {})))
+    answer = await verdictOf(abortable(asked, deadline.signal, {}))
   } catch (error) {
-    throw deadline.failure(() => (error instanceof StorageException ? error : unavailable(error)))
+    // Whatever the rule throws, even a refusal code of the module's own, means it did not answer.
+    throw deadline.failure(() => unavailable(error))
   }
+  return refusalOf(answer)
 }
