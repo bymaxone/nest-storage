@@ -145,6 +145,11 @@ describe('describeConfig', () => {
     }
   )
 
+  it('says a quota rule is configured when one is given', () => {
+    const { service } = setup({ uploads: { quota: { check: () => ({ ok: true }) } } })
+    expect(service.describeConfig().isQuotaConfigured).toBe(true)
+  })
+
   it('hands out a copy of the whitelist', () => {
     const mimeWhitelist = ['image/png']
     const { service } = setup({ core: { validation: { mimeWhitelist } } })

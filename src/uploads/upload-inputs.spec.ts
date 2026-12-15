@@ -4,9 +4,17 @@
  */
 import type { ResolvedBymaxStorageOptions } from '../server/config/resolved-options'
 import { StorageException } from '../server/errors/storage-exception'
-import { readContentType, readExpected } from './upload-inputs'
+import {
+  readContentType,
+  readExpected,
+  readPartNumbers,
+  readParts,
+  readSizeBytes
+} from './upload-inputs'
 
-const core = {} as ResolvedBymaxStorageOptions
+const core = {
+  multipart: { thresholdBytes: 5 * 1024 * 1024, partSizeBytes: 5 * 1024 * 1024 }
+} as ResolvedBymaxStorageOptions
 
 function refusalOf(run: () => unknown): StorageException {
   try {
@@ -58,5 +66,83 @@ describe('readExpected', () => {
     }
     const error = refusalOf(() => readExpected(value, core))
     expect(detailsOf(error)).toEqual({ field: 'expected', reason: 'expected must be readable' })
+  })
+})
+
+describe('readExpected on a valid declaration', () => {
+  it('returns the content type and the size it was given', () => {
+    expect(readExpected({ contentType: 'text/plain', sizeBytes: 5 }, core)).toEqual({
+      contentType: 'text/plain',
+      sizeBytes: 5
+    })
+  })
+})
+
+describe('readSizeBytes', () => {
+  it.each([[0], [-1], [1.5], ['5'], [undefined]])('refuses %p and names the rule', (value) => {
+    const error = refusalOf(() => readSizeBytes(value, core))
+    expect(detailsOf(error)).toEqual({
+      field: 'sizeBytes',
+      reason: 'sizeBytes must be a whole number of 1 or more'
+    })
+  })
+})
+
+describe('readPartNumbers', () => {
+  it('refuses an empty list, naming the bound', () => {
+    const error = refusalOf(() => readPartNumbers([], 3, 2))
+    expect(error.code).toBe('STORAGE_INVALID_PART_COUNT')
+    expect(detailsOf(error)).toEqual({
+      field: 'partNumbers',
+      reason: 'partNumbers must be a list of 1 to 2 entries'
+    })
+  })
+
+  it.each([[[4]], [[1, 1]], [[0]]])('refuses %j, naming the range', (given) => {
+    const error = refusalOf(() => readPartNumbers(given, 3, 5))
+    expect(error.code).toBe('STORAGE_INVALID_PART_COUNT')
+    expect(detailsOf(error)).toEqual({
+      field: 'partNumbers',
+      reason: 'partNumbers must be distinct whole numbers from 1 to 3'
+    })
+  })
+
+  it('returns the numbers it was given', () => {
+    expect(readPartNumbers([3, 1], 3, 5)).toEqual([3, 1])
+  })
+})
+
+describe('readParts', () => {
+  it('reads the part number and the ETag of each entry', () => {
+    expect(readParts([{ partNumber: 1, etag: '"a"' }])).toEqual([{ partNumber: 1, etag: '"a"' }])
+  })
+
+  it('refuses a list that is empty, naming the bound', () => {
+    expect(detailsOf(refusalOf(() => readParts([])))).toEqual({
+      field: 'parts',
+      reason: 'parts must be a list of 1 to 10000 entries'
+    })
+  })
+
+  it('refuses a part number that is not a number from 1', () => {
+    const error = refusalOf(() => readParts([{ partNumber: 0, etag: 'a' }]))
+    expect(detailsOf(error)).toEqual({ field: 'parts', reason: 'parts must be numbered from 1' })
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['empty', ''],
+    ['1025 characters', 'a'.repeat(1025)]
+  ])('refuses an ETag that is %s', (_what, etag) => {
+    const error = refusalOf(() => readParts([{ partNumber: 1, etag }]))
+    expect(detailsOf(error)).toEqual({
+      field: 'parts',
+      reason: 'parts must be each given with the ETag its upload answered'
+    })
+  })
+
+  it('accepts an ETag of 1024 characters', () => {
+    const etag = 'a'.repeat(1024)
+    expect(readParts([{ partNumber: 1, etag }])).toEqual([{ partNumber: 1, etag }])
   })
 })

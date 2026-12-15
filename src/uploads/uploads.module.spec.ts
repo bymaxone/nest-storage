@@ -180,6 +180,22 @@ describe('BymaxStorageUploadsModule', () => {
     })
   })
 
+  it('refuses a quota rule that throws when its check is read, without its text', async () => {
+    const quota = {
+      get check(): never {
+        throw new Error('host text')
+      }
+    }
+    const refusal: unknown = await boot({ quota }).catch((error: unknown) => error)
+    expect(refusal).toMatchObject({
+      code: STORAGE_ERROR_CODES.STORAGE_INVALID_CONFIG,
+      response: { error: { details: { reason: 'quota could not be read' } } }
+    })
+    expect(JSON.stringify((refusal as { getResponse(): unknown }).getResponse())).not.toContain(
+      'host text'
+    )
+  })
+
   it.each([
     [undefined, undefined],
     [false, undefined],

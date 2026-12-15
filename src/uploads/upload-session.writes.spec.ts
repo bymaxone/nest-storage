@@ -365,6 +365,8 @@ describe('begin', () => {
     expect(details(error).cleanup).toBe('failed')
     expect(JSON.stringify(warn.mock.calls)).toContain('STORAGE_UPLOAD_CLEANUP_FAILED')
     expect(JSON.stringify(warn.mock.calls)).not.toContain('X-Amz')
+    expect(JSON.stringify(warn.mock.calls)).toContain('A refused upload is still stored')
+    expect(JSON.stringify(warn.mock.calls)).toContain('"operation":"cleanup"')
   })
 })
 
