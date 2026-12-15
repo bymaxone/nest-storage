@@ -22,6 +22,14 @@ function unavailable(cause?: unknown): StorageException {
   )
 }
 
+/** Whether `error` is the unavailable verdict that `refusalOf` raised for a malformed answer. */
+function ownVerdict(error: unknown): error is StorageException {
+  return (
+    error instanceof StorageException &&
+    error.code === STORAGE_ERROR_CODES.STORAGE_QUOTA_UNAVAILABLE
+  )
+}
+
 /** The refusal an answer stands for; `undefined` when it allows the upload. */
 function refusalOf(answer: unknown): StorageException | undefined {
   if (typeof answer !== 'object' || answer === null) throw unavailable()
@@ -51,14 +59,13 @@ export async function quotaRefusal(
   deadline: CallDeadline
 ): Promise<StorageException | undefined> {
   if (policy === undefined) return undefined
-  let answer: unknown
   try {
     // A rule that throws at once rejects this promise like one that rejects later.
     const asked = (async (): Promise<unknown> => await verdictOf(policy.check(request)))()
-    answer = await verdictOf(abortable(asked, deadline.signal, {}))
+    return refusalOf(await verdictOf(abortable(asked, deadline.signal, {})))
   } catch (error) {
     // Whatever the rule throws, even a refusal code of the module's own, means it did not answer.
-    throw deadline.failure(() => unavailable(error))
+    // Only the answer's own malformed verdict, already unavailable, passes as it is.
+    throw deadline.failure(() => (ownVerdict(error) ? error : unavailable(error)))
   }
-  return refusalOf(answer)
 }
