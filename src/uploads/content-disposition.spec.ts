@@ -97,6 +97,13 @@ describe('contentDisposition', () => {
     )
   })
 
+  // Only a name of dots alone is replaced: dots that end a longer name stay.
+  it('keeps the dots at the end of a longer name', () => {
+    expect(contentDisposition('attachment', 'a..', 'k')).toBe(
+      'attachment; filename="a.."; filename*=UTF-8\'\'a..'
+    )
+  })
+
   it('keeps a name that only starts with dots', () => {
     expect(contentDisposition('attachment', '..a', 'k')).toBe(
       'attachment; filename="..a"; filename*=UTF-8\'\'..a'

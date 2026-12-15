@@ -152,6 +152,10 @@ describe('StorageHealthIndicator', () => {
     [
       'a signal without addEventListener',
       Object.assign(new AbortController().signal, { addEventListener: 'no' })
+    ],
+    [
+      'a signal whose aborted is not a boolean',
+      Object.defineProperty(new AbortController().signal, 'aborted', { value: 'no' })
     ]
   ])('answers down to %s without a request, cached answer or not', async (_what, bad) => {
     const checkBucket = jest.fn().mockResolvedValue(undefined)
