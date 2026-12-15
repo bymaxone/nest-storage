@@ -5,7 +5,7 @@
 import { AuditTrail } from './upload-audit'
 
 describe('AuditTrail', () => {
-  it('logs the action and the target when the outcome record fails, and changes nothing', async () => {
+  it('logs the action and the target when the outcome record fails, and the call still resolves', async () => {
     const entries: unknown[] = []
     const logger = {
       debug: (): void => undefined,
