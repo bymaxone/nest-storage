@@ -149,6 +149,51 @@ describe('assertAbortSignal', () => {
     }
   )
 
+  it.each([
+    [
+      'a hand-made look-alike',
+      { aborted: false, addEventListener: () => undefined, removeEventListener: () => undefined }
+    ],
+    ['a proxy of a real signal', new Proxy(new AbortController().signal, {})],
+    ['an object inheriting a real signal', Object.create(new AbortController().signal) as unknown]
+  ] as [string, unknown][])('refuses %s', (_what, value) => {
+    expect(
+      refusal(() => {
+        assertAbortSignal(value)
+      })
+    ).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED', field: 'abortSignal' })
+  })
+
+  it.each([
+    ['a listener method that was overwritten', { addEventListener: { value: 'SENTINEL' } }],
+    ['an aborted member that is not a boolean', { aborted: { value: 'SENTINEL' } }],
+    [
+      'an aborted getter that throws',
+      {
+        aborted: {
+          get: (): never => {
+            throw new Error('getter ran')
+          }
+        }
+      }
+    ]
+  ] as [string, PropertyDescriptorMap][])('refuses a real signal with %s', (_what, descriptors) => {
+    const signal = Object.defineProperties(new AbortController().signal, descriptors)
+
+    expect(
+      refusal(() => {
+        assertAbortSignal(signal)
+      })
+    ).toMatchObject({ code: 'STORAGE_VALIDATION_FAILED', field: 'abortSignal' })
+  })
+
+  it('accepts an aborted signal and one with a deadline', () => {
+    expect(() => {
+      assertAbortSignal(AbortSignal.abort())
+      assertAbortSignal(AbortSignal.timeout(60_000))
+    }).not.toThrow()
+  })
+
   it('refuses a function that carries the signal surface: a signal is an object', () => {
     const lookalike = Object.assign((): void => undefined, {
       aborted: false,

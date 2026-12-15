@@ -639,8 +639,11 @@ or unpaired surrogate, at most 1024 UTF-8 bytes with the `keyPrefix`. Anything e
   bucket's origin. Never pass end-user input to `disposition`. For files your users upload, keep
   `attachment` (the default), or serve them from an origin that shares no cookies with your
   application.
-- **A `fileName` loses U+202A to U+202E and U+2066 to U+2069**, which would reorder the name a save
-  dialog shows.
+- **The offered name never carries a format character** (Unicode `Cf`): a `fileName` loses them,
+  among them the marks and overrides that reorder the name a save dialog shows and the zero-width
+  joiners. Without a `fileName`, a key whose last segment holds one is signed with that segment,
+  stripped, as the name. A name of dots alone is offered as `_`. Known limit: a character that shows as
+  blank and is not `Cf` stays in the name, among them U+034F, U+115F, U+3164 and U+2800.
 - **`measureUsage` costs one list request per page.** Cache its total where you read it often.
 
 The request types are `DownloadUrlRequest`, `ListPartsRequest` and `MeasureUsageRequest`, and
@@ -664,6 +667,14 @@ holds.
 `BymaxStorageUploadsModuleAsyncOptions`, `BymaxStorageUploadsOptionsFactory` and
 `BymaxStorageUploadsFactoryOptions`; `forRoot` takes `BymaxStorageUploadsModuleOptions`, and
 `ResolvedUploadsOptions` is what the `BYMAX_STORAGE_UPLOADS_OPTIONS` token holds.
+
+Limits of these reads:
+
+- **A provider whose continuation tokens alternate** can keep your sum-until-`isComplete` loop going.
+  Each call is bounded; bound the number of calls yourself.
+- **`measureUsage` gives no partial total when it times out.** Treat the error as a refusal, or lower
+  `maxUsagePages` and sum across calls.
+- **The deadline is tested against a mocked client**, not against a socket that stalls mid-response.
 
 The end-to-end suite runs these reads against MinIO; they are not measured against other
 providers.
@@ -1059,7 +1070,8 @@ far as copies. A host that publishes its own metrics reads `snapshot()`.
 `HeadBucket` and answers `up` or `down` with no detail, so nothing about the bucket, the region or the endpoint
 leaves with it. The probe has its own deadline, the answer is kept, and checks that arrive
 while one is running share it. The probe is counted as `check_bucket`. The answer lags the bucket's real state by up to the 5 seconds it is kept plus the 2 seconds the probe may take,
-so a bucket that stops answering can still read `up` for up to 7 seconds.
+so a bucket that stops answering can still read `up` for up to 7 seconds. `check(signal)` given a value other than
+`null`, `undefined` or an `AbortSignal` answers `down` without a request.
 
 ### Spans
 
@@ -1207,8 +1219,8 @@ sensitive in your deployment, do not log the envelope verbatim.
 ### The runtime must stay as the library found it
 
 The library compares the built-ins its decisions read with how they were when it loaded, and refuses
-every public call and every attempt of every command with `STORAGE_VALIDATION_FAILED` (counts only, no
-name) while one differs: a key on `Object.prototype`, a replaced standard method, or a replaced
+every public call that reaches the provider and every attempt of every command with `STORAGE_VALIDATION_FAILED` (counts only, no
+name) while one differs (`describeConfig` of `./uploads` reads configuration only and still answers): a key on `Object.prototype`, a replaced standard method, or a replaced
 `Promise` member the verdicts depend on (the `constructor` of the promise prototype). A scan verdict,
 a validation result and an upload id are read with `await` on a promise built from the constructor
 captured at load, so replacing `Promise.race`, `Promise.resolve`, `Promise.all` or `Promise.prototype.then`

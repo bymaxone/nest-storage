@@ -8,6 +8,10 @@
 import { StorageException } from '../errors/storage-exception'
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 
+// Given an already aborted source first, `AbortSignal.any` still checks the kind of the next one and
+// registers nothing on it.
+const ABORTED_SIGNAL = AbortSignal.abort()
+
 /** A validation error that names `field` and the kind of value it needs; the value itself is never read. */
 function wrongKind(field: string, needs: string): StorageException {
   return new StorageException(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED, undefined, {
@@ -37,27 +41,28 @@ export function resolveBucket(perCall: unknown, moduleDefault: string): string {
 }
 
 /**
- * Throws unless `signal` is absent or has the surface of an `AbortSignal` (a boolean `aborted` and an
- * `addEventListener` function). Anything else would reach the SDK, which names the value in its message.
+ * Throws unless `signal` is absent or a real `AbortSignal`. A look-alike is refused: `AbortSignal.any`
+ * rejects it with a raw `TypeError`, and the SDK names a value it cannot use in its message.
  *
  * @param signal - The caller's `abortSignal`, whatever it is; `undefined` and `null` mean "none".
  * @throws StorageException `STORAGE_VALIDATION_FAILED` naming `abortSignal`.
  */
 export function assertAbortSignal(signal: unknown): void {
   if (signal === undefined || signal === null) return
-  if (!hasSignalSurface(signal)) {
+  if (!isUsableSignal(signal)) {
     throw wrongKind('abortSignal', 'an AbortSignal')
   }
 }
 
-/** Whether `signal` has the surface of an `AbortSignal`; an object whose property getter throws does not. */
-function hasSignalSurface(signal: unknown): boolean {
-  if (typeof signal !== 'object') return false
-  const candidate = signal as { aborted?: unknown; addEventListener?: unknown }
+/** Whether the engine takes `signal` as an `AbortSignal` and it still has what the library reads. */
+function isUsableSignal(signal: unknown): boolean {
   try {
-    return (
-      typeof candidate.aborted === 'boolean' && typeof candidate.addEventListener === 'function'
-    )
+    AbortSignal.any([ABORTED_SIGNAL, signal as AbortSignal])
+    const { aborted, addEventListener } = signal as {
+      aborted?: unknown
+      addEventListener?: unknown
+    }
+    return typeof aborted === 'boolean' && typeof addEventListener === 'function'
   } catch {
     return false
   }

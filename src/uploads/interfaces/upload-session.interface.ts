@@ -34,7 +34,7 @@ export interface DownloadUrlRequest {
   scope: UploadScope
   /** The object's key, inside the scope and relative to the module's `keyPrefix`. */
   key: string
-  /** Name the browser offers the file under: 1 to 255 characters. */
+  /** Name the browser offers the file under: 1 to 255 characters; format characters are removed. */
   fileName?: string
   /**
    * Default `'attachment'`. `inline` renders an HTML or SVG object on the bucket's origin, so never

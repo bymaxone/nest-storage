@@ -106,10 +106,7 @@ describe('a promise returned from a decision path', () => {
       (plant: () => void) =>
         abortable(
           hookThenable(plant) as unknown as Promise<string>,
-          {
-            aborted: false,
-            addEventListener: () => undefined
-          } as unknown as AbortSignal,
+          new AbortController().signal,
           {}
         )
     ]

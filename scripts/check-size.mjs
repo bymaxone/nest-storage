@@ -21,12 +21,12 @@ const BUDGETS = [
   {
     name: 'observability (metrics contributor + readiness indicator)',
     path: 'dist/observability/index.mjs',
-    brotli: 2_300
+    brotli: 2_450
   },
   {
     name: 'uploads (scoped upload session, with the chunks it shares with the server entry)',
     path: 'dist/uploads/index.mjs',
-    brotli: 19_786
+    brotli: 19_855
   },
   { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 3_500 }
 ]

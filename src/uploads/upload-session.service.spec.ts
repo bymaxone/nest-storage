@@ -250,6 +250,14 @@ describe('getDownloadUrl', () => {
     expect(details(error)).toEqual({ field, reason: `${field} must be ${needs}` })
   })
 
+  it('names the file itself when the key would give it a name with a format character', async () => {
+    const { service } = setup()
+    await service.getDownloadUrl({ scope, key: `${scope.prefix}/a\u202eb` })
+    expect(signedInput().ResponseContentDisposition).toBe(
+      'attachment; filename="ab"; filename*=UTF-8\'\'ab'
+    )
+  })
+
   it('takes attachment by name and a lifetime of one second', async () => {
     const { service } = setup()
     await service.getDownloadUrl({ scope, key: KEY, disposition: 'attachment', ttlSeconds: 1 })
@@ -581,6 +589,16 @@ describe('every method that takes a key or a scope', () => {
   })
 
   const listings = methods.slice(1)
+
+  it.each(methods)('%s refuses a look-alike of a signal before any call', async (_name, call) => {
+    const { service, send } = setup()
+    const lookalike = { aborted: false, addEventListener: () => undefined }
+    const error = await refusal(call(service, { abortSignal: lookalike }))
+    expect(error.code).toBe(STORAGE_ERROR_CODES.STORAGE_VALIDATION_FAILED)
+    expect(details(error).field).toBe('abortSignal')
+    expect(send).not.toHaveBeenCalled()
+    expect(presign).not.toHaveBeenCalled()
+  })
 
   it.each(methods)('%s refuses a bad signal before it looks for a bucket', async (_name, call) => {
     const { service } = setup({ core: { bucket: '' } })

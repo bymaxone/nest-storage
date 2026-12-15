@@ -134,7 +134,8 @@ const EXEMPT: Record<string, string> = {
   'Date.now':
     'a clock read for a metric and for the `expiresAt` shown to a caller; the signed expiry is `expiresIn`, which the presigner computes',
   'AbortSignal.timeout': 'a deadline timer; the request is aborted, never widened',
-  'AbortSignal.any': 'combines abort signals; the request is aborted, never widened',
+  'AbortSignal.any': 'combines abort signals and checks that a caller signal is one; fails closed',
+  'AbortSignal.abort': 'makes one aborted signal at load, for that check',
   setTimeout: 'a timer',
   clearTimeout: 'a timer'
 }

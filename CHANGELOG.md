@@ -13,6 +13,30 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ## [Unreleased]
 
+### Fixed
+
+- An `abortSignal` that only looks like one (an object with `aborted` and `addEventListener`, a proxy of a signal) is
+  refused with `STORAGE_VALIDATION_FAILED` naming `abortSignal` by every call that takes a signal. Under a deadline,
+  the `./uploads` calls ended with a raw `TypeError` for it.
+- `StorageHealthIndicator.check` answers `down`, without a request, to a `signal` that is not an `AbortSignal`. `null` counts as no
+  signal.
+- The name `UploadSessionService.getDownloadUrl` offers carries no format character (Unicode `Cf`): without a
+  `fileName`, a key whose last segment holds one is signed with that segment, stripped, as the name.
+- A download name of dots alone is offered as `_`.
+- README: the refusal of an altered runtime does not cover `describeConfig`, which reads configuration only.
+- README: limits of the `./uploads` reads are written down.
+
+#### Apply to a derived backend
+
+Pass the `signal` of an `AbortController`, or one from `AbortSignal.timeout` or `AbortSignal.any`. A backend that
+passed its own stand-in object now gets the validation error, or `down` from the health check.
+
+The offered name changes, as intended, for text that uses U+200C or U+200D (Persian and Indic scripts among them)
+and for emoji sequences joined by U+200D, which are offered as their separate emoji. The object's key is not changed.
+
+Known limit: characters that show as blank and are not `Cf` (U+034F, U+115F, U+3164, U+2800 among them) stay in the
+name.
+
 ## [1.3.1] - 2026-12-13
 
 ### Added
