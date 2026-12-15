@@ -44,6 +44,7 @@ function setup(given: Setup = {}): {
   service: UploadSessionService
   send: Send
   records: UploadAuditEvent[]
+  provider: S3ClientProvider
 } {
   const core = {
     bucket: 'bucket',
@@ -79,7 +80,7 @@ function setup(given: Setup = {}): {
     undefined,
     'sink' in given ? given.sink : recording
   )
-  return { service, send, records }
+  return { service, send, records, provider }
 }
 
 const single = (more: object = {}): BeginUploadRequest => ({
@@ -338,8 +339,7 @@ describe('begin', () => {
   })
 
   it('records a failure that is not the module’s own as unknown', async () => {
-    const { service, records } = setup()
-    const provider = (service as unknown as { s3Provider: S3ClientProvider }).s3Provider
+    const { service, records, provider } = setup()
     jest.spyOn(provider, 'getClient').mockImplementation(() => {
       throw new Error('no client')
     })

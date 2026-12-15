@@ -26,7 +26,7 @@ const BUDGETS = [
   {
     name: 'uploads (scoped upload session, with the chunks it shares with the server entry)',
     path: 'dist/uploads/index.mjs',
-    brotli: 27_065
+    brotli: 27_136
   },
   { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 3_500 }
 ]

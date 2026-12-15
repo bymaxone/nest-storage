@@ -13,7 +13,7 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import type { ResolvedBymaxStorageOptions } from '../server/config/resolved-options'
 import { buildACL, buildSSE } from '../server/utils/header-utils'
-import { withoutPresignChecksum } from '../server/utils/presign-checksum'
+import { withoutPartChecksum, withoutPutChecksum } from '../server/utils/presign-checksum'
 import { BuiltinSet, objectEntries, toText } from '../server/utils/prototype-guard'
 import { allOf, verdictOf } from '../server/utils/settle-or-cut'
 import type { SignedPart } from './interfaces/upload-write.interface'
@@ -79,7 +79,7 @@ export async function presignPut(
   const extra = objectHeaders(core)
   const kept: string[] = []
   for (const [name] of objectEntries(extra)) kept[kept.length] = name
-  const command = withoutPresignChecksum(
+  const command = withoutPutChecksum(
     new PutObjectCommand({
       ...objectInput(core, target, file.contentType),
       ContentLength: file.sizeBytes,
@@ -117,7 +117,7 @@ async function presignPart(
   partNumber: number
 ): Promise<SignedPart> {
   const sizeBytes = partSizeOf(partNumber, signing.sizeBytes, signing.partSizeBytes)
-  const command = withoutPresignChecksum(
+  const command = withoutPartChecksum(
     new UploadPartCommand({
       Bucket: signing.bucket,
       Key: signing.key,
