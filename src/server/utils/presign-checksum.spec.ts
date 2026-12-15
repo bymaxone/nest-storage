@@ -18,6 +18,26 @@ describe('dropChecksum', () => {
     expect(next).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps a header whose name only contains a checksum prefix further in', async () => {
+    const headers: Record<string, string> = {
+      'y-x-amz-checksum-crc32': 'a',
+      'y-x-amz-sdk-checksum-algorithm': 'CRC32',
+      'x-amz-sdk-checksum-algorithm': 'CRC32',
+      'x-amz-checksum-crc32': 'a'
+    }
+    await dropChecksum(() => Promise.resolve('signed'))({ request: { headers } })
+    expect(headers).toEqual({
+      'y-x-amz-checksum-crc32': 'a',
+      'y-x-amz-sdk-checksum-algorithm': 'CRC32'
+    })
+  })
+
+  it('leaves alone headers that are a function, though it carries a checksum name', async () => {
+    const headers = Object.assign(() => undefined, { 'x-amz-checksum-crc32': 'a' })
+    await dropChecksum(() => Promise.resolve('signed'))({ request: { headers } })
+    expect(Object.keys(headers)).toEqual(['x-amz-checksum-crc32'])
+  })
+
   it.each([
     ['no request', {}],
     ['a request that is not an object', { request: 'text' }],
