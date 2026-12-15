@@ -186,6 +186,12 @@ describe('begin', () => {
     expect(Object.isFrozen(records[0]?.actor)).toBe(true)
   })
 
+  it('accepts an actor whose id holds the replacement character', async () => {
+    const { service, records } = setup()
+    await service.begin(single({ actor: { id: 'a\ufffd' } }))
+    expect(records[0]?.actor).toEqual({ id: 'a\ufffd' })
+  })
+
   const unreadable = Object.defineProperty({}, 'id', {
     get: () => {
       throw new Error('secret')
@@ -200,6 +206,7 @@ describe('begin', () => {
     ['with an empty id', { id: '' }],
     ['with a long id', { id: 'a'.repeat(201) }],
     ['with a control character', { id: 'a\n' }],
+    ['with a lone surrogate', { id: 'a\ud800' }],
     ['with a number as id', { id: 7 }],
     ['with a bad plane', { id: 'u', plane: '' }],
     ['with a bad tenant', { id: 'u', tenantId: 3 }]
