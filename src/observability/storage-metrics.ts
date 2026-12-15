@@ -32,6 +32,28 @@ interface MetricsContributor {
 /** The metadata key a metrics module discovers contributors by. */
 export const METRICS_CONTRIBUTOR_METADATA = 'bymax-one:metrics-contributor'
 
+/** Registers the two byte counters: what went through the library, and what clients uploaded themselves. */
+function registerByteCounters(registry: MetricsRegistry, tally: StorageMetricsTally): void {
+  new Counter({
+    name: 'bymax_storage_bytes_confirmed_total',
+    help: "Bytes of clients' own uploads, added on each successful confirmation of an object.",
+    registers: [registry],
+    collect(): void {
+      this.reset()
+      this.inc(tally.snapshot().bytesConfirmed)
+    }
+  })
+  new Counter({
+    name: 'bymax_storage_bytes_uploaded_total',
+    help: 'Bytes of objects uploaded, counted when the upload succeeded and not for a result the idempotency cache returned.',
+    registers: [registry],
+    collect(): void {
+      this.reset()
+      this.inc(tally.snapshot().bytesUploaded)
+    }
+  })
+}
+
 /**
  * Registers the storage collectors on the registry the scrape endpoint serves.
  *
@@ -77,15 +99,7 @@ export class StorageMetrics implements MetricsContributor {
     tally.onDuration((operation, seconds) => {
       duration.observe({ operation }, seconds)
     })
-    new Counter({
-      name: 'bymax_storage_bytes_uploaded_total',
-      help: 'Bytes of objects uploaded, counted when the upload succeeded and not for a result the idempotency cache returned.',
-      registers: [registry],
-      collect(): void {
-        this.reset()
-        this.inc(tally.snapshot().bytesUploaded)
-      }
-    })
+    registerByteCounters(registry, tally)
     new Counter({
       name: 'bymax_storage_scans_total',
       help: 'File scans by verdict (clean, infected, unknown, timeout, error).',

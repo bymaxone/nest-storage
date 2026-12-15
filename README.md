@@ -96,7 +96,7 @@ minimal.
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.`               | Server runtime: `BymaxStorageModule`, `StorageService`, `SignedUrlService`, `BucketLifecycleService`, `providerRecipes`, DI tokens, interfaces, `StorageException`, `NoOpUploadValidator`, `NoOpFileScanner`                              |
 | `./observability` | Optional: `StorageMetrics` (Prometheus metrics), `StorageHealthIndicator` (readiness of the bucket)                                                                                                                                       |
-| `./uploads`       | Optional: `BymaxStorageUploadsModule` and `UploadSessionService`, the reads of an upload a client sends straight to the bucket, held inside a scope                                                                                       |
+| `./uploads`       | Optional: `BymaxStorageUploadsModule` and `UploadSessionService`, an upload a client sends straight to the bucket, held inside a scope                                                                                                    |
 | `./shared`        | Framework-free types (`UploadResult`, `ObjectMetadata`, `ListedObject`, `SignedUrlResult`, `StorageErrorResponse`) + `STORAGE_ERROR_CODES` + `StorageErrorCode` + the default MIME whitelists and the TTL and multipart default constants |
 
 The root re-exports some `./shared` names for convenience; import the rest from the subpath.
@@ -571,12 +571,15 @@ const { uploadId, partUrls, completeUrl } = await signedUrls.getMultipartUploadU
 
 ---
 
-## 📤 Scoped upload reads (`./uploads`)
+## 📤 Scoped uploads (`./uploads`)
 
-For a client that sends files straight to the bucket, `UploadSessionService` answers what it needs to
-ask a backend: the limits it works under, a download link, the parts already sent and the bytes in
-use. Every method but `describeConfig()` takes a **scope** and reaches nothing outside it. The module
-adds no controller and no guard, and keeps no state.
+For a client that sends files straight to the bucket, `UploadSessionService` is what a backend needs:
+the upload itself (`begin`, then `confirm` or `complete`), a download link, the parts already sent and
+the bytes in use. Every method but `describeConfig()` takes a **scope** and reaches nothing outside it.
+The module adds no controller and no guard, and keeps no state.
+
+> **Uploads made this way are not scanned**, and no `IUploadValidator` reads them: the bytes never pass
+> through your backend. Scan what you accept before you serve it to someone else.
 
 ```typescript
 import { Controller, Get, Module, Query, Req, UseGuards, type CanActivate } from '@nestjs/common'
@@ -627,7 +630,7 @@ or unpaired surrogate, at most 1024 UTF-8 bytes with the `keyPrefix`. Anything e
 
 | Method                                                                               | Returns                                                                                                                                                                                                    |
 | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `describeConfig()`                                                                   | `UploadsConfigDescription`: the limits a client must know. No secret                                                                                                                                       |
+| `describeConfig()`                                                                   | `UploadsConfigDescription`: the limits a client must know, and whether a quota rule and an audit sink are set. No secret                                                                                   |
 | `getDownloadUrl({ scope, key, fileName?, disposition?, ttlSeconds?, abortSignal? })` | `SignedUrlResult`. `disposition` is `'attachment'` (default) or `'inline'`; a `ttlSeconds` over the maximum is refused, never lowered                                                                      |
 | `listParts({ scope, key, uploadId, cursor?, abortSignal? })`                         | `ListPartsResult`: `items` (`UploadedPart`: `partNumber`, `etag`, `sizeBytes`) and `nextCursor`, `null` on the last page. `STORAGE_UPLOAD_NOT_FOUND` for an upload that does not exist or has ended        |
 | `measureUsage({ scope, cursor?, abortSignal? })`                                     | `UsageMeasurement`: `bytes`, `objectCount`, `isComplete`, `cursor`. One call reads at most `maxUsagePages` pages of 1000 keys; while `isComplete` is false, call again with the cursor and sum the results |
@@ -649,6 +652,162 @@ or unpaired surrogate, at most 1024 UTF-8 bytes with the `keyPrefix`. Anything e
 The request types are `DownloadUrlRequest`, `ListPartsRequest` and `MeasureUsageRequest`, and
 `UploadScope` is `{ prefix }`.
 
+### Uploading
+
+```typescript
+import { Body, Controller, Post, Req, UseGuards, type CanActivate } from '@nestjs/common'
+import {
+  UploadSessionService,
+  type ConfirmedUpload,
+  type UploadPlan
+} from '@bymax-one/nest-storage/uploads'
+
+declare class SessionGuard implements CanActivate {
+  canActivate(): boolean
+}
+// Yours: what you stored about each upload you started.
+declare class UploadRecords {
+  save(key: string, expected: { contentType: string; sizeBytes: number }): Promise<void>
+  find(key: string): Promise<{ contentType: string; sizeBytes: number }>
+}
+
+type Session = { user: { id: string; tenantId: string } }
+
+@Controller('uploads')
+@UseGuards(SessionGuard)
+export class UploadsController {
+  constructor(
+    private readonly uploads: UploadSessionService,
+    private readonly records: UploadRecords
+  ) {}
+
+  @Post()
+  async begin(
+    @Req() { user }: Session,
+    @Body() file: { contentType: string; sizeBytes: number }
+  ): Promise<UploadPlan> {
+    const plan = await this.uploads.begin({
+      scope: { prefix: `tenants/${user.tenantId}` },
+      actor: { id: user.id, tenantId: user.tenantId },
+      contentType: file.contentType,
+      sizeBytes: file.sizeBytes
+    })
+    await this.records.save(plan.key, file)
+    return plan
+  }
+
+  @Post('confirm')
+  async confirm(@Req() { user }: Session, @Body('key') key: string): Promise<ConfirmedUpload> {
+    return this.uploads.confirm({
+      scope: { prefix: `tenants/${user.tenantId}` },
+      actor: { id: user.id, tenantId: user.tenantId },
+      key,
+      // From your own record, never from the request: it is what the object is checked against.
+      expected: await this.records.find(key)
+    })
+  }
+}
+```
+
+`begin` picks the key (`<prefix>/<random UUID>`) and answers an `UploadPlan`:
+
+- **`kind: 'single'`**, up to the module's multipart threshold: send one `PUT` to `url` with exactly
+  `requiredHeaders`, then call `confirm`.
+- **`kind: 'multipart'`**, above it: `PUT` each part's bytes to its `url`, keep each response's `ETag`
+  header (the bucket's CORS rules must expose it), ask `signParts` for the URLs not yet signed, then
+  call `complete` with every part in order. `parallelism` is how many to send at once.
+
+| Method                                                                      | Returns                                                                                                                                                                       |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `begin({ scope, actor, contentType, sizeBytes, abortSignal? })`             | `UploadPlan`. The type must be in the module's MIME list and the size within its limits and the quota                                                                         |
+| `signParts({ scope, key, uploadId, sizeBytes, partNumbers, abortSignal? })` | `SignPartsResult`: `parts` (`SignedPart`: `partNumber`, `url`, `sizeBytes`) and `expiresAt`. At most `maxPartsPerRequest` distinct part numbers a call                        |
+| `complete({ scope, actor, key, uploadId, parts, expected, abortSignal? })`  | `ConfirmedUpload`: puts the parts together, then checks the object as `confirm` does. `STORAGE_UPLOAD_NOT_FOUND` once the upload has ended: call `confirm`                    |
+| `confirm({ scope, actor, key, expected, abortSignal? })`                    | `ConfirmedUpload`: `key`, `sizeBytes`, `contentType`, `etag`, `storedAt`. An object of another size or type, or over the quota, is **deleted**. Repeating it answers the same |
+| `abort({ scope, actor, key, uploadId, abortSignal? })`                      | Nothing: the unfinished upload and its parts are dropped. An upload that does not exist succeeds                                                                              |
+| `remove({ scope, actor, key, abortSignal? })`                               | `RemoveObjectResult`: `status` is `'removed'` or `'missing'`                                                                                                                  |
+
+The request types are `BeginUploadRequest`, `SignPartsRequest`, `CompleteUploadRequest`,
+`ConfirmUploadRequest`, `AbortUploadRequest` and `RemoveObjectRequest`; `expected` is an
+`ExpectedUpload`.
+
+- **Every upload URL is a secret.** Anyone who holds one can write that key until it expires
+  (`uploadTtlSeconds`).
+- **A single `PUT` URL writes the key once, where the provider honours `If-None-Match: *`.** The header
+  is signed and in `requiredHeaders`, and a second `PUT` to a key that holds an object is answered 412.
+
+  | Provider             | A second `PUT`                                                                                                                                                                                                   |
+  | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | MinIO (`pgsty/silo`) | Refused with 412, measured by the end-to-end suite                                                                                                                                                               |
+  | AWS S3               | Refused with 412 according to [Conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html); not measured here. In a versioned bucket it looks at the current version only |
+  | Any other            | Unknown                                                                                                                                                                                                          |
+
+  A provider that ignores the header lets the URL replace the object, after `confirm` too, with other
+  bytes of the same length and type. So does any provider once the object is removed. Keep
+  `uploadTtlSeconds` short, and compare `etag` where it matters.
+
+- **A browser upload needs the headers in the bucket's CORS rules.** `AllowedHeaders` must hold at least
+  `"AllowedHeaders": ["content-type", "if-none-match"]`, plus `x-amz-acl` and the
+  `x-amz-server-side-encryption` headers when `requiredHeaders` carries them.
+- **Each URL takes the declared length.** `Content-Type`, `Content-Length` and the module's encryption and
+  ACL headers are signed; `Cache-Control` and `Content-Disposition` are not set on the object. Some
+  S3-compatible providers may not enforce signed headers; the check of the stored object at `confirm` and
+  `complete` holds either way. The end-to-end suite runs against a MinIO-compatible server
+  (`pgsty/silo`, pinned by digest), and no other provider is measured.
+- **A refused object that cannot be deleted stays stored.** The error then carries
+  `details.cleanup: 'failed'`, and `STORAGE_UPLOAD_CLEANUP_FAILED` is logged.
+- **An upload nobody ends keeps its parts.** Add a lifecycle rule with `abortIncompleteMultipartDays`
+  ([Bucket Lifecycle Rules](#bucket-lifecycle-rules)).
+
+### Audit
+
+`begin`, `complete`, `confirm`, `abort` and `remove` are recorded, and **none of them runs without a
+sink**: provide an `IUploadAuditSink` under the `BYMAX_STORAGE_UPLOADS_AUDIT_SINK` token, or they are
+refused with `STORAGE_AUDIT_UNAVAILABLE` (503). `signParts` and the reads are not recorded.
+
+```typescript
+import { Global, Module } from '@nestjs/common'
+import {
+  BYMAX_STORAGE_UPLOADS_AUDIT_SINK,
+  type IUploadAuditSink,
+  type UploadAuditEvent
+} from '@bymax-one/nest-storage/uploads'
+
+declare function append(event: UploadAuditEvent): Promise<void>
+
+const sink: IUploadAuditSink = { record: (event) => append(event) }
+
+@Global()
+@Module({
+  providers: [{ provide: BYMAX_STORAGE_UPLOADS_AUDIT_SINK, useValue: sink }],
+  exports: [BYMAX_STORAGE_UPLOADS_AUDIT_SINK]
+})
+export class AuditModule {}
+```
+
+- A record is `{ action, actor, target, outcome, at, details? }`. `action` (`UploadAuditAction`) is
+  `storage.upload.begin`, `.complete`, `.confirm`, `.abort` or `storage.object.remove`; `outcome` is
+  `requested`, `succeeded` or `failed`; `target` is the key, or the scope's prefix when the call was
+  refused before a key was accepted; `details` holds `code` and `sizeBytes`.
+- **`requested` is written before the action, which waits for it.** A sink that throws or outlasts
+  `timeoutMs` refuses the call with `STORAGE_AUDIT_FAILED` (503) and nothing is done.
+- A refusal before that is one `failed` record. A sink that fails on `succeeded` or `failed` changes
+  nothing and is logged as `STORAGE_AUDIT_OUTCOME_FAILED`.
+- `timeoutMs: 0` means a sink that never answers holds the call: that is then your choice.
+- `actor` is an `UploadActor`, `{ id, plane?, tenantId? }`, each 1 to 200 printable characters. Take it
+  from the session, and use an opaque id, not an e-mail address: it is written to your records.
+
+### Quota
+
+The library keeps no count. Give `quota`, an `IUploadQuotaPolicy`, and `check` is asked at `begin` and
+again at `confirm` and `complete`, with an `UploadQuotaRequest` (`scope`, `key`, `sizeBytes`, `phase`);
+it answers an `UploadQuotaAnswer`: `{ ok: true }`, or `{ ok: false, usedBytes, limitBytes }`.
+
+- **Answer `ok` for a key you already count.** `confirm` can be repeated, and a refusal at `confirm`
+  deletes the object.
+- A refusal is `STORAGE_QUOTA_EXCEEDED` (413). A rule that throws or answers something else is
+  `STORAGE_QUOTA_UNAVAILABLE` (503), and at `confirm` the object is kept.
+- Two uploads begun together can both pass; the rule is yours to make atomic.
+
 ### Options
 
 | Option                      | Default                         | Bound                           |
@@ -656,19 +815,22 @@ The request types are `DownloadUrlRequest`, `ListPartsRequest` and `MeasureUsage
 | `maxDownloadTtlSeconds`     | 300                             | 1 to `signedUrls.maxTtlSeconds` |
 | `defaultDownloadTtlSeconds` | 60                              | 1 to `maxDownloadTtlSeconds`    |
 | `maxUsagePages`             | 10                              | 1 to 100                        |
+| `uploadTtlSeconds`          | 900                             | 1 to `signedUrls.maxTtlSeconds` |
+| `maxPartsPerRequest`        | 100                             | 1 to 1000                       |
+| `quota`                     | none                            | an object with `check`          |
 | `timeoutMs`                 | the module's `requestTimeoutMs` | `0` (no deadline) to 2147483647 |
 | `isGlobal`                  | `false`                         |                                 |
 
 A default above its bound is lowered to it; a value you give outside its bound stops the boot with
-`STORAGE_INVALID_CONFIG`. `timeoutMs` is one deadline for a whole `getDownloadUrl`, `listParts` or
-`measureUsage` call. `timeoutMs: 0` removes that deadline; the page cap of `measureUsage` still
+`STORAGE_INVALID_CONFIG`. `timeoutMs` is one deadline for the provider requests of a whole call, and
+for each audit record. `timeoutMs: 0` removes that deadline; the page cap of `measureUsage` still
 holds.
 `forRootAsync` takes `useFactory`, `useClass` or `useExisting`, typed by
 `BymaxStorageUploadsModuleAsyncOptions`, `BymaxStorageUploadsOptionsFactory` and
 `BymaxStorageUploadsFactoryOptions`; `forRoot` takes `BymaxStorageUploadsModuleOptions`, and
 `ResolvedUploadsOptions` is what the `BYMAX_STORAGE_UPLOADS_OPTIONS` token holds.
 
-Limits of these reads:
+Limits of the reads:
 
 - **A provider whose continuation tokens alternate** can keep your sum-until-`isComplete` loop going.
   Each call is bounded; bound the number of calls yourself.
@@ -676,7 +838,7 @@ Limits of these reads:
   `maxUsagePages` and sum across calls.
 - **The deadline is tested against a mocked client**, not against a socket that stalls mid-response.
 
-The end-to-end suite runs these reads against MinIO; they are not measured against other
+The end-to-end suite runs these operations against MinIO; they are not measured against other
 providers.
 
 ---
@@ -970,9 +1132,15 @@ All errors are thrown as `StorageException extends HttpException`. The response 
 | `STORAGE_NOT_MODIFIED`           | 304  | `download()` with `ifNoneMatch` equal to the current ETag                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `STORAGE_PRECONDITION_FAILED`    | 412  | `download()` with `ifMatch` different from the current ETag                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `STORAGE_REQUEST_ABORTED`        | 499  | The call's `abortSignal` aborted, before or during the call (`details.reason` is the name of the signal's reason: `AbortError`, `TimeoutError`, ...; for a multipart upload `details.abort` says whether the upload was aborted on the provider)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `STORAGE_SCOPE_INVALID`          | 400  | A `/uploads` call was given an invalid scope ([Scoped upload reads](#-scoped-upload-reads-uploads) says what a prefix is)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `STORAGE_SCOPE_INVALID`          | 400  | A `/uploads` call was given an invalid scope ([Scoped uploads](#-scoped-uploads-uploads) says what a prefix is)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `STORAGE_KEY_OUTSIDE_SCOPE`      | 404  | A `/uploads` call named a key that is not inside its scope; no request reaches the provider, and the answer is the same for every reason                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `STORAGE_UPLOAD_NOT_FOUND`       | 404  | `listParts` named a multipart upload that does not exist or has already been completed or aborted                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `STORAGE_UPLOAD_NOT_FOUND`       | 404  | `listParts` or `complete` named a multipart upload that does not exist or has already been completed or aborted                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `STORAGE_UPLOAD_MISMATCH`        | 422  | The uploaded object is not what was declared (`details.reason`: `size`, `content-type` or `parts`); with `size` or `content-type` it was deleted                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `STORAGE_QUOTA_EXCEEDED`         | 413  | The quota rule refused the upload (`details.usedBytes`, `details.limitBytes`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `STORAGE_QUOTA_UNAVAILABLE`      | 503  | The quota rule threw or answered something it may not                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `STORAGE_AUDIT_UNAVAILABLE`      | 503  | An audited `/uploads` action was called with no audit sink provided                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `STORAGE_AUDIT_FAILED`           | 503  | The sink did not take the `requested` record; nothing was done                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `STORAGE_ACTOR_INVALID`          | 400  | The `actor` of a `/uploads` call is missing or not printable                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 A `StorageException` that is left to Nest reaches a GraphQL or microservice (RPC) client without its `STORAGE_*` code. To send the code, catch the exception in the resolver or message handler, or in an exception filter.
 
@@ -1030,12 +1198,13 @@ export class AppModule {}
 
 `@bymax-one/nest-core` finds both classes by their markers and calls `registerMetrics` on `StorageMetrics` once at bootstrap.
 
-| Metric                                     | Type      | Labels                 | What it counts                       |
-| ------------------------------------------ | --------- | ---------------------- | ------------------------------------ |
-| `bymax_storage_operations_total`           | counter   | `operation`, `outcome` | Operations that ended                |
-| `bymax_storage_operation_duration_seconds` | histogram | `operation`            | How long they took                   |
-| `bymax_storage_bytes_uploaded_total`       | counter   | none                   | Bytes sent by uploads that succeeded |
-| `bymax_storage_scans_total`                | counter   | `verdict`              | File scans                           |
+| Metric                                     | Type      | Labels                 | What it counts                                                                          |
+| ------------------------------------------ | --------- | ---------------------- | --------------------------------------------------------------------------------------- |
+| `bymax_storage_operations_total`           | counter   | `operation`, `outcome` | Operations that ended                                                                   |
+| `bymax_storage_operation_duration_seconds` | histogram | `operation`            | How long they took                                                                      |
+| `bymax_storage_bytes_uploaded_total`       | counter   | none                   | Bytes sent by uploads that succeeded                                                    |
+| `bymax_storage_bytes_confirmed_total`      | counter   | none                   | Bytes of clients' own uploads confirmed, counted again each time one is confirmed again |
+| `bymax_storage_scans_total`                | counter   | `verdict`              | File scans                                                                              |
 
 The labels come from closed sets, so the number of series never grows with traffic and no key, bucket, prefix or
 message is ever a label:
@@ -1043,7 +1212,9 @@ message is ever a label:
 - `operation`: `upload`, `download`, `head`, `delete`, `delete_many`, `list`, `copy`, `get_download_url`,
   `get_upload_url`, `get_multipart_upload_urls`, `check_bucket`, `lifecycle_get`, `lifecycle_upsert`,
   `lifecycle_remove`, `upload_session_download_url`, `upload_session_list_parts`,
-  `upload_session_measure_usage`.
+  `upload_session_measure_usage`, `upload_session_begin`, `upload_session_sign_parts`,
+  `upload_session_complete`, `upload_session_confirm`, `upload_session_abort`, `upload_session_remove`,
+  `upload_session_cleanup`.
 - `outcome`: `success`, `not_found` (the object or the upload was absent), `aborted` (your `abortSignal`, or an aborted multipart
   upload), `error`.
 - `verdict`: `clean`, `infected`, `unknown`, `timeout`, `error`.
@@ -1060,7 +1231,7 @@ of a bucket that does not exist is answered 404 by the provider as it is for a m
 `not_found`.
 
 `StorageMetricsTally` is what the metrics read, and the library writes to it as it works: `operation(operation,
-outcome, seconds)` and `scan(verdict)` count, `bytesUploaded(bytes)` adds to the byte counter, `onDuration(listener)`
+outcome, seconds)` and `scan(verdict)` count, `bytesUploaded(bytes)` and `bytesConfirmed(bytes)` add to the byte counters, `onDuration(listener)`
 hands the listener the duration of every operation that ends from then on, and `snapshot()` returns the counts so
 far as copies. A host that publishes its own metrics reads `snapshot()`.
 
@@ -1110,6 +1281,8 @@ Every operational line the library writes is an **object** through the Nest `Log
 | `STORAGE_SCAN_CLEANUP_FAILED`        | error | the object a scan rejected could not be deleted and is still stored                   | `storedKey`, `cleanupFailure`                                      |
 | `STORAGE_EXISTS_FAILED`              | warn  | `exists()` met a failure that is not a 404 and answered `false`                       | `err`                                                              |
 | `STORAGE_DELETE_NOT_FOUND`           | warn  | `delete()` found no such key (an idempotent no-op)                                    | none                                                               |
+| `STORAGE_UPLOAD_CLEANUP_FAILED`      | warn  | a refused upload could not be deleted and is still stored                             | `storedKey`, `cleanupFailure`                                      |
+| `STORAGE_AUDIT_OUTCOME_FAILED`       | error | the sink did not take a `succeeded` or `failed` record                                | `action`, `outcome`, `target`, `cause`                             |
 
 ---
 
@@ -1117,12 +1290,17 @@ Every operational line the library writes is an **object** through the Nest `Log
 
 - **Detect a file's real type.** The MIME check reads the declared `Content-Type` only; plug in an
   `IUploadValidator` with a `readBytes(n)` magic-byte check for untrusted sources ([Validation](#-validation)).
-- **Bound a signed PUT.** A signed URL skips local size validation and custom validators, and no size
-  limit is signed into it ([Presigned PUT](#presigned-put-direct-browser-upload)).
+- **Bound a signed PUT of `SignedUrlService`.** A signed URL skips local size validation and custom
+  validators, and no size limit is signed into it ([Presigned PUT](#presigned-put-direct-browser-upload)).
+  `./uploads` signs the declared length instead.
+- **Scan a client's own upload**, or run your validators on it ([Scoped uploads](#-scoped-uploads-uploads)).
 - **Isolate tenants.** `keyPrefix` is a namespace, not an access boundary ([Security Model](#-security-model)).
 - **Share state between replicas.** The idempotency cache is per instance.
-- **Complete or abort a presigned multipart upload.** The client sends the part ETags to `completeUrl`
-  and aborts with its own signed request ([Presigned Multipart](#presigned-multipart)).
+- **Complete or abort a multipart upload signed by `SignedUrlService`.** The client sends the part ETags
+  to `completeUrl` and aborts with its own signed request ([Presigned Multipart](#presigned-multipart));
+  `./uploads` completes and aborts its own.
+- **Keep quota counts or audit records.** Both are yours, behind `IUploadQuotaPolicy` and
+  `IUploadAuditSink`.
 - **Make ACLs work everywhere.** `publicRead` fails on modern AWS S3 and is not measured on R2
   ([Public Access / ACLs](#public-access--acls)).
 - **Lock lifecycle writes.** Changes are read-modify-write and not atomic.
@@ -1389,7 +1567,8 @@ that object, but they are readable on it: treat the token as sensitive.
 ### DI tokens
 
 `BYMAX_STORAGE_OPTIONS` · `BYMAX_STORAGE_S3_CLIENT` · `BYMAX_STORAGE_FILE_SCANNER` ·
-`BYMAX_STORAGE_UPLOAD_VALIDATORS` — all `Symbol()`, so no string token can collide with
+`BYMAX_STORAGE_UPLOAD_VALIDATORS` — and, from `./uploads`, `BYMAX_STORAGE_UPLOADS_OPTIONS` and
+`BYMAX_STORAGE_UPLOADS_AUDIT_SINK`; all `Symbol()`, so no string token can collide with
 them, and they are in the module's `exports`, so injection resolves rather than raising
 `UnknownDependenciesException`. Some are nullable by design: `BYMAX_STORAGE_S3_CLIENT`
 is `null` until credentials are configured, and `BYMAX_STORAGE_FILE_SCANNER` is `null` when no

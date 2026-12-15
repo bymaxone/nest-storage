@@ -3,6 +3,7 @@
  * @layer uploads/interfaces
  */
 import type { ModuleMetadata, Type } from '@nestjs/common'
+import type { IUploadQuotaPolicy } from './upload-write.interface'
 
 /** Options of `BymaxStorageUploadsModule.forRoot`. Every one has a default. */
 export interface BymaxStorageUploadsModuleOptions {
@@ -18,10 +19,20 @@ export interface BymaxStorageUploadsModuleOptions {
   /** List pages one `measureUsage` call reads at most: 1 to 100. Default 10. */
   maxUsagePages?: number
   /**
-   * Deadline of one call to `getDownloadUrl`, `listParts` or `measureUsage`, in milliseconds; `0` sets none. Default
-   * the storage module's `requestTimeoutMs`.
+   * Deadline of one call of the service, and of one write to the audit sink, in milliseconds. Default
+   * the storage module's `requestTimeoutMs`. `0` sets none: a call then lasts as long as the provider
+   * and the sink take, which is the host's choice to make.
    */
   timeoutMs?: number
+  /**
+   * Lifetime of an upload URL, in seconds: from 1 to the storage module's `signedUrls.maxTtlSeconds`.
+   * Default 900, or that ceiling when it is lower.
+   */
+  uploadTtlSeconds?: number
+  /** Part URLs one call signs at most: 1 to 1000. Default 100. */
+  maxPartsPerRequest?: number
+  /** The quota rule of the host; none when absent. */
+  quota?: IUploadQuotaPolicy
 }
 
 /** The options a factory of `forRootAsync` returns: `isGlobal` belongs on the descriptor. */
@@ -50,4 +61,7 @@ export interface ResolvedUploadsOptions {
   defaultDownloadTtlSeconds: number
   maxUsagePages: number
   timeoutMs: number
+  uploadTtlSeconds: number
+  maxPartsPerRequest: number
+  quota: IUploadQuotaPolicy | undefined
 }

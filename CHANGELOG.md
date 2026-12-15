@@ -13,6 +13,31 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ## [Unreleased]
 
+### Added
+
+- `UploadSessionService.begin`, `signParts`, `complete`, `confirm`, `abort` and `remove`: a client uploads straight to
+  the bucket, under a key the service picks inside the scope, and the stored object is checked against what was declared.
+- An audit sink (`BYMAX_STORAGE_UPLOADS_AUDIT_SINK`), without which the recorded actions are refused, and an optional
+  quota rule (`quota`).
+- The options `uploadTtlSeconds`, `maxPartsPerRequest` and `quota`, and their fields in `describeConfig()`.
+- The error codes `STORAGE_UPLOAD_MISMATCH` (422), `STORAGE_QUOTA_EXCEEDED` (413), `STORAGE_QUOTA_UNAVAILABLE` (503),
+  `STORAGE_AUDIT_UNAVAILABLE` (503), `STORAGE_AUDIT_FAILED` (503) and `STORAGE_ACTOR_INVALID` (400).
+- The operations `upload_session_begin`, `_sign_parts`, `_complete`, `_confirm`, `_abort`, `_remove` and `_cleanup`, the
+  tally field `bytesConfirmed` and the counter `bymax_storage_bytes_confirmed_total`.
+
+#### Apply to a derived backend
+
+**Breaking within 1.x** for a browser that uploads with the new single `PUT` URL: the URL requires
+`If-None-Match: *`, so the bucket's CORS rules must allow it:
+
+```json
+"AllowedHeaders": ["content-type", "if-none-match"]
+```
+
+Add `x-amz-acl` and the `x-amz-server-side-encryption` headers when `requiredHeaders` carries them. The URLs of
+`SignedUrlService` are unchanged. A backend that switches exhaustively over `StorageErrorCode`,
+`STORAGE_ERROR_CODES` or `StorageOperation` adds the new codes and operations. The recorded actions need an audit sink.
+
 ## [1.3.2] - 2026-12-15
 
 ### Fixed

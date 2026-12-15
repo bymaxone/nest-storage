@@ -19,7 +19,9 @@ export const STORAGE_LOG_EVENTS = /*#__PURE__*/ literal({
   rootGuardRefused: 'STORAGE_ROOT_GUARD_REFUSED',
   scanCleanupFailed: 'STORAGE_SCAN_CLEANUP_FAILED',
   existsFailed: 'STORAGE_EXISTS_FAILED',
-  deleteNotFound: 'STORAGE_DELETE_NOT_FOUND'
+  deleteNotFound: 'STORAGE_DELETE_NOT_FOUND',
+  uploadCleanupFailed: 'STORAGE_UPLOAD_CLEANUP_FAILED',
+  auditOutcomeFailed: 'STORAGE_AUDIT_OUTCOME_FAILED'
 })
 
 /** The code of a log event. */

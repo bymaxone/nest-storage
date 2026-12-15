@@ -41,6 +41,7 @@ export class StorageMetricsTally {
   readonly #scans = zeroed(SCAN_VERDICTS)
   readonly #listeners: DurationListener[] = []
   #bytesUploaded = 0
+  #bytesConfirmed = 0
 
   /** An operation ended as `outcome` after `seconds`. */
   operation(operation: StorageOperation, outcome: StorageOutcome, seconds: number): void {
@@ -56,6 +57,12 @@ export class StorageMetricsTally {
   bytesUploaded(bytes: number | undefined): void {
     if (typeof bytes === 'number' && numberIsFinite(bytes) && mathMin(bytes, 0) === 0)
       this.#bytesUploaded = mathMin(this.#bytesUploaded + bytes, MAX_NUMBER)
+  }
+
+  /** `bytes` of an object a client uploaded itself were confirmed; counted as {@link bytesUploaded} counts. */
+  bytesConfirmed(bytes: number | undefined): void {
+    if (typeof bytes === 'number' && numberIsFinite(bytes) && mathMin(bytes, 0) === 0)
+      this.#bytesConfirmed = mathMin(this.#bytesConfirmed + bytes, MAX_NUMBER)
   }
 
   /** A scan ended as `verdict`. */
@@ -74,11 +81,13 @@ export class StorageMetricsTally {
       Record<StorageOperation, Readonly<Record<StorageOutcome, number>>>
     >
     readonly bytesUploaded: number
+    readonly bytesConfirmed: number
     readonly scans: Readonly<Record<ScanVerdict, number>>
   } {
     return {
       operations: recordOf(STORAGE_OPERATIONS, (operation) => ({ ...this.#operations[operation] })),
       bytesUploaded: this.#bytesUploaded,
+      bytesConfirmed: this.#bytesConfirmed,
       scans: { ...this.#scans }
     }
   }

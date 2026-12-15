@@ -30,6 +30,8 @@ export interface ObservedOptions<T> {
   readonly describe?: (result: T) => StorageSpanAttributes
   /** The bytes of a successful result that reached the provider, for the upload counter. */
   readonly bytes?: (result: T) => number | undefined
+  /** The bytes a successful result confirms of a client's own upload, for their counter. */
+  readonly confirmedBytes?: (result: T) => number
   /** The stream a successful result holds, destroyed when the call is refused after producing it. */
   readonly answerStream?: (result: T) => NodeJS.ReadableStream
 }
@@ -79,6 +81,7 @@ export class StorageObserver {
       absorb(() => {
         this.tally.operation(operation, 'success', secondsSince(startedAt))
         this.tally.bytesUploaded(options.bytes?.(result))
+        this.tally.bytesConfirmed(options.confirmedBytes?.(result))
       })
       return result
     }

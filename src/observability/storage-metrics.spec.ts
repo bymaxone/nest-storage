@@ -75,6 +75,7 @@ describe('StorageMetrics', () => {
     tally.operation('upload', 'success', 0.4)
     tally.operation('head', 'not_found', 0.01)
     tally.bytesUploaded(1500)
+    tally.bytesConfirmed(700)
     tally.scan('infected')
 
     const first = await registry.metrics()
@@ -87,6 +88,7 @@ describe('StorageMetrics', () => {
       'bymax_storage_operations_total{operation="head",outcome="not_found"} 1'
     )
     expect(first).toContain('bymax_storage_bytes_uploaded_total 1500')
+    expect(first).toContain('bymax_storage_bytes_confirmed_total 700')
     expect(first).toContain('bymax_storage_scans_total{verdict="infected"} 1')
     expect(second).toBe(first)
   })

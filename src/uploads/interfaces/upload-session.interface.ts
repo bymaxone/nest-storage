@@ -27,6 +27,14 @@ export interface UploadsConfigDescription {
   defaultDownloadTtlSeconds: number
   maxDownloadTtlSeconds: number
   maxUsagePages: number
+  /** Lifetime of an upload URL, in seconds. */
+  uploadTtlSeconds: number
+  /** Part URLs one call signs at most. */
+  maxPartsPerRequest: number
+  /** Whether a quota rule is checked. */
+  isQuotaConfigured: boolean
+  /** Whether an audit sink is provided; without one, every audited action is refused. */
+  isAuditConfigured: boolean
 }
 
 /** Request of `getDownloadUrl`. */

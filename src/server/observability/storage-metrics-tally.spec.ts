@@ -18,6 +18,7 @@ describe('StorageMetricsTally', () => {
     expect(Object.keys(snapshot.scans)).toEqual([...SCAN_VERDICTS])
     expect(Object.values(snapshot.scans)).toEqual([0, 0, 0, 0, 0])
     expect(snapshot.bytesUploaded).toBe(0)
+    expect(snapshot.bytesConfirmed).toBe(0)
   })
 
   it('counts an operation under its own outcome and no other', () => {
@@ -67,6 +68,9 @@ describe('StorageMetricsTally', () => {
       for (const size of sizes) tally.bytesUploaded(size)
 
       expect(tally.snapshot().bytesUploaded).toBe(total)
+      expect(tally.snapshot().bytesConfirmed).toBe(0)
+      for (const size of sizes) tally.bytesConfirmed(size)
+      expect(tally.snapshot().bytesConfirmed).toBe(total)
     }
   )
 
