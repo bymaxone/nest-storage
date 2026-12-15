@@ -748,11 +748,10 @@ The request types are `BeginUploadRequest`, `SignPartsRequest`, `CompleteUploadR
 - **A browser upload needs the headers in the bucket's CORS rules.** `AllowedHeaders` must hold at least
   `"AllowedHeaders": ["content-type", "if-none-match"]`, plus `x-amz-acl` and the
   `x-amz-server-side-encryption` headers when `requiredHeaders` carries them.
-- **Each URL takes the declared length.** `Content-Type`, `Content-Length` and the module's encryption and
-  ACL headers are signed; `Cache-Control` and `Content-Disposition` are not set on the object. Some
+- **Each URL takes the declared length.** `Content-Length` is signed on every URL, and a single `PUT`
+  signs `Content-Type` and the module's encryption and ACL headers too. Some
   S3-compatible providers may not enforce signed headers; the check of the stored object at `confirm` and
-  `complete` holds either way. The end-to-end suite runs against a MinIO-compatible server
-  (`pgsty/silo`, pinned by digest), and no other provider is measured.
+  `complete` holds either way.
 - **A refused object that cannot be deleted stays stored.** The error then carries
   `details.cleanup: 'failed'`, and `STORAGE_UPLOAD_CLEANUP_FAILED` is logged.
 - **An upload nobody ends keeps its parts.** Add a lifecycle rule with `abortIncompleteMultipartDays`
