@@ -67,6 +67,17 @@ describe('readExpected', () => {
     const error = refusalOf(() => readExpected(value, core))
     expect(detailsOf(error)).toEqual({ field: 'expected', reason: 'expected must be readable' })
   })
+
+  it('refuses a size that cannot be read under the same name, without repeating the getter', () => {
+    const value = {
+      contentType: 'text/plain',
+      get sizeBytes(): number {
+        throw new Error('caller detail')
+      }
+    }
+    const error = refusalOf(() => readExpected(value, core))
+    expect(detailsOf(error)).toEqual({ field: 'expected', reason: 'expected must be readable' })
+  })
 })
 
 describe('readExpected on a valid declaration', () => {
@@ -139,6 +150,17 @@ describe('readParts', () => {
       field: 'parts',
       reason: 'parts must be each given with the ETag its upload answered'
     })
+  })
+
+  it('refuses an ETag that cannot be read under the parts name, without repeating the getter', () => {
+    const entry = {
+      partNumber: 1,
+      get etag(): string {
+        throw new Error('caller detail')
+      }
+    }
+    const error = refusalOf(() => readParts([entry]))
+    expect(detailsOf(error)).toEqual({ field: 'parts', reason: 'parts must be readable' })
   })
 
   it('accepts an ETag of 1024 characters', () => {
