@@ -22,23 +22,15 @@ function unavailable(cause?: unknown): StorageException {
   )
 }
 
-/** Whether `error` is the unavailable verdict that `refusalOf` raised for a malformed answer. */
-function ownVerdict(error: unknown): error is StorageException {
-  return (
-    error instanceof StorageException &&
-    error.code === STORAGE_ERROR_CODES.STORAGE_QUOTA_UNAVAILABLE
-  )
-}
-
 /** The refusal an answer stands for; `undefined` when it allows the upload. */
 function refusalOf(answer: unknown): StorageException | undefined {
-  if (typeof answer !== 'object' || answer === null) throw unavailable()
+  if (typeof answer !== 'object' || answer === null) return unavailable()
   const ok = readField(answer, 'ok')
   if (ok === true) return undefined
   const usedBytes = readField(answer, 'usedBytes')
   const limitBytes = readField(answer, 'limitBytes')
   if (ok !== false || !numberIsFinite(usedBytes) || !numberIsFinite(limitBytes)) {
-    throw unavailable()
+    return unavailable()
   }
   return new StorageException(STORAGE_ERROR_CODES.STORAGE_QUOTA_EXCEEDED, undefined, {
     usedBytes,
@@ -65,7 +57,6 @@ export async function quotaRefusal(
     return refusalOf(await verdictOf(abortable(asked, deadline.signal, {})))
   } catch (error) {
     // Whatever the rule throws, even a refusal code of the module's own, means it did not answer.
-    // Only the answer's own malformed verdict, already unavailable, passes as it is.
-    throw deadline.failure(() => (ownVerdict(error) ? error : unavailable(error)))
+    throw deadline.failure(() => unavailable(error))
   }
 }

@@ -293,6 +293,19 @@ describe('confirm', () => {
     expect(check).toHaveBeenCalledWith({ scope, key: KEY, sizeBytes: 12, phase: 'confirm' })
   })
 
+  it('does not pass on what the quota rule puts in an unavailable error of its own', async () => {
+    const check = (): UploadQuotaAnswer => {
+      throw new StorageException(STORAGE_ERROR_CODES.STORAGE_QUOTA_UNAVAILABLE, undefined, {
+        internal: 'host detail'
+      })
+    }
+    const { service, sent } = setup({}, { check })
+    const error = await refusal(service.confirm(confirm()))
+    expect(error.code).toBe(STORAGE_ERROR_CODES.STORAGE_QUOTA_UNAVAILABLE)
+    expect(JSON.stringify(details(error))).not.toContain('host detail')
+    expect(sent()).toEqual(['HeadObject'])
+  })
+
   it('keeps the object when the quota answer cannot be read', async () => {
     const check = (): UploadQuotaAnswer => {
       const answer = {}
