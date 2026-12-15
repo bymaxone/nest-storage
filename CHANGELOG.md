@@ -13,6 +13,8 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-15
+
 ### Fixed
 
 - An `abortSignal` that only looks like one (an object with `aborted` and `addEventListener`, a proxy of a signal) is
@@ -1696,4 +1698,5 @@ have regressed from. They are kept because the reasoning is worth having.
 [1.2.2]: https://github.com/bymaxone/nest-storage/compare/v1.2.1...v1.2.2
 [1.3.0]: https://github.com/bymaxone/nest-storage/compare/v1.2.2...v1.3.0
 [1.3.1]: https://github.com/bymaxone/nest-storage/compare/v1.3.0...v1.3.1
-[Unreleased]: https://github.com/bymaxone/nest-storage/compare/v1.3.1...HEAD
+[1.3.2]: https://github.com/bymaxone/nest-storage/compare/v1.3.1...v1.3.2
+[Unreleased]: https://github.com/bymaxone/nest-storage/compare/v1.3.2...HEAD
