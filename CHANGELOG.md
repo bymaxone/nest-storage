@@ -18,7 +18,7 @@ note on each entry is the compatibility contract — read it, not the number.
 - `StorageCapabilitiesContributor`, registered by `BymaxStorageModule`, and `BYMAX_STORAGE_CAPABILITIES`: a host that
   runs `BymaxCoreModule` with capabilities enabled learns that this package is installed, at which version, and which of
   `storage`, `storage.cdn`, `storage.encryption`, `storage.validation` and `storage.scanning` its options switch on. No
-  name is public. The contract is declared locally, so the package still depends on nothing.
+  name is public. The contract is declared locally, so it needs no import of `@bymax-one/nest-core`.
 - `UploadSessionService.begin`, `signParts`, `complete`, `confirm`, `abort` and `remove`: a client uploads straight to
   the bucket, under a key the service picks inside the scope, and the stored object is checked against what was declared.
 - An audit sink (`BYMAX_STORAGE_UPLOADS_AUDIT_SINK`), without which the recorded actions are refused, and an optional

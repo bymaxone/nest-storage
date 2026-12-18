@@ -1304,8 +1304,7 @@ Every operational line the library writes is an **object** through the Nest `Log
 
 `BymaxStorageModule` registers `StorageCapabilitiesContributor`, so a host that runs `BymaxCoreModule` with
 `capabilities: { enabled: true }` learns that this package is installed, at which version, and what its options switch
-on. `@bymax-one/nest-core` is not a dependency of this package: the contract is declared locally and a spec holds it to
-the real one. The version is written in by the build, never read from a file at run time.
+on. `@bymax-one/nest-core` is not required for this: the contract is declared locally. The version is written in by the build, never read from a file at run time.
 
 The list is closed and always reported. Each name is enabled or not from the resolved options, and none is public:
 nothing here decides what a browser renders, and a switched-off name would otherwise read as a missing control.
