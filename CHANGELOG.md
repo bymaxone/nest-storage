@@ -38,6 +38,18 @@ Add `x-amz-acl` and the `x-amz-server-side-encryption` headers when `requiredHea
 `SignedUrlService` are unchanged. A backend that switches exhaustively over `StorageErrorCode`,
 `STORAGE_ERROR_CODES` or `StorageOperation` adds the new codes and operations. The recorded actions need an audit sink.
 
+### Fixed
+
+- `SignedUrlService.getUploadUrl` and `getMultipartUploadUrls` no longer put `x-amz-checksum-crc32` and
+  `x-amz-sdk-checksum-algorithm` in a URL. On the SDK default (`requestChecksumCalculation: 'WHEN_SUPPORTED'`, the AWS
+  recipe among them) the presigner signed the checksum of an empty body into the query string, for a body the URL
+  holder sends later. The non-AWS recipes already set `WHEN_REQUIRED` and were not affected.
+
+#### Apply to a derived backend
+
+Nothing to change: the URL asks the client for the same headers as before. Whether Amazon S3 itself rejected a
+non-empty body sent to a URL that carried the parameters is not measured (MinIO accepted it).
+
 ## [1.3.2] - 2026-12-15
 
 ### Fixed

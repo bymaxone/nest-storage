@@ -31,6 +31,7 @@ import { resolveBucket as resolveBucketInput } from '../utils/call-input'
 import { mapAwsError } from '../errors/aws-error-mapper'
 import { STORAGE_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import { buildACL } from '../utils/header-utils'
+import { withoutPartChecksum, withoutPutChecksum } from '../utils/presign-checksum'
 import { readOnce } from '../utils/read-once'
 import { callDetails, callerFields } from '../utils/call-details'
 import { clampTtl } from '../utils/ttl-clamp'
@@ -71,13 +72,15 @@ function putCommand(
   options: Pick<SignedPutUrlOptions, 'contentType' | 'metadata'>,
   acl: 'public-read' | undefined
 ): PutObjectCommand {
-  return new PutObjectCommand({
-    Bucket: bucket,
-    Key: key,
-    ContentType: options.contentType,
-    ACL: acl,
-    ...(options.metadata !== undefined ? { Metadata: options.metadata } : {})
-  })
+  return withoutPutChecksum(
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      ContentType: options.contentType,
+      ACL: acl,
+      ...(options.metadata !== undefined ? { Metadata: options.metadata } : {})
+    })
+  )
 }
 
 /**
@@ -344,12 +347,14 @@ export class SignedUrlService {
     const partNums = arrayFrom({ length: parts }, (_, i) => i + 1)
     const partUrls = await allOf(
       partNums.map(async (partNumber) => {
-        const cmd = new UploadPartCommand({
-          Bucket: bucket,
-          Key: finalKey,
-          UploadId: uploadId,
-          PartNumber: partNumber
-        })
+        const cmd = withoutPartChecksum(
+          new UploadPartCommand({
+            Bucket: bucket,
+            Key: finalKey,
+            UploadId: uploadId,
+            PartNumber: partNumber
+          })
+        )
         // A part is followed, not scanned: the whole batch is guarded, and a scan per part grows with the parts.
         const url = await stepOf(getSignedUrl(client, cmd, opts))
         return { partNumber, url }

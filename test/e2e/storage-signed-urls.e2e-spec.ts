@@ -132,6 +132,49 @@ describe('Storage E2E — signed URLs', () => {
         expect((await boundStorage.head(key)).contentType).toBe('image/png')
       })
 
+      it('signs no checksum of an empty body into an upload URL, and stores the real body', async () => {
+        const key = `e2e/bound-${mode}-empty-body.txt`
+        const { url, requiredHeaders } = await boundSigned.getUploadUrl({
+          key,
+          contentType: 'text/plain',
+          ttlSeconds: 60
+        })
+        expect(url).not.toMatch(/checksum/i)
+        const response = await fetch(url, {
+          method: 'PUT',
+          headers: requiredHeaders,
+          body: 'a real body'
+        })
+        expect(response.status).toBe(200)
+        expect((await boundStorage.downloadBuffer({ key })).buffer.toString('utf-8')).toBe(
+          'a real body'
+        )
+      })
+
+      it('signs no checksum into a part URL, and the parts complete into the real body', async () => {
+        const key = `e2e/bound-${mode}-parts.bin`
+        const { partUrls, completeUrl } = await boundSigned.getMultipartUploadUrls({
+          key,
+          contentType: 'application/octet-stream',
+          parts: 1,
+          ttlSeconds: 60
+        })
+        expect(partUrls).toHaveLength(1)
+        for (const part of partUrls) expect(part.url).not.toMatch(/checksum/i)
+        expect(completeUrl).not.toMatch(/checksum/i)
+        const put = await fetch(partUrls[0]?.url ?? '', { method: 'PUT', body: 'part body' })
+        expect(put.status).toBe(200)
+        const etag = put.headers.get('etag') ?? ''
+        const done = await fetch(completeUrl, {
+          method: 'POST',
+          body: `<CompleteMultipartUpload><Part><PartNumber>1</PartNumber><ETag>${etag}</ETag></Part></CompleteMultipartUpload>`
+        })
+        expect(done.status).toBe(200)
+        expect((await boundStorage.downloadBuffer({ key })).buffer.toString('utf-8')).toBe(
+          'part body'
+        )
+      })
+
       it('refuses an upload sent with another type, and stores nothing', async () => {
         const key = `e2e/bound-${mode}-other.png`
         const { url } = await boundSigned.getUploadUrl({
