@@ -1,5 +1,7 @@
 import { defineConfig, type Options } from 'tsup'
 
+import manifest from './package.json' with { type: 'json' }
+
 /**
  * Bundling configuration for the four published subpaths. Every `@nestjs/*`
  * package, every `@aws-sdk/*` package, and `reflect-metadata` stay external so
@@ -10,6 +12,8 @@ import { defineConfig, type Options } from 'tsup'
 const server: Options = {
   entry: { 'server/index': 'src/server/index.ts', 'uploads/index': 'src/uploads/index.ts' },
   format: ['esm'],
+  // The package's own version, written in at build time: the contributor never reads a file at run time.
+  define: { __PACKAGE_VERSION__: JSON.stringify(manifest.version) },
   dts: false,
   tsconfig: 'tsconfig.build.json',
   outDir: 'dist',

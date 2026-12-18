@@ -1,5 +1,7 @@
 import type { Config } from 'jest'
 
+import manifest from './package.json' with { type: 'json' }
+
 /**
  * Base Jest configuration. Specs are transformed by ts-jest against the
  * CommonJS-flavored `tsconfig.jest.json`. Worker count is capped at 50% to keep
@@ -10,6 +12,8 @@ import type { Config } from 'jest'
 const config: Config = {
   rootDir: '.',
   testEnvironment: 'node',
+  // What the build writes into the sources, as `tsup.config.ts` does.
+  globals: { __PACKAGE_VERSION__: manifest.version },
   roots: ['<rootDir>/src'],
   testMatch: ['<rootDir>/src/**/*.spec.ts'],
   moduleFileExtensions: ['ts', 'js', 'json'],

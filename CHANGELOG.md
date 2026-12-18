@@ -15,6 +15,10 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ### Added
 
+- `StorageCapabilitiesContributor`, registered by `BymaxStorageModule`, and `BYMAX_STORAGE_CAPABILITIES`: a host that
+  runs `BymaxCoreModule` with capabilities enabled learns that this package is installed, at which version, and which of
+  `storage`, `storage.cdn`, `storage.encryption`, `storage.validation` and `storage.scanning` its options switch on. No
+  name is public. The contract is declared locally, so the package still depends on nothing.
 - `UploadSessionService.begin`, `signParts`, `complete`, `confirm`, `abort` and `remove`: a client uploads straight to
   the bucket, under a key the service picks inside the scope, and the stored object is checked against what was declared.
 - An audit sink (`BYMAX_STORAGE_UPLOADS_AUDIT_SINK`), without which the recorded actions are refused, and an optional
@@ -47,8 +51,9 @@ Add `x-amz-acl` and the `x-amz-server-side-encryption` headers when `requiredHea
 
 #### Apply to a derived backend
 
-Nothing to change: the URL asks the client for the same headers as before. Whether Amazon S3 itself rejected a
-non-empty body sent to a URL that carried the parameters is not measured (MinIO accepted it).
+Nothing to change: the URL asks the client for the same request headers; the two checksum query parameters are no
+longer signed. Whether Amazon S3 itself rejected a non-empty
+body sent to a URL that carried the parameters is not measured (MinIO accepted it).
 
 ## [1.3.2] - 2026-12-15
 

@@ -7,6 +7,15 @@
 
 // Module
 export { BymaxStorageModule } from './bymax-storage.module'
+export {
+  BYMAX_STORAGE_CAPABILITIES,
+  StorageCapabilitiesContributor
+} from './bymax-storage.capabilities'
+export type {
+  StorageCapabilityContribution,
+  StorageCapabilityContributor,
+  StorageCapabilityEntry
+} from './bymax-storage.capabilities'
 
 // Services
 export { StorageService } from './services/storage.service'
