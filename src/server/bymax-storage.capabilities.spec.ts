@@ -14,7 +14,7 @@ import type {
   CapabilityContribution,
   ICapabilityContributor
 } from '@bymax-one/nest-core/capabilities'
-import { Injectable, Module } from '@nestjs/common'
+import { Inject, Injectable, Module } from '@nestjs/common'
 import type { DynamicModule, INestApplicationContext, Type } from '@nestjs/common'
 import { ModulesContainer } from '@nestjs/core'
 import { Test } from '@nestjs/testing'
@@ -319,5 +319,30 @@ describe('the registration', () => {
     await expect(withApp([hostOf(base), RivalModule, core()])).rejects.toThrow(
       'two capability contributors claim'
     )
+  })
+
+  it('can be injected by a module that imports BymaxStorageModule, through forRoot and forRootAsync', async () => {
+    @Injectable()
+    class Consumer {
+      public constructor(
+        @Inject(StorageCapabilitiesContributor)
+        public readonly contributor: StorageCapabilitiesContributor
+      ) {}
+    }
+    @Module({ providers: [Consumer] })
+    class ConsumerModule {}
+
+    const sync = BymaxStorageModule.forRoot(base)
+    const async = BymaxStorageModule.forRootAsync({ useFactory: () => base })
+    for (const storage of [sync, async]) {
+      const moduleRef = await Test.createTestingModule({
+        imports: [storage, ConsumerModule]
+      }).compile()
+      try {
+        expect(moduleRef.get(Consumer).contributor).toBeInstanceOf(StorageCapabilitiesContributor)
+      } finally {
+        await moduleRef.close()
+      }
+    }
   })
 })

@@ -11,7 +11,7 @@ import { brotliCompressSync, constants as zlibConstants } from 'node:zlib'
  * is types and constants. The ESM build is measured, at maximum brotli quality. The server, observability and uploads ceilings are the measured size plus 30 B;
  * an entry is counted with every chunk it imports, each compressed by itself. Brotli size does not follow source length here, so a ceiling is measured again after any
  * source change, a shorter one included.
- * The server entry's last 428 B (measured 40 286) are the capability contributor: the metadata marker a host reads, the closed
+ * The server entry's last 474 B (measured 40 332) are the capability contributor: the metadata marker a host reads, the closed
  * list of five names, the per-name enabled flags, and the frozen contribution built once at construction with the package
  * version the build writes in.
  */
@@ -19,7 +19,7 @@ const BUDGETS = [
   {
     name: 'server (NestJS module + AWS SDK externals)',
     path: 'dist/server/index.mjs',
-    brotli: 40_316
+    brotli: 40_362
   },
   {
     name: 'observability (metrics contributor + readiness indicator)',

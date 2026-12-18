@@ -237,6 +237,7 @@ export class BymaxStorageModule {
       StorageService,
       SignedUrlService,
       BucketLifecycleService,
+      StorageCapabilitiesContributor,
       StorageMetricsTally,
       BYMAX_STORAGE_OPTIONS,
       BYMAX_STORAGE_S3_CLIENT,
