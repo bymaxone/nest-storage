@@ -92,12 +92,12 @@ minimal.
 
 ## 📦 Subpath Exports
 
-| Subpath           | Contents                                                                                                                                                                                                                                  |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.`               | Server runtime: `BymaxStorageModule`, `StorageService`, `SignedUrlService`, `BucketLifecycleService`, `providerRecipes`, DI tokens, interfaces, `StorageException`, `NoOpUploadValidator`, `NoOpFileScanner`                              |
-| `./observability` | Optional: `StorageMetrics` (Prometheus metrics), `StorageHealthIndicator` (readiness of the bucket)                                                                                                                                       |
-| `./uploads`       | Optional: `BymaxStorageUploadsModule` and `UploadSessionService`, an upload a client sends straight to the bucket, held inside a scope                                                                                                    |
-| `./shared`        | Framework-free types (`UploadResult`, `ObjectMetadata`, `ListedObject`, `SignedUrlResult`, `StorageErrorResponse`) + `STORAGE_ERROR_CODES` + `StorageErrorCode` + the default MIME whitelists and the TTL and multipart default constants |
+| Subpath           | Contents                                                                                                                                                                                                                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.`               | Server runtime: `BymaxStorageModule`, `StorageService`, `SignedUrlService`, `BucketLifecycleService`, `StorageCapabilitiesContributor`, `providerRecipes`, DI tokens, interfaces, `StorageException`, `NoOpUploadValidator`, `NoOpFileScanner` |
+| `./observability` | Optional: `StorageMetrics` (Prometheus metrics), `StorageHealthIndicator` (readiness of the bucket)                                                                                                                                            |
+| `./uploads`       | Optional: `BymaxStorageUploadsModule` and `UploadSessionService`, an upload a client sends straight to the bucket, held inside a scope                                                                                                         |
+| `./shared`        | Framework-free types (`UploadResult`, `ObjectMetadata`, `ListedObject`, `SignedUrlResult`, `StorageErrorResponse`) + `STORAGE_ERROR_CODES` + `StorageErrorCode` + the default MIME whitelists and the TTL and multipart default constants      |
 
 The root re-exports some `./shared` names for convenience; import the rest from the subpath.
 
@@ -1300,6 +1300,30 @@ Every operational line the library writes is an **object** through the Nest `Log
 
 ---
 
+## 🧭 Capabilities (`BymaxCoreModule`)
+
+`BymaxStorageModule` registers `StorageCapabilitiesContributor`, so a host that runs `BymaxCoreModule` with
+`capabilities: { enabled: true }` learns that this package is installed, at which version, and what its options switch
+on. `@bymax-one/nest-core` is not required for this: the contract is declared locally. The version is written in by the build, never read from a file at run time.
+
+The list is closed and always reported. Each name is enabled or not from the resolved options, and none is public:
+nothing here decides what a browser renders, and a switched-off name would otherwise read as a missing control.
+
+| Name                 | Enabled when                  |
+| -------------------- | ----------------------------- |
+| `storage`            | credentials are configured    |
+| `storage.cdn`        | `cdnBaseUrl` is set           |
+| `storage.encryption` | `serverSideEncryption` is set |
+| `storage.validation` | `validation` is set           |
+| `storage.scanning`   | `scanner` is set              |
+
+The `./uploads` and `./observability` subpaths are imported by the host and not configured through this module, so the
+root cannot observe them and does not report them. `BYMAX_STORAGE_CAPABILITIES` exports the names, and
+`StorageCapabilityEntry`, `StorageCapabilityContribution` and `StorageCapabilityContributor` type the contribution.
+No endpoint, bucket, credential, key prefix or key id reaches it.
+
+---
+
 ## 🚫 What This Library Does NOT Do
 
 - **Detect a file's real type.** The MIME check reads the declared `Content-Type` only; plug in an
@@ -1558,6 +1582,8 @@ when reported.
 - **Lifecycle:** `BucketLifecycleRule` (the provider's rule as stored), `BucketLifecycleRuleView` (what
   `get()` returns), `LifecycleRuleInput` (`ExpirationRuleInput` or `AbortMultipartRuleInput`) and
   `LifecycleBucketOptions` (`{ bucket? }`).
+- **Capabilities (main entry):** `StorageCapabilitiesContributor`, `BYMAX_STORAGE_CAPABILITIES` and the types
+  `StorageCapabilityEntry`, `StorageCapabilityContribution` and `StorageCapabilityContributor`.
 - **Extension points:** `IUploadValidator`, `IFileScanner`, `FileScanResult`, and the helpers
   `NoOpUploadValidator` and `NoOpFileScanner`.
 - **Observability (main entry):** `StorageMetricsTally`, the counts the `./observability` subpath publishes, and the

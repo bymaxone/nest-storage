@@ -29,6 +29,7 @@ import {
   DEFAULT_IDEMPOTENCY_CACHE_MAX_ENTRIES,
   DEFAULT_IDEMPOTENCY_CACHE_TTL_MS
 } from './constants/default-options.constants'
+import { StorageCapabilitiesContributor } from './bymax-storage.capabilities'
 import { S3ClientProvider } from './providers/s3-client.provider'
 import { BucketLifecycleService } from './services/bucket-lifecycle.service'
 import { KeyResolverService } from './services/key-resolver.service'
@@ -194,6 +195,8 @@ export class BymaxStorageModule {
     return [
       S3ClientProvider,
       KeyResolverService,
+      // Tells a host that collects capability contributions what this module provides.
+      StorageCapabilitiesContributor,
       {
         // Per-instance idempotency cache for deduplicating uploads within the TTL.
         provide: BYMAX_STORAGE_IDEMPOTENCY_CACHE,
@@ -234,6 +237,7 @@ export class BymaxStorageModule {
       StorageService,
       SignedUrlService,
       BucketLifecycleService,
+      StorageCapabilitiesContributor,
       StorageMetricsTally,
       BYMAX_STORAGE_OPTIONS,
       BYMAX_STORAGE_S3_CLIENT,

@@ -4,6 +4,7 @@
  * @layer server/module
  */
 import { Logger } from '@nestjs/common'
+import type { Type } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { S3Client } from '@aws-sdk/client-s3'
 import { BymaxStorageModule } from './bymax-storage.module'
@@ -90,6 +91,25 @@ describe('BymaxStorageModule', () => {
     expect(symbolTokens.filter(([, token]) => !exported.has(token)).map(([name]) => name)).toEqual(
       []
     )
+  })
+
+  it('should export every injectable class the package barrel re-exports', async () => {
+    // The symbol-token check above cannot see a class token: a service the barrel publishes and
+    // `buildExports()` withholds fails at the consumer's bootstrap, exactly like a missing symbol.
+    // A class is injectable when Nest's `@Injectable()` marked it; one that is public but must
+    // not be injected from the module goes on this list, with the reason.
+    const notInjectedFromTheModule: Record<string, string> = {}
+    const barrel: Record<string, unknown> = await import('./index')
+    const exported = new Set(BymaxStorageModule.forRoot(base).exports ?? [])
+    const injectables = Object.entries(barrel).filter(
+      (entry): entry is [string, Type] =>
+        typeof entry[1] === 'function' &&
+        Reflect.getMetadata('__injectable__', entry[1]) === true &&
+        !(entry[0] in notInjectedFromTheModule)
+    )
+
+    expect(injectables.length).toBeGreaterThan(0)
+    expect(injectables.filter(([, cls]) => !exported.has(cls)).map(([name]) => name)).toEqual([])
   })
 
   it('should resolve the raw-client token to null when credentials are missing', async () => {
