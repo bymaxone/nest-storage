@@ -566,6 +566,11 @@ const { uploadId, partUrls, completeUrl } = await signedUrls.getMultipartUploadU
   ([AWS: "we recommend that you configure a lifecycle rule by using the `AbortIncompleteMultipartUpload`
   action"][aws-mpu-abort-rule]). `BucketLifecycleService` can write it
   (`upsert({ id, prefix, abortIncompleteMultipartDays })`) and keeps it through every change.
+- A single-`PUT` upload that was stored but never confirmed stays in the bucket and counts in your
+  usage. A lifecycle `Expiration` rule (`upsert({ id, prefix, expirationDays })`) can remove it, but the
+  rule filters on the prefix alone and a confirmed object stays at its key, so it expires confirmed
+  uploads under that prefix as well. Use it only where every object under the prefix may expire, or
+  where the host moves each confirmed object out of the prefix.
 
 > **TTL clamp:** per-request `ttlSeconds` values above `signedUrls.maxTtlSeconds` are silently clamped. `maxTtlSeconds` defaults to 604 800 s (the 7-day SigV4 limit). A larger configured value is reduced to 604 800 s at module init, with one warning, because the signer rejects a longer expiry and no URL longer than 7 days can exist ([AWS: "the expiration time can be set as high as 7 days"][aws-presigned-expiry]). A `ttlSeconds` ≤ 0 throws `STORAGE_SIGNED_URL_TTL_INVALID`.
 
@@ -730,10 +735,18 @@ The request types are `BeginUploadRequest`, `SignPartsRequest`, `CompleteUploadR
 `ConfirmUploadRequest`, `AbortUploadRequest` and `RemoveObjectRequest`; `expected` is an
 `ExpectedUpload`.
 
+- **`confirm` and `complete` delete the stored object** when it differs from `expected` (size or
+  type) or the quota refuses it, and a repeated `confirm` checks again, so it can delete too. Pass the
+  `expected` values you recorded at `begin`, never values the client sends back.
+- **`signParts` takes `sizeBytes` from you.** Never pass a value the client gave: the parts are signed
+  for that length, and the object `complete` finds is checked against `expected`, so a mismatch is
+  discarded rather than stored.
 - **Every upload URL is a secret.** Anyone who holds one can write that key until it expires
   (`uploadTtlSeconds`).
 - **A single `PUT` URL writes the key once, where the provider honours `If-None-Match: *`.** The header
   is signed and in `requiredHeaders`, and a second `PUT` to a key that holds an object is answered 412.
+  Integrity of the bytes rests on the signed size and content type: no payload checksum is signed, so
+  the object is checked against `expected` by length and type, not by content.
 
   | Provider             | A second `PUT`                                                                                                                                                                                                   |
   | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -805,7 +818,9 @@ it answers an `UploadQuotaAnswer`: `{ ok: true }`, or `{ ok: false, usedBytes, l
   deletes the object.
 - A refusal is `STORAGE_QUOTA_EXCEEDED` (413). A rule that throws or answers something else is
   `STORAGE_QUOTA_UNAVAILABLE` (503), and at `confirm` the object is kept.
-- Two uploads begun together can both pass; the rule is yours to make atomic.
+- **Quota is a check, not a reservation.** `begin` reserves nothing: any number of `begin` calls made
+  while usage is under the limit can each pass, and `confirm` or `complete` then deletes the object
+  that goes over. A rule that must hold at `begin` has to make its own count atomic.
 
 ### Options
 
