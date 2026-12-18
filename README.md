@@ -567,8 +567,10 @@ const { uploadId, partUrls, completeUrl } = await signedUrls.getMultipartUploadU
   action"][aws-mpu-abort-rule]). `BucketLifecycleService` can write it
   (`upsert({ id, prefix, abortIncompleteMultipartDays })`) and keeps it through every change.
 - A single-`PUT` upload that was stored but never confirmed stays in the bucket and counts in your
-  usage. Recommended: a lifecycle `Expiration` rule on the uploads prefix
-  (`upsert({ id, prefix, expirationDays })`), next to the `AbortIncompleteMultipartUpload` rule.
+  usage. A lifecycle `Expiration` rule (`upsert({ id, prefix, expirationDays })`) can remove it, but the
+  rule filters on the prefix alone and a confirmed object stays at its key, so it expires confirmed
+  uploads under that prefix as well. Use it only where every object under the prefix may expire, or
+  where the host moves each confirmed object out of the prefix.
 
 > **TTL clamp:** per-request `ttlSeconds` values above `signedUrls.maxTtlSeconds` are silently clamped. `maxTtlSeconds` defaults to 604 800 s (the 7-day SigV4 limit). A larger configured value is reduced to 604 800 s at module init, with one warning, because the signer rejects a longer expiry and no URL longer than 7 days can exist ([AWS: "the expiration time can be set as high as 7 days"][aws-presigned-expiry]). A `ttlSeconds` ≤ 0 throws `STORAGE_SIGNED_URL_TTL_INVALID`.
 
