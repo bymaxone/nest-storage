@@ -185,7 +185,9 @@ const OUTSIDE_METHODS: Record<string, string> = {
   delete:
     "called on Map and the library's own storage call (the first in the baseline), never a URLSearchParams",
   keys: 'called on a Map iterator source (in the baseline), never a URLSearchParams',
-  slice: 'called on strings and arrays (in the baseline), never an ArrayBuffer'
+  slice: 'called on strings and arrays (in the baseline), never an ArrayBuffer',
+  toISOString:
+    'called on a Date the library builds for `expiresAt` and the audit event time; a replaced one changes text a caller or a sink reads, never a signed expiry or a limit'
 }
 
 function outsideMethodsCalled(): string[] {

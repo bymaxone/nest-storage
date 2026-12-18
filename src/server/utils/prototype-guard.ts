@@ -153,6 +153,8 @@ export const MAX_SAFE_INTEGER = Number.MAX_SAFE_INTEGER
 export const MAX_NUMBER = Number.MAX_VALUE
 /** `Math.min`, read at load. */
 export const mathMin = Math.min
+/** `Math.ceil` as it was when the library loaded. */
+export const mathCeil = Math.ceil
 /** `JSON.stringify`, read at load. */
 export const jsonStringify = JSON.stringify
 /** `Buffer.alloc`, read at load and bound to `Buffer`. */
@@ -171,6 +173,8 @@ export const arrayBufferIsView = ArrayBuffer.isView.bind(ArrayBuffer)
 export const asyncIteratorSymbol: typeof Symbol.asyncIterator = Symbol.asyncIterator
 /** `Reflect.apply`, read at load. */
 export const reflectApply = Reflect.apply
+/** `Reflect.deleteProperty` as it was when the library loaded. */
+export const reflectDeleteProperty = Reflect.deleteProperty
 /** The `String` function, read at load. */
 export const toText = String
 /** The `Symbol` function, read at load. */

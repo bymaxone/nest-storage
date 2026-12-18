@@ -8,7 +8,7 @@ import { brotliCompressSync, constants as zlibConstants } from 'node:zlib'
  * Brotli-compressed bundle budgets in bytes (never gzip). The server entry
  * carries the full NestJS module surface; the AWS SDK is a peer dependency and
  * stays external, so the shipped bundle is library code only. The shared entry
- * is types and constants. The ESM build is measured, at maximum brotli quality. The server and uploads ceilings are the measured size plus 30 B;
+ * is types and constants. The ESM build is measured, at maximum brotli quality. The server, observability and uploads ceilings are the measured size plus 30 B;
  * an entry is counted with every chunk it imports, each compressed by itself. Brotli size does not follow source length here, so a ceiling is measured again after any
  * source change, a shorter one included.
  */
@@ -16,17 +16,17 @@ const BUDGETS = [
   {
     name: 'server (NestJS module + AWS SDK externals)',
     path: 'dist/server/index.mjs',
-    brotli: 39_142
+    brotli: 39_664
   },
   {
     name: 'observability (metrics contributor + readiness indicator)',
     path: 'dist/observability/index.mjs',
-    brotli: 2_450
+    brotli: 2_529
   },
   {
     name: 'uploads (scoped upload session, with the chunks it shares with the server entry)',
     path: 'dist/uploads/index.mjs',
-    brotli: 19_855
+    brotli: 27_136
   },
   { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 3_500 }
 ]

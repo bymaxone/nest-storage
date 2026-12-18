@@ -50,5 +50,11 @@ export const STORAGE_ERROR_MESSAGES: Record<StorageErrorCode, string> = {
   [STORAGE_ERROR_CODES.STORAGE_REQUEST_ABORTED]: 'The call was aborted by its AbortSignal',
   [STORAGE_ERROR_CODES.STORAGE_SCOPE_INVALID]: 'The upload scope is invalid',
   [STORAGE_ERROR_CODES.STORAGE_KEY_OUTSIDE_SCOPE]: 'Object not found',
-  [STORAGE_ERROR_CODES.STORAGE_UPLOAD_NOT_FOUND]: 'The upload does not exist or has ended'
+  [STORAGE_ERROR_CODES.STORAGE_UPLOAD_NOT_FOUND]: 'The upload does not exist or has ended',
+  [STORAGE_ERROR_CODES.STORAGE_UPLOAD_MISMATCH]: 'The upload does not match what was declared',
+  [STORAGE_ERROR_CODES.STORAGE_QUOTA_EXCEEDED]: 'The storage quota is exceeded',
+  [STORAGE_ERROR_CODES.STORAGE_QUOTA_UNAVAILABLE]: 'The storage quota could not be checked',
+  [STORAGE_ERROR_CODES.STORAGE_AUDIT_UNAVAILABLE]: 'No audit sink is configured',
+  [STORAGE_ERROR_CODES.STORAGE_AUDIT_FAILED]: 'The action could not be recorded',
+  [STORAGE_ERROR_CODES.STORAGE_ACTOR_INVALID]: 'The actor is invalid'
 }

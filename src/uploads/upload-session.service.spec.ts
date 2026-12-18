@@ -58,6 +58,9 @@ function setup(given: Setup = {}): { service: UploadSessionService; send: Record
     defaultDownloadTtlSeconds: 60,
     maxUsagePages: 3,
     timeoutMs: 1000,
+    uploadTtlSeconds: 120,
+    maxPartsPerRequest: 2,
+    quota: undefined,
     ...given.uploads
   }
   const send = given.send ?? recording().mockResolvedValue({})
@@ -121,7 +124,11 @@ describe('describeConfig', () => {
       multipart: { thresholdBytes: 6, partSizeBytes: 5, parallelism: 3 },
       defaultDownloadTtlSeconds: 60,
       maxDownloadTtlSeconds: 300,
-      maxUsagePages: 3
+      maxUsagePages: 3,
+      uploadTtlSeconds: 120,
+      maxPartsPerRequest: 2,
+      isQuotaConfigured: false,
+      isAuditConfigured: false
     })
     expect(send).not.toHaveBeenCalled()
   })
@@ -137,6 +144,11 @@ describe('describeConfig', () => {
       })
     }
   )
+
+  it('says a quota rule is configured when one is given', () => {
+    const { service } = setup({ uploads: { quota: { check: () => ({ ok: true }) } } })
+    expect(service.describeConfig().isQuotaConfigured).toBe(true)
+  })
 
   it('hands out a copy of the whitelist', () => {
     const mimeWhitelist = ['image/png']

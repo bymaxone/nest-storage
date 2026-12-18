@@ -8,12 +8,16 @@ import type { ResolvedBymaxStorageOptions } from '../server/config/resolved-opti
 import { MAX_TIMER_MS } from '../server/constants/timer.constants'
 import { StorageException } from '../server/errors/storage-exception'
 import { mathMin, numberIsInteger, objectFreeze, toText } from '../server/utils/prototype-guard'
-import { readOptionalField } from '../server/utils/read-once'
+import { readOptionalField, readField } from '../server/utils/read-once'
+import type { IUploadQuotaPolicy } from './interfaces/upload-write.interface'
 import type { ResolvedUploadsOptions } from './interfaces/uploads-options.interface'
 import {
   DEFAULT_DOWNLOAD_TTL_SECONDS,
   DEFAULT_MAX_DOWNLOAD_TTL_SECONDS,
+  DEFAULT_MAX_PARTS_PER_REQUEST,
   DEFAULT_MAX_USAGE_PAGES,
+  DEFAULT_UPLOAD_TTL_SECONDS,
+  MAX_PARTS_PER_REQUEST_CEILING,
   MAX_USAGE_PAGES_CEILING
 } from './uploads.constants'
 
@@ -24,6 +28,9 @@ export interface GivenUploadsOptions {
   defaultDownloadTtlSeconds: unknown
   maxUsagePages: unknown
   timeoutMs: unknown
+  uploadTtlSeconds: unknown
+  maxPartsPerRequest: unknown
+  quota: unknown
 }
 
 /**
@@ -61,7 +68,10 @@ export function readUploadsOptions(raw: unknown): GivenUploadsOptions {
       maxDownloadTtlSeconds: readOptionalField(raw, 'maxDownloadTtlSeconds'),
       defaultDownloadTtlSeconds: readOptionalField(raw, 'defaultDownloadTtlSeconds'),
       maxUsagePages: readOptionalField(raw, 'maxUsagePages'),
-      timeoutMs: readOptionalField(raw, 'timeoutMs')
+      timeoutMs: readOptionalField(raw, 'timeoutMs'),
+      uploadTtlSeconds: readOptionalField(raw, 'uploadTtlSeconds'),
+      maxPartsPerRequest: readOptionalField(raw, 'maxPartsPerRequest'),
+      quota: readOptionalField(raw, 'quota')
     }
   } catch (error) {
     throw invalidUploadsConfig('the options could not be read', error)
@@ -81,6 +91,21 @@ function whole(value: unknown, name: string, min: number, max: number, fallback:
     )
   }
   return value as number
+}
+
+/** The quota rule, when one is given. */
+function quotaPolicy(value: unknown): IUploadQuotaPolicy | undefined {
+  if (value === undefined) return undefined
+  let check: unknown
+  try {
+    check = readField(value as object, 'check')
+  } catch (error) {
+    throw invalidUploadsConfig('quota could not be read', error)
+  }
+  if (typeof check !== 'function') {
+    throw invalidUploadsConfig('quota must be an object with a check method')
+  }
+  return value as IUploadQuotaPolicy
 }
 
 /**
@@ -119,6 +144,21 @@ export function resolveUploadsOptions(
       MAX_USAGE_PAGES_CEILING,
       DEFAULT_MAX_USAGE_PAGES
     ),
-    timeoutMs: whole(given.timeoutMs, 'timeoutMs', 0, MAX_TIMER_MS, core.requestTimeoutMs)
+    timeoutMs: whole(given.timeoutMs, 'timeoutMs', 0, MAX_TIMER_MS, core.requestTimeoutMs),
+    uploadTtlSeconds: whole(
+      given.uploadTtlSeconds,
+      'uploadTtlSeconds',
+      1,
+      ceiling,
+      mathMin(DEFAULT_UPLOAD_TTL_SECONDS, ceiling)
+    ),
+    maxPartsPerRequest: whole(
+      given.maxPartsPerRequest,
+      'maxPartsPerRequest',
+      1,
+      MAX_PARTS_PER_REQUEST_CEILING,
+      DEFAULT_MAX_PARTS_PER_REQUEST
+    ),
+    quota: quotaPolicy(given.quota)
   })
 }

@@ -97,7 +97,8 @@ describe('assertKeyInScope', () => {
     ['a/b/x\\y'],
     ['a/b/.hidden'],
     ['a/b/...'],
-    ['a/b/é 😀']
+    ['a/b/é 😀'],
+    ['a/b/\ufffd']
   ])('accepts %s under a/b', (key) => {
     expect(assertKeyInScope('a/b', key, '')).toBe(key)
   })

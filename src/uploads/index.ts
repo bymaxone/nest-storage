@@ -5,7 +5,10 @@
  */
 export { BymaxStorageUploadsModule } from './uploads.module'
 export { UploadSessionService } from './upload-session.service'
-export { BYMAX_STORAGE_UPLOADS_OPTIONS } from './uploads.constants'
+export {
+  BYMAX_STORAGE_UPLOADS_AUDIT_SINK,
+  BYMAX_STORAGE_UPLOADS_OPTIONS
+} from './uploads.constants'
 export type { SignedUrlResult } from '../shared/types/signed-url-types'
 export type {
   BymaxStorageUploadsFactoryOptions,
@@ -24,3 +27,24 @@ export type {
   UploadsConfigDescription,
   UsageMeasurement
 } from './interfaces/upload-session.interface'
+export type {
+  AbortUploadRequest,
+  BeginUploadRequest,
+  CompleteUploadRequest,
+  ConfirmedUpload,
+  ConfirmUploadRequest,
+  ExpectedUpload,
+  IUploadAuditSink,
+  IUploadQuotaPolicy,
+  RemoveObjectRequest,
+  RemoveObjectResult,
+  SignedPart,
+  SignPartsRequest,
+  SignPartsResult,
+  UploadActor,
+  UploadAuditAction,
+  UploadAuditEvent,
+  UploadPlan,
+  UploadQuotaAnswer,
+  UploadQuotaRequest
+} from './interfaces/upload-write.interface'

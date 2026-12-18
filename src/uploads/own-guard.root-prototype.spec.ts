@@ -1,5 +1,5 @@
 /**
- * @fileoverview Each read of the upload session service runs the root-prototype guard itself, as its
+ * @fileoverview Each read and write of the upload session service runs the root-prototype guard itself, as its
  * first step. The observing wrapper is replaced with one that leaves each method as written, so what
  * refuses here is the method's own check.
  * @layer uploads
@@ -51,7 +51,13 @@ describe('every upload read runs the guard itself', () => {
   const ENTRIES: [string, (service: UploadSessionService) => Promise<unknown>][] = [
     ['getDownloadUrl', (service) => service.getDownloadUrl(BAD)],
     ['listParts', (service) => service.listParts(BAD)],
-    ['measureUsage', (service) => service.measureUsage(BAD)]
+    ['measureUsage', (service) => service.measureUsage(BAD)],
+    ['begin', (service) => service.begin(BAD)],
+    ['signParts', (service) => service.signParts(BAD)],
+    ['complete', (service) => service.complete(BAD)],
+    ['confirm', (service) => service.confirm(BAD)],
+    ['abort', (service) => service.abort(BAD)],
+    ['remove', (service) => service.remove(BAD)]
   ]
 
   async function outcome(call: () => Promise<unknown>): Promise<unknown> {

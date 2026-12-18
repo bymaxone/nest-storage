@@ -46,7 +46,13 @@ describe('STORAGE_ERROR_MESSAGES', () => {
       STORAGE_REQUEST_ABORTED: 'The call was aborted by its AbortSignal',
       STORAGE_SCOPE_INVALID: 'The upload scope is invalid',
       STORAGE_KEY_OUTSIDE_SCOPE: 'Object not found',
-      STORAGE_UPLOAD_NOT_FOUND: 'The upload does not exist or has ended'
+      STORAGE_UPLOAD_NOT_FOUND: 'The upload does not exist or has ended',
+      STORAGE_UPLOAD_MISMATCH: 'The upload does not match what was declared',
+      STORAGE_QUOTA_EXCEEDED: 'The storage quota is exceeded',
+      STORAGE_QUOTA_UNAVAILABLE: 'The storage quota could not be checked',
+      STORAGE_AUDIT_UNAVAILABLE: 'No audit sink is configured',
+      STORAGE_AUDIT_FAILED: 'The action could not be recorded',
+      STORAGE_ACTOR_INVALID: 'The actor is invalid'
     })
   })
 
@@ -91,7 +97,13 @@ describe('STORAGE_ERROR_STATUS', () => {
       STORAGE_REQUEST_ABORTED: 499,
       STORAGE_SCOPE_INVALID: HttpStatus.BAD_REQUEST,
       STORAGE_KEY_OUTSIDE_SCOPE: HttpStatus.NOT_FOUND,
-      STORAGE_UPLOAD_NOT_FOUND: HttpStatus.NOT_FOUND
+      STORAGE_UPLOAD_NOT_FOUND: HttpStatus.NOT_FOUND,
+      STORAGE_UPLOAD_MISMATCH: HttpStatus.UNPROCESSABLE_ENTITY,
+      STORAGE_QUOTA_EXCEEDED: HttpStatus.PAYLOAD_TOO_LARGE,
+      STORAGE_QUOTA_UNAVAILABLE: HttpStatus.SERVICE_UNAVAILABLE,
+      STORAGE_AUDIT_UNAVAILABLE: HttpStatus.SERVICE_UNAVAILABLE,
+      STORAGE_AUDIT_FAILED: HttpStatus.SERVICE_UNAVAILABLE,
+      STORAGE_ACTOR_INVALID: HttpStatus.BAD_REQUEST
     })
   })
 

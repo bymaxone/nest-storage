@@ -25,7 +25,14 @@ export const STORAGE_OPERATIONS = /*#__PURE__*/ literal([
   'lifecycle_remove',
   'upload_session_download_url',
   'upload_session_list_parts',
-  'upload_session_measure_usage'
+  'upload_session_measure_usage',
+  'upload_session_begin',
+  'upload_session_sign_parts',
+  'upload_session_complete',
+  'upload_session_confirm',
+  'upload_session_abort',
+  'upload_session_remove',
+  'upload_session_cleanup'
 ])
 
 /** What an operation ended as. */

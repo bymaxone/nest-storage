@@ -63,7 +63,10 @@ describe('BymaxStorageUploadsModule', () => {
       maxDownloadTtlSeconds: 60,
       defaultDownloadTtlSeconds: 60,
       maxUsagePages: 10,
-      timeoutMs: 1234
+      timeoutMs: 1234,
+      uploadTtlSeconds: 60,
+      maxPartsPerRequest: 100,
+      quota: undefined
     })
     expect(await boot({ maxDownloadTtlSeconds: 30 })).toMatchObject({
       maxDownloadTtlSeconds: 30,
@@ -76,9 +79,23 @@ describe('BymaxStorageUploadsModule', () => {
       maxDownloadTtlSeconds: 1,
       defaultDownloadTtlSeconds: 1,
       maxUsagePages: 100,
-      timeoutMs: 0
+      timeoutMs: 0,
+      uploadTtlSeconds: 1,
+      maxPartsPerRequest: 1000,
+      quota: { check: () => ({ allowed: true }) }
     }
     expect(await boot(options)).toEqual(options)
+  })
+
+  it('refuses a quota rule that cannot be read', async () => {
+    const quota = {
+      get check(): never {
+        throw new Error('unreadable')
+      }
+    }
+    await expect(boot({ quota })).rejects.toMatchObject({
+      code: STORAGE_ERROR_CODES.STORAGE_INVALID_CONFIG
+    })
   })
 
   it.each([
@@ -92,6 +109,15 @@ describe('BymaxStorageUploadsModule', () => {
     [{ maxUsagePages: 101 }, 'maxUsagePages'],
     [{ maxUsagePages: '5' }, 'maxUsagePages'],
     [{ timeoutMs: -1 }, 'timeoutMs'],
+    [{ uploadTtlSeconds: 0 }, 'uploadTtlSeconds'],
+    [{ uploadTtlSeconds: 61 }, 'uploadTtlSeconds'],
+    [{ uploadTtlSeconds: null }, 'uploadTtlSeconds'],
+    [{ maxPartsPerRequest: 0 }, 'maxPartsPerRequest'],
+    [{ maxPartsPerRequest: 1001 }, 'maxPartsPerRequest'],
+    [{ maxPartsPerRequest: 1.5 }, 'maxPartsPerRequest'],
+    [{ quota: null }, 'quota'],
+    [{ quota: {} }, 'quota'],
+    [{ quota: { check: 'yes' } }, 'quota'],
     [{ timeoutMs: Number.NaN }, 'timeoutMs'],
     [{ timeoutMs: 2_147_483_648 }, 'timeoutMs']
   ])('refuses %j at boot', async (options, name) => {
@@ -152,6 +178,22 @@ describe('BymaxStorageUploadsModule', () => {
       code: STORAGE_ERROR_CODES.STORAGE_INVALID_CONFIG,
       response: { error: { details: { reason: 'the options could not be read' } } }
     })
+  })
+
+  it('refuses a quota rule that throws when its check is read, without its text', async () => {
+    const quota = {
+      get check(): never {
+        throw new Error('host text')
+      }
+    }
+    const refusal: unknown = await boot({ quota }).catch((error: unknown) => error)
+    expect(refusal).toMatchObject({
+      code: STORAGE_ERROR_CODES.STORAGE_INVALID_CONFIG,
+      response: { error: { details: { reason: 'quota could not be read' } } }
+    })
+    expect(JSON.stringify((refusal as { getResponse(): unknown }).getResponse())).not.toContain(
+      'host text'
+    )
   })
 
   it.each([
