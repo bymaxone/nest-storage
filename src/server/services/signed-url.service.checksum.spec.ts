@@ -3,7 +3,7 @@
  * read from URLs the SDK's own presigner builds on a client with the SDK's default checksum behaviour.
  * @layer server/services
  */
-import { S3Client } from '@aws-sdk/client-s3'
+import { S3Client, type CreateMultipartUploadCommandOutput } from '@aws-sdk/client-s3'
 import { Test } from '@nestjs/testing'
 import { SignedUrlService } from './signed-url.service'
 import { KeyResolverService } from './key-resolver.service'
@@ -18,13 +18,27 @@ const client = new S3Client({
 })
 
 async function service(): Promise<SignedUrlService> {
-  const options = {
+  const options: ResolvedBymaxStorageOptions = {
+    endpoint: 'https://s3.amazonaws.com',
+    region: 'us-east-1',
     bucket: 'bucket',
-    signedUrls: { defaultGetTtlSeconds: 300, defaultPutTtlSeconds: 300, maxTtlSeconds: 604800 },
+    credentials: { accessKeyId: 'AK', secretAccessKey: 'SK' },
+    forcePathStyle: false,
+    publicBaseUrl: 'https://s3.amazonaws.com',
+    defaultPublicRead: false,
     keyPrefix: '',
-    hasCredentials: true,
-    region: 'us-east-1'
-  } as unknown as ResolvedBymaxStorageOptions
+    defaultCacheControl: 'no-cache',
+    defaultContentDisposition: 'inline',
+    signedUrls: { defaultGetTtlSeconds: 300, defaultPutTtlSeconds: 300, maxTtlSeconds: 604800 },
+    multipart: { thresholdBytes: 5242880, partSizeBytes: 5242880, queueSize: 4 },
+    requestChecksumCalculation: 'WHEN_SUPPORTED',
+    responseChecksumValidation: 'WHEN_SUPPORTED',
+    maxAttempts: 3,
+    requestTimeoutMs: 30000,
+    uploadIdleTimeoutMs: 30000,
+    bodyIdleTimeoutMs: 30000,
+    hasCredentials: true
+  }
   const module = await Test.createTestingModule({
     providers: [
       SignedUrlService,
@@ -53,7 +67,11 @@ describe('SignedUrlService upload URLs on the SDK default checksum settings', ()
   })
 
   it('getMultipartUploadUrls signs no checksum in a part URL or the complete URL', async () => {
-    jest.spyOn(client, 'send').mockImplementation(() => Promise.resolve({ UploadId: 'upload-1' }) as never)
+    const created: CreateMultipartUploadCommandOutput = { UploadId: 'upload-1', $metadata: {} }
+    Object.defineProperty(client, 'send', {
+      value: jest.fn().mockResolvedValue(created),
+      configurable: true
+    })
     const subject = await service()
 
     const { partUrls, completeUrl } = await subject.getMultipartUploadUrls({
