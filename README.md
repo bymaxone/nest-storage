@@ -887,6 +887,11 @@ The rule filters on the prefix and the tag together, so it stays inside the modu
 - **`expireAfterDays` must exceed the URL lifetime plus `confirmWindowSeconds`**, counted in days and
   rounded up: an object is expired from the day it was written, so a rule shorter than that could remove an
   upload the host is still about to confirm. The boot refuses a value that does not.
+- **Turn the option on everywhere before installing the rule, and remove the rule before turning it off.**
+  Only an instance that has the option removes the tag at `confirm`; an upload that an instance
+  without it confirms keeps its tag, and the rule then expires it.
+- **The credential needs tagging permissions.** The upload carries a tag and `confirm` deletes it, so the
+  credential needs `s3:PutObjectTagging` and `s3:DeleteObjectTagging` on the bucket.
 - **Expiry is asynchronous.** The store gives no time for it. Where the tag is gone when the rule runs, the
   object stays; where `confirm` runs after expiry, it answers `STORAGE_OBJECT_NOT_FOUND`.
 
