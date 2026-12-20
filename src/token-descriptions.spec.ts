@@ -1,78 +1,30 @@
 /**
- * @fileoverview Holds every `toSymbol` token to the description its source names: a token whose description is
- * empty or drifts from its declaration still resolves in the container, but a host's error message, a log line and a
- * debugger then name it by nothing. The tokens are found by reading the source, so a token added anywhere in `src`
- * is held to the same rule without a new case, and each exported one is also read from its module as it runs.
+ * @fileoverview Holds each exported DI token to the description its name gives it, as the module exposes it at run
+ * time: a token described by nothing still resolves in the container, but a host's error message, a log line and a
+ * debugger then name it by nothing. Every symbol a constants module exports is read, so a token added to one is held
+ * to the rule without a new case. The source scan of every `toSymbol` declaration is
+ * `token-descriptions.source.spec.ts`.
  * @layer docs
  */
-import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
 import * as admin from './admin/admin.constants'
 import * as server from './server/bymax-storage.constants'
-import * as streamUtils from './server/utils/stream-utils'
+import { SOURCE_LOST } from './server/utils/stream-utils'
 import * as uploads from './uploads/uploads.constants'
 
-const SRC = __dirname
-const DECLARATION = /^(export )?const (\w+) = toSymbol\('([^']*)'\)$/gm
+const exported = Object.entries({ ...admin, ...server, ...uploads }).filter(
+  (entry): entry is [string, symbol] => typeof entry[1] === 'symbol'
+)
 
-interface Token {
-  file: string
-  name: string
-  description: string
-  isExported: boolean
-}
-
-/** The `.ts` files of `src` that are not specs. */
-function sources(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name)
-    if (entry.isDirectory()) return sources(path)
-    return entry.name.endsWith('.ts') && !entry.name.endsWith('.spec.ts') ? [path] : []
-  })
-}
-
-/** Every `const NAME = toSymbol('…')` declaration in the library's source. */
-function tokens(): Token[] {
-  return sources(SRC).flatMap((path) =>
-    [...readFileSync(path, 'utf8').matchAll(DECLARATION)].map((match) => ({
-      file: relative(SRC, path),
-      name: match[2] ?? '',
-      description: match[3] ?? '',
-      isExported: match[1] !== undefined
-    }))
-  )
-}
-
-const declared = tokens()
-const loaded: Record<string, unknown> = { ...admin, ...server, ...streamUtils, ...uploads }
-
-describe('toSymbol tokens', () => {
-  it('finds the tokens the library declares', () => {
-    expect(declared.length).toBeGreaterThanOrEqual(11)
+describe('exported DI tokens', () => {
+  it('finds the tokens the constants modules export', () => {
+    expect(exported.length).toBeGreaterThanOrEqual(8)
   })
 
-  it.each(declared)('describes $name with text ($file)', ({ description }) => {
-    expect(description).not.toBe('')
+  it.each(exported)('describes %s by its own name', (name, token) => {
+    expect(token.description).toBe(name)
   })
 
-  it.each(declared.filter((token) => token.name.startsWith('BYMAX_')))(
-    'describes $name by its own name ($file)',
-    ({ name, description }) => {
-      expect(description).toBe(name)
-    }
-  )
-
-  it('gives no two tokens one description', () => {
-    const descriptions = declared.map((token) => token.description)
-    expect(new Set(descriptions).size).toBe(descriptions.length)
+  it('describes the stream source-lost marker by its own text', () => {
+    expect(SOURCE_LOST.description).toBe('source-lost')
   })
-
-  it.each(declared.filter((token) => token.isExported))(
-    'carries the described text on the exported $name at run time ($file)',
-    ({ name, description }) => {
-      const token = loaded[name]
-      expect(typeof token).toBe('symbol')
-      expect((token as symbol).description).toBe(description)
-    }
-  )
 })

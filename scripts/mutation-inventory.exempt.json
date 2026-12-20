@@ -56,6 +56,10 @@
     "reason": "Reads src/server/utils/prototype-guard.ts as text and scans it with the TypeScript compiler API; it executes no code of it, and under Stryker that text is the instrumented copy, which the scan is not written to read; the mutation run leaves it out by name pattern in jest.stryker.config.ts. Leaving it out can only show a survivor, never hide one."
   },
   {
+    "file": "src/token-descriptions.source.spec.ts",
+    "reason": "Scans the text of every source file for toSymbol declarations; the instrumented copy Stryker runs changes the shape of those declarations, so the mutation run leaves it out by name pattern in jest.stryker.config.ts. The run-time half is token-descriptions.spec.ts, which the run keeps. Leaving it out can only show a survivor, never hide one."
+  },
+  {
     "file": "src/server/utils/library-builtins.source.spec.ts",
     "reason": "Compares the text of the library sources with its baseline of built-in calls; the instrumented copy Stryker runs breaks that comparison, so the mutation run leaves it out by name pattern in jest.stryker.config.ts. The file also imports assertCleanRoot from ./prototype-guard for one row, which the other prototype-guard specs run in the mutation run. Leaving it out can only show a survivor, never hide one."
   },
