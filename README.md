@@ -863,7 +863,7 @@ providers.
 `StorageAdminService` answers three questions for an operator surface, and changes nothing: what the
 module is configured to do, whether the bucket answers, and which lifecycle rules it holds. It issues
 one `HeadBucket` and one `GetBucketLifecycleConfiguration`, and no other request. The module adds no
-controller and no guard, and keeps no state beyond the probe in flight.
+controller and no guard.
 
 > **The module has no guard.** Put whatever route exposes it behind your own operator authentication.
 > `describeConfig()` describes the whole platform (bucket, endpoint host, key prefix, limits), not one
@@ -920,26 +920,22 @@ class AppModule {}
 
 ### What each call returns
 
-- **`describeConfig()`** is synchronous, never touches the provider, and returns one frozen object. It
-  names each field it keeps; nothing is copied from the options by spreading. It never carries the
+- **`describeConfig()`** is synchronous, never touches the provider, and returns one frozen object. It never carries the
   access key, the secret, the session token or the KMS key id: only whether each is set. The endpoint,
   the public base URL and the CDN URL are reduced to their host (and port), without credentials, path
   or query. `validation.mimeWhitelist` and `validation.maxSizeBytes` are `null` when nothing restricts
   them, which is not the same as an empty list or zero. `provider` comes from a closed table of
-  endpoint host suffixes (`aws-s3`, `cloudflare-r2`, `backblaze-b2`, `digitalocean-spaces`, `wasabi`),
-  and is `other` for every other host; a self-hosted store has no suffix to match, so name it with
+  endpoint host suffixes and is `other` for every other host; a self-hosted store has no suffix to match, so name it with
   `providerLabel`.
 - **`checkBucket({ abortSignal })`** answers `{ status: 'up' | 'degraded', latencyMs }` when the bucket
-  answers (`degraded` above `degradedAboveMs`), and `{ status: 'down', reason }` otherwise, with a
-  `reason` of `not_configured`, `not_found`, `access_denied`, `region_mismatch`, `timeout`,
-  `unreachable` or `error`. A latency is given only for an answer. One probe runs at a time per
+  answers (`degraded` above `degradedAboveMs`), and `{ status: 'down', reason }` otherwise
+  (`BucketProbeFailure`). A latency is given only for an answer. One probe runs at a time per
   service: callers that arrive while it is in flight share its result. A caller's own `abortSignal` ends
   that caller's wait with `STORAGE_REQUEST_ABORTED` and leaves the probe for the others.
 - **`listLifecycleRules({ abortSignal })`** returns `{ isSupported, rules, isComplete }`. A provider
   without the lifecycle API gives `isSupported: false` and no rules; a bucket with no configuration
-  gives no rules and `isSupported: true`. Each rule keeps its order of actions (`expire`,
-  `expire_noncurrent`, `abort_incomplete_multipart`, `transition`, `remove_expired_delete_marker`, and
-  `other` for an action this version does not name), `isEnabled`, and `isOutsideKeyPrefix` for a rule
+  gives no rules and `isSupported: true`. Each rule keeps its actions (`LifecycleAction`, with
+  `other` for one this version does not name), `isEnabled`, and `isOutsideKeyPrefix` for a rule
   whose prefix lies outside your `keyPrefix`. A rule filtered by tag has `prefix: null` and
   `hasTagFilter: true`; tag keys and values are never returned. The list is cut at `maxRules`, and
   `isComplete` says whether it was. Any other failure keeps its existing error code.
