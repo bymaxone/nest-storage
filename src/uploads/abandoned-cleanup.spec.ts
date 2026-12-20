@@ -136,10 +136,10 @@ describe('abandonedUploadRule', () => {
       { id: 'r', prefix: 'tenant-a/' }
     )
     const send = jest.fn().mockResolvedValueOnce({ Rules: [rule] })
-    const provider = {
+    const provider = Object.assign(Object.create(null) as S3ClientProvider, {
       isConfigured: (): boolean => true,
-      getClient: (): S3Client => ({ send }) as unknown as S3Client
-    } as unknown as S3ClientProvider
+      getClient: (): S3Client => Object.assign(Object.create(null) as S3Client, { send })
+    })
     const service = new BucketLifecycleService(resolved, provider, new KeyResolverService(resolved))
     const [view] = await service.get()
     expect(view?.isOutsideKeyPrefix).toBeUndefined()
