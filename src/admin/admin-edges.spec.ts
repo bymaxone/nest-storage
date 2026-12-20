@@ -67,9 +67,9 @@ describe('probeFailureOf', () => {
 
 describe('StorageAdminService.checkBucket on a probe that fails with a plain error', () => {
   it('rethrows it, since it is not an answer of the provider', async () => {
-    const storage = {
+    const storage = Object.assign(Object.create(null) as StorageService, {
       checkBucket: () => Promise.reject(new Error('internal'))
-    } as unknown as StorageService
+    })
     const lifecycleStub = Object.create(null) as BucketLifecycleService
     const service = new StorageAdminService(core, admin, storage, lifecycleStub)
     await expect(service.checkBucket()).rejects.toThrow('internal')
