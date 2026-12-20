@@ -833,6 +833,7 @@ it answers an `UploadQuotaAnswer`: `{ ok: true }`, or `{ ok: false, usedBytes, l
 | `uploadTtlSeconds`          | 900                             | 1 to `signedUrls.maxTtlSeconds` |
 | `maxPartsPerRequest`        | 100                             | 1 to 1000                       |
 | `quota`                     | none                            | an object with `check`          |
+| `abandonedCleanup`          | off                             | see below                       |
 | `timeoutMs`                 | the module's `requestTimeoutMs` | `0` (no deadline) to 2147483647 |
 | `isGlobal`                  | `false`                         |                                 |
 
@@ -844,6 +845,61 @@ holds.
 `BymaxStorageUploadsModuleAsyncOptions`, `BymaxStorageUploadsOptionsFactory` and
 `BymaxStorageUploadsFactoryOptions`; `forRoot` takes `BymaxStorageUploadsModuleOptions`, and
 `ResolvedUploadsOptions` is what the `BYMAX_STORAGE_UPLOADS_OPTIONS` token holds.
+
+### Cleaning up uploads that are never confirmed
+
+A single-`PUT` upload the host never confirms leaves an object behind. `abandonedCleanup` is an opt-in
+way to have the store expire it, and it is off unless you give it:
+
+```ts
+import { BymaxStorageUploadsModule } from '@bymax-one/nest-storage/uploads'
+
+BymaxStorageUploadsModule.forRoot({
+  abandonedCleanup: { provider: 'aws-s3', expireAfterDays: 3 } // confirmWindowSeconds defaults to 86400
+})
+```
+
+With it on, `begin` signs the header `x-amz-tagging: bymax-upload=pending` into the upload URL, so the
+object is stored with that tag and a client cannot drop or change it. `confirm` removes the tag once the
+object is accepted. A lifecycle rule that expires objects still carrying the tag then removes only what
+was never confirmed. If the tag cannot be removed, `confirm` throws and the object keeps its tag, so it
+can still expire and the call can be repeated. A multipart upload is not tagged; abort it with
+`abortIncompleteMultipartDays`.
+
+The options are typed `AbandonedCleanupOptions`, and `provider` is an `AbandonedCleanupProvider`. The module never writes the rule. Build it with `abandonedUploadRule` from the same options, and install
+it yourself (the bucket's lifecycle is the host's), for instance with `BucketLifecycleService` or the
+provider's tooling:
+
+```ts
+import { abandonedUploadRule } from '@bymax-one/nest-storage/uploads'
+
+const rule = abandonedUploadRule(
+  { provider: 'aws-s3', expireAfterDays: 3 },
+  { id: 'abandoned-uploads', prefix: 'tenants/' } // the stored prefix: your keyPrefix, then the scope
+)
+```
+
+The rule filters on the prefix and the tag together, so it stays inside the module's `keyPrefix`.
+
+- **`provider` is your assertion.** A value outside `AbandonedCleanupProvider` stops the boot
+  with `STORAGE_INVALID_CONFIG`. Naming `aws-s3` while the endpoint is R2, B2, Spaces or Wasabi is
+  unsupported: the tag may be dropped or refused, so either nothing is cleaned or uploads fail.
+- **`expireAfterDays` must exceed the URL lifetime plus `confirmWindowSeconds`**, counted in days and
+  rounded up: an object is expired from the day it was written, so a rule shorter than that could remove an
+  upload the host is still about to confirm. The boot refuses a value that does not.
+- **Expiry is asynchronous.** The store gives no time for it. Where the tag is gone when the rule runs, the
+  object stays; where `confirm` runs after expiry, it answers `STORAGE_OBJECT_NOT_FOUND`.
+
+| Provider            | Tag on upload and tag filter in a rule                                              | Source                                                                                                                                                                              |
+| ------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AWS S3              | documented                                                                          | [filters](https://docs.aws.amazon.com/AmazonS3/latest/userguide/intro-lifecycle-filters.html), [tagging](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-tagging.html) |
+| MinIO               | measured against the pinned image in the end-to-end suite, apart from expiry itself | the suite                                                                                                                                                                           |
+| Cloudflare R2       | not supported: object tagging is not implemented                                    | [S3 API](https://developers.cloudflare.com/r2/api/s3/api/)                                                                                                                          |
+| Backblaze B2        | not supported: `x-amz-tagging` is rejected                                          | [S3-compatible API](https://www.backblaze.com/docs/cloud-storage-s3-compatible-api)                                                                                                 |
+| DigitalOcean Spaces | not supported: no tag-based rules                                                   | [S3 compatibility](https://docs.digitalocean.com/products/spaces/reference/s3-compatibility/)                                                                                       |
+| Wasabi              | not documented: rules filter by prefix and size                                     | [lifecycle](https://docs.wasabi.com/docs/lifecycle.md)                                                                                                                              |
+
+The expiry itself is not measured, since the store's smallest unit is a day.
 
 Limits of the reads:
 

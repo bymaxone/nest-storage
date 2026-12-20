@@ -7,18 +7,32 @@ import { STORAGE_ERROR_CODES } from '../shared/constants/error-codes.constants'
 import type { ResolvedBymaxStorageOptions } from '../server/config/resolved-options'
 import { MAX_TIMER_MS } from '../server/constants/timer.constants'
 import { StorageException } from '../server/errors/storage-exception'
-import { mathMin, numberIsInteger, objectFreeze, toText } from '../server/utils/prototype-guard'
+import {
+  BuiltinSet,
+  mathCeil,
+  mathMin,
+  numberIsInteger,
+  objectFreeze,
+  toText
+} from '../server/utils/prototype-guard'
 import { readOptionalField, readField } from '../server/utils/read-once'
 import type { IUploadQuotaPolicy } from './interfaces/upload-write.interface'
-import type { ResolvedUploadsOptions } from './interfaces/uploads-options.interface'
+import type {
+  ResolvedAbandonedCleanup,
+  ResolvedUploadsOptions
+} from './interfaces/uploads-options.interface'
 import {
+  ABANDONED_CLEANUP_PROVIDERS,
+  DEFAULT_CONFIRM_WINDOW_SECONDS,
   DEFAULT_DOWNLOAD_TTL_SECONDS,
   DEFAULT_MAX_DOWNLOAD_TTL_SECONDS,
   DEFAULT_MAX_PARTS_PER_REQUEST,
   DEFAULT_MAX_USAGE_PAGES,
   DEFAULT_UPLOAD_TTL_SECONDS,
+  MAX_EXPIRE_AFTER_DAYS,
   MAX_PARTS_PER_REQUEST_CEILING,
-  MAX_USAGE_PAGES_CEILING
+  MAX_USAGE_PAGES_CEILING,
+  SECONDS_PER_DAY
 } from './uploads.constants'
 
 /** The options as given, each read once and none yet checked but `isGlobal`. */
@@ -31,6 +45,7 @@ export interface GivenUploadsOptions {
   uploadTtlSeconds: unknown
   maxPartsPerRequest: unknown
   quota: unknown
+  abandonedCleanup: unknown
 }
 
 /**
@@ -71,7 +86,8 @@ export function readUploadsOptions(raw: unknown): GivenUploadsOptions {
       timeoutMs: readOptionalField(raw, 'timeoutMs'),
       uploadTtlSeconds: readOptionalField(raw, 'uploadTtlSeconds'),
       maxPartsPerRequest: readOptionalField(raw, 'maxPartsPerRequest'),
-      quota: readOptionalField(raw, 'quota')
+      quota: readOptionalField(raw, 'quota'),
+      abandonedCleanup: readOptionalField(raw, 'abandonedCleanup')
     }
   } catch (error) {
     throw invalidUploadsConfig('the options could not be read', error)
@@ -108,6 +124,76 @@ function quotaPolicy(value: unknown): IUploadQuotaPolicy | undefined {
   return value as IUploadQuotaPolicy
 }
 
+const CLEANUP_PROVIDERS = new BuiltinSet<unknown>(ABANDONED_CLEANUP_PROVIDERS)
+
+/** One field of the cleanup options, read once. */
+function cleanupField(source: object, key: string): unknown {
+  try {
+    return readField(source, key)
+  } catch (error) {
+    throw invalidUploadsConfig('abandonedCleanup could not be read', error)
+  }
+}
+
+/**
+ * The opt-in cleanup of unconfirmed uploads: the provider must be one whose tagging is known, and the
+ * rule must outlast the upload URL plus the time the host may take to confirm.
+ */
+function abandonedCleanup(
+  value: unknown,
+  uploadTtlSeconds: number
+): ResolvedAbandonedCleanup | undefined {
+  return value === undefined ? undefined : resolveAbandonedCleanup(value, uploadTtlSeconds)
+}
+
+/**
+ * Validates the cleanup options against the upload URL lifetime.
+ *
+ * @param value - The `abandonedCleanup` options.
+ * @param uploadTtlSeconds - The upload URL lifetime; the default when omitted.
+ * @returns The options with the default applied.
+ * @throws StorageException `STORAGE_INVALID_CONFIG` for anything the module refuses at boot.
+ */
+export function resolveAbandonedCleanup(
+  value: unknown,
+  uploadTtlSeconds: number = DEFAULT_UPLOAD_TTL_SECONDS
+): ResolvedAbandonedCleanup {
+  if (typeof value !== 'object' || value === null) {
+    throw invalidUploadsConfig('abandonedCleanup must be an object')
+  }
+  const provider = cleanupField(value, 'provider')
+  if (!CLEANUP_PROVIDERS.has(provider)) {
+    throw invalidUploadsConfig(
+      `abandonedCleanup.provider must be one of ${ABANDONED_CLEANUP_PROVIDERS.join(', ')}`
+    )
+  }
+  const expireAfterDays = whole(
+    cleanupField(value, 'expireAfterDays'),
+    'abandonedCleanup.expireAfterDays',
+    1,
+    MAX_EXPIRE_AFTER_DAYS,
+    0
+  )
+  const window = whole(
+    cleanupField(value, 'confirmWindowSeconds'),
+    'abandonedCleanup.confirmWindowSeconds',
+    0,
+    MAX_EXPIRE_AFTER_DAYS * SECONDS_PER_DAY,
+    DEFAULT_CONFIRM_WINDOW_SECONDS
+  )
+  const neededDays = mathCeil((uploadTtlSeconds + window) / SECONDS_PER_DAY)
+  if (expireAfterDays <= neededDays) {
+    throw invalidUploadsConfig(
+      `abandonedCleanup.expireAfterDays must exceed ${toText(neededDays)}, the days that uploadTtlSeconds plus confirmWindowSeconds take`
+    )
+  }
+  return objectFreeze({
+    provider: provider as ResolvedAbandonedCleanup['provider'],
+    expireAfterDays,
+    confirmWindowSeconds: window
+  })
+}
+
 /**
  * Applies the defaults and bounds, against the storage module's own options.
  *
@@ -128,6 +214,13 @@ export function resolveUploadsOptions(
     ceiling,
     mathMin(DEFAULT_MAX_DOWNLOAD_TTL_SECONDS, ceiling)
   )
+  const uploadTtl = whole(
+    given.uploadTtlSeconds,
+    'uploadTtlSeconds',
+    1,
+    ceiling,
+    mathMin(DEFAULT_UPLOAD_TTL_SECONDS, ceiling)
+  )
   return objectFreeze({
     maxDownloadTtlSeconds: longest,
     defaultDownloadTtlSeconds: whole(
@@ -145,13 +238,7 @@ export function resolveUploadsOptions(
       DEFAULT_MAX_USAGE_PAGES
     ),
     timeoutMs: whole(given.timeoutMs, 'timeoutMs', 0, MAX_TIMER_MS, core.requestTimeoutMs),
-    uploadTtlSeconds: whole(
-      given.uploadTtlSeconds,
-      'uploadTtlSeconds',
-      1,
-      ceiling,
-      mathMin(DEFAULT_UPLOAD_TTL_SECONDS, ceiling)
-    ),
+    uploadTtlSeconds: uploadTtl,
     maxPartsPerRequest: whole(
       given.maxPartsPerRequest,
       'maxPartsPerRequest',
@@ -159,6 +246,7 @@ export function resolveUploadsOptions(
       MAX_PARTS_PER_REQUEST_CEILING,
       DEFAULT_MAX_PARTS_PER_REQUEST
     ),
-    quota: quotaPolicy(given.quota)
+    quota: quotaPolicy(given.quota),
+    abandonedCleanup: abandonedCleanup(given.abandonedCleanup, uploadTtl)
   })
 }

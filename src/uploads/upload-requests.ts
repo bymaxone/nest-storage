@@ -6,6 +6,7 @@
 import {
   AbortMultipartUploadCommand,
   CompleteMultipartUploadCommand,
+  DeleteObjectTaggingCommand,
   HeadObjectCommand,
   type S3Client
 } from '@aws-sdk/client-s3'
@@ -200,4 +201,18 @@ export async function lookUp(client: S3Client, object: Checked): Promise<StoredO
     throw error
   }
   return toStoredObject(answer, object.details)
+}
+
+/**
+ * Removes the tags of a confirmed object, which ends its eligibility for the cleanup of unconfirmed
+ * uploads. An object with no tags answers the same.
+ *
+ * @param client - The module's client.
+ * @param object - The confirmed object.
+ * @throws StorageException for the abort, the deadline or the failure; the object keeps its tag, so
+ * it can still expire and the call can be repeated.
+ */
+export async function clearPendingTag(client: S3Client, object: Checked): Promise<void> {
+  const command = new DeleteObjectTaggingCommand({ Bucket: object.bucket, Key: object.finalKey })
+  await verdictOf(ask(() => client.send(command, sendOptions(object.deadline.signal)), object))
 }

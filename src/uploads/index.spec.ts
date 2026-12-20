@@ -8,15 +8,17 @@ import {
   BYMAX_STORAGE_UPLOADS_AUDIT_SINK,
   BYMAX_STORAGE_UPLOADS_OPTIONS
 } from './uploads.constants'
+import { abandonedUploadRule } from './abandoned-cleanup'
 import { BymaxStorageUploadsModule } from './uploads.module'
 
 describe('the uploads barrel', () => {
-  it('exports the module, the service and the two tokens', () => {
+  it('exports the module, the service, the two tokens and the rule builder', () => {
     expect({ ...barrel }).toEqual({
       BymaxStorageUploadsModule,
       UploadSessionService,
       BYMAX_STORAGE_UPLOADS_OPTIONS,
-      BYMAX_STORAGE_UPLOADS_AUDIT_SINK
+      BYMAX_STORAGE_UPLOADS_AUDIT_SINK,
+      abandonedUploadRule
     })
   })
 })

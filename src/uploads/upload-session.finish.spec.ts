@@ -20,7 +20,10 @@ import type {
   UploadAuditEvent,
   UploadQuotaAnswer
 } from './interfaces/upload-write.interface'
-import type { ResolvedUploadsOptions } from './interfaces/uploads-options.interface'
+import type {
+  ResolvedAbandonedCleanup,
+  ResolvedUploadsOptions
+} from './interfaces/uploads-options.interface'
 import { UploadSessionService } from './upload-session.service'
 
 const scope = { prefix: 'tenants/t1' }
@@ -50,7 +53,12 @@ interface Subject {
   readonly inputs: () => unknown[]
 }
 
-function setup(answers: Answers = {}, quota?: IUploadQuotaPolicy, configured = true): Subject {
+function setup(
+  answers: Answers = {},
+  quota?: IUploadQuotaPolicy,
+  configured = true,
+  abandonedCleanup?: ResolvedAbandonedCleanup
+): Subject {
   const core = {
     bucket: 'bucket',
     keyPrefix: 'app',
@@ -65,7 +73,8 @@ function setup(answers: Answers = {}, quota?: IUploadQuotaPolicy, configured = t
     timeoutMs: 1000,
     uploadTtlSeconds: 120,
     maxPartsPerRequest: 2,
-    quota
+    quota,
+    abandonedCleanup
   }
   const records: UploadAuditEvent[] = []
   const send: Send = jest.fn<Promise<unknown>, unknown[]>().mockImplementation((command) => {
@@ -214,6 +223,37 @@ describe('complete', () => {
     const { service, sent } = setup({ CompleteMultipartUploadCommand: answer })
     expect((await refusal(service.complete(complete()))).code).toBe(code)
     expect(sent()).toEqual(['CompleteMultipartUpload'])
+  })
+})
+
+describe('confirm with the cleanup of unconfirmed uploads on', () => {
+  const cleanup = { provider: 'minio', expireAfterDays: 3, confirmWindowSeconds: 86_400 } as const
+
+  it('removes the pending tag once the object is accepted', async () => {
+    const { service, sent, inputs } = setup({}, undefined, true, cleanup)
+    await service.confirm(confirm())
+    expect(sent()).toEqual(['HeadObject', 'DeleteObjectTagging'])
+    expect(inputs()[1]).toEqual({ Bucket: 'bucket', Key: `app/${KEY}` })
+  })
+
+  it('keeps the tag, so the object can still expire, when the object is refused', async () => {
+    const { service, sent } = setup({ HeadObjectCommand: NOT_FOUND }, undefined, true, cleanup)
+    await refusal(service.confirm(confirm()))
+    expect(sent()).toEqual(['HeadObject'])
+  })
+
+  it('keeps the tag and reports the failure when it cannot be removed', async () => {
+    const down = Object.assign(new Error('down'), { name: 'InternalError' })
+    const { service, sent } = setup({ DeleteObjectTaggingCommand: down }, undefined, true, cleanup)
+    const error = await refusal(service.confirm(confirm()))
+    expect(error.code).toBe(STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR)
+    expect(sent()).toEqual(['HeadObject', 'DeleteObjectTagging'])
+  })
+
+  it('leaves the tag alone when the cleanup is off', async () => {
+    const { service, sent } = setup()
+    await service.confirm(confirm())
+    expect(sent()).toEqual(['HeadObject'])
   })
 })
 

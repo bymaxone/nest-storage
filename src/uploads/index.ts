@@ -48,3 +48,8 @@ export type {
   UploadQuotaAnswer,
   UploadQuotaRequest
 } from './interfaces/upload-write.interface'
+export { abandonedUploadRule } from './abandoned-cleanup'
+export type {
+  AbandonedCleanupOptions,
+  AbandonedCleanupProvider
+} from './interfaces/uploads-options.interface'

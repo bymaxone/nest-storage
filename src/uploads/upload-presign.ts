@@ -18,6 +18,7 @@ import { BuiltinSet, objectEntries, toText } from '../server/utils/prototype-gua
 import { allOf, verdictOf } from '../server/utils/settle-or-cut'
 import type { SignedPart } from './interfaces/upload-write.interface'
 import { partSizeOf } from './upload-inputs'
+import { PENDING_TAG } from './uploads.constants'
 
 /** The object being written. */
 export interface UploadTarget {
@@ -35,7 +36,10 @@ export interface PartSigning extends UploadTarget {
 }
 
 /** The `x-amz-*` headers the module's options ask of every new object. */
-function objectHeaders(core: ResolvedBymaxStorageOptions): Record<string, string> {
+function objectHeaders(
+  core: ResolvedBymaxStorageOptions,
+  pending: boolean
+): Record<string, string> {
   const acl = buildACL(undefined, core.defaultPublicRead)
   const { ServerSideEncryption, SSEKMSKeyId } = buildSSE(undefined, undefined, core)
   return {
@@ -45,7 +49,8 @@ function objectHeaders(core: ResolvedBymaxStorageOptions): Record<string, string
     }),
     ...(SSEKMSKeyId !== undefined && {
       'x-amz-server-side-encryption-aws-kms-key-id': SSEKMSKeyId
-    })
+    }),
+    ...(pending && { 'x-amz-tagging': PENDING_TAG })
   }
 }
 
@@ -67,6 +72,8 @@ function objectInput(
 /**
  * Signs the upload of a whole file in one request.
  *
+ * @param pending - Whether the object is tagged as unconfirmed; the tag is signed with the URL, so the
+ * client must send it and cannot send another.
  * @returns The URL and the headers the client sends with it, each of them signed.
  */
 export async function presignPut(
@@ -74,16 +81,18 @@ export async function presignPut(
   core: ResolvedBymaxStorageOptions,
   target: UploadTarget,
   file: { contentType: string; sizeBytes: number },
-  ttlSeconds: number
+  ttlSeconds: number,
+  pending = false
 ): Promise<{ url: string; requiredHeaders: Record<string, string> }> {
-  const extra = objectHeaders(core)
+  const extra = objectHeaders(core, pending)
   const kept: string[] = []
   for (const [name] of objectEntries(extra)) kept[kept.length] = name
   const command = withoutPutChecksum(
     new PutObjectCommand({
       ...objectInput(core, target, file.contentType),
       ContentLength: file.sizeBytes,
-      IfNoneMatch: '*'
+      IfNoneMatch: '*',
+      ...(pending && { Tagging: PENDING_TAG })
     })
   )
   const url = await verdictOf(
