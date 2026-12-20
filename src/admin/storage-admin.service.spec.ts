@@ -72,6 +72,17 @@ async function sent(send: jest.Mock): Promise<void> {
   }
 }
 
+/** The `operation` a library error reports about the call that failed. */
+async function operationOf(work: Promise<unknown>): Promise<unknown> {
+  return await work.then(
+    () => undefined,
+    (error: unknown) => {
+      const body = (error as { getResponse: () => unknown }).getResponse()
+      return (body as { error?: { details?: { operation?: unknown } } }).error?.details?.operation
+    }
+  )
+}
+
 async function codeOf(work: Promise<unknown>): Promise<unknown> {
   return await work.then(
     () => undefined,
@@ -321,6 +332,16 @@ describe('StorageAdminService.checkBucket', () => {
     await close()
   })
 
+  it('names the call in the error of a signal that is already aborted', async () => {
+    const { service, close } = await harness()
+    const controller = new AbortController()
+    controller.abort()
+    expect(await operationOf(service.checkBucket({ abortSignal: controller.signal }))).toBe(
+      'admin.checkBucket'
+    )
+    await close()
+  })
+
   it('refuses a signal that is already aborted before any request, and a value that is no signal', async () => {
     const { service, send, close } = await harness()
     const controller = new AbortController()
@@ -402,6 +423,30 @@ describe('StorageAdminService.listLifecycleRules', () => {
     const description = await service.listLifecycleRules()
     expect(description.rules.map((rule) => rule.id)).toEqual(['r1', 'r2'])
     expect(description.isComplete).toBe(false)
+    await close()
+  })
+
+  it('says a list of exactly maxRules rules is complete', async () => {
+    const list = [1, 2].map((n) => ({
+      ID: `r${String(n)}`,
+      Status: 'Enabled',
+      Expiration: { Days: n }
+    }))
+    const { service, close } = await harness(base, { maxRules: 2 }, rules(...list))
+    const description = await service.listLifecycleRules()
+    expect(description.rules).toHaveLength(2)
+    expect(description.isComplete).toBe(true)
+    await close()
+  })
+
+  it('refuses a signal that is already aborted before any request, naming the call', async () => {
+    const { service, send, close } = await harness()
+    const controller = new AbortController()
+    controller.abort()
+    expect(await operationOf(service.listLifecycleRules({ abortSignal: controller.signal }))).toBe(
+      'admin.listLifecycleRules'
+    )
+    expect(send).not.toHaveBeenCalled()
     await close()
   })
 

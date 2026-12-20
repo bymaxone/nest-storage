@@ -84,7 +84,7 @@ function whole(value: unknown, name: string, max: number, fallback: number): num
 /** The provider label, when one is given. */
 function label(value: unknown): StorageProviderName | undefined {
   if (value === undefined) return undefined
-  if (typeof value !== 'string' || !PROVIDER_NAMES.includes(value as StorageProviderName)) {
+  if (!PROVIDER_NAMES.includes(value as StorageProviderName)) {
     throw invalidAdminConfig('providerLabel must name a provider the library knows')
   }
   return value as StorageProviderName

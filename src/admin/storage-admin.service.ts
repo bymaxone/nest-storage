@@ -41,7 +41,7 @@ export class StorageAdminService {
   private inFlight: Promise<BucketProbe> | undefined
 
   constructor(
-    @Inject(BYMAX_STORAGE_OPTIONS) private readonly core: ResolvedBymaxStorageOptions,
+    @Inject(BYMAX_STORAGE_OPTIONS) core: ResolvedBymaxStorageOptions,
     @Inject(BYMAX_STORAGE_ADMIN_OPTIONS) private readonly admin: ResolvedAdminOptions,
     @Inject(StorageService) private readonly storage: StorageService,
     @Inject(BucketLifecycleService) private readonly lifecycle: BucketLifecycleService
@@ -75,7 +75,6 @@ export class StorageAdminService {
     const signal = readSignal(options)
     const context = { operation: 'admin.checkBucket' }
     throwIfAborted(signal, context)
-    if (!this.core.hasCredentials) return probeDown('not_configured')
     this.inFlight ??= this.sharedProbe()
     return await abortable(this.inFlight, signal, context)
   }
@@ -122,9 +121,7 @@ export class StorageAdminService {
 
   /** One `HeadBucket` under the module's own deadline, timed. */
   private async probe(): Promise<BucketProbe> {
-    const deadline = startDeadline(this.admin.probeTimeoutMs, undefined, {
-      operation: 'admin.checkBucket'
-    })
+    const deadline = startDeadline(this.admin.probeTimeoutMs, undefined, {})
     const started = hrtimeBigint()
     try {
       await verdictOf(this.storage.checkBucket(sendOptions(deadline.signal)))
