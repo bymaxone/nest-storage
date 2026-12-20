@@ -1,6 +1,7 @@
 /**
- * @fileoverview The projection of a provider lifecycle rule to a row: one case per shape the issue
- * names, and the rule that tag keys and values never reach the result.
+ * @fileoverview The projection of a provider lifecycle rule to a row: expiration by days or date,
+ * the actions of one rule, a prefix on the filter, on `And` or on the rule, tag-only and tagged
+ * filters, a disabled rule, and the invariant that tag keys and values never reach the result.
  * @layer admin
  */
 import type { BucketLifecycleRuleView } from '../server/interfaces/lifecycle-options.interface'
