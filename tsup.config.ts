@@ -10,7 +10,9 @@ import manifest from './package.json' with { type: 'json' }
  * externals because it carries zero dependencies (pure types and constants).
  */
 const server: Options = {
-  entry: { 'server/index': 'src/server/index.ts', 'uploads/index': 'src/uploads/index.ts' },
+  entry: { 'server/index': 'src/server/index.ts', 'uploads/index': 'src/uploads/index.ts',
+    'admin/index': 'src/admin/index.ts'
+  },
   format: ['esm'],
   // The package's own version, written in at build time: the contributor never reads a file at run time.
   define: { __PACKAGE_VERSION__: JSON.stringify(manifest.version) },
@@ -77,6 +79,7 @@ export default defineConfig([
   server,
   declarationsOf('server/index', 'src/server/index.ts'),
   declarationsOf('uploads/index', 'src/uploads/index.ts'),
+  declarationsOf('admin/index', 'src/admin/index.ts'),
   observability,
   shared
 ])

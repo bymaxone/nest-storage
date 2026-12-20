@@ -97,6 +97,7 @@ minimal.
 | `.`               | Server runtime: `BymaxStorageModule`, `StorageService`, `SignedUrlService`, `BucketLifecycleService`, `StorageCapabilitiesContributor`, `providerRecipes`, DI tokens, interfaces, `StorageException`, `NoOpUploadValidator`, `NoOpFileScanner` |
 | `./observability` | Optional: `StorageMetrics` (Prometheus metrics), `StorageHealthIndicator` (readiness of the bucket)                                                                                                                                            |
 | `./uploads`       | Optional: `BymaxStorageUploadsModule` and `UploadSessionService`, an upload a client sends straight to the bucket, held inside a scope                                                                                                         |
+| `./admin`         | Optional: `BymaxStorageAdminModule` and `StorageAdminService`, a read-only description of the configuration, the bucket and its lifecycle rules, for an operator surface                                                                       |
 | `./shared`        | Framework-free types (`UploadResult`, `ObjectMetadata`, `ListedObject`, `SignedUrlResult`, `StorageErrorResponse`) + `STORAGE_ERROR_CODES` + `StorageErrorCode` + the default MIME whitelists and the TTL and multipart default constants      |
 
 The root re-exports some `./shared` names for convenience; import the rest from the subpath.
@@ -857,6 +858,123 @@ providers.
 
 ---
 
+## 🛠️ Read-only administration (`./admin`)
+
+`StorageAdminService` answers three questions for an operator surface, and changes nothing: what the
+module is configured to do, whether the bucket answers, and which lifecycle rules it holds. It issues
+one `HeadBucket` and one `GetBucketLifecycleConfiguration`, and no other request. The module adds no
+controller and no guard, and keeps no state beyond the probe in flight.
+
+> **The module has no guard.** Put whatever route exposes it behind your own operator authentication.
+> `describeConfig()` describes the whole platform (bucket, endpoint host, key prefix, limits), not one
+> tenant: do not expose it to a tenant administrator.
+
+```typescript
+import { Controller, Get, Module, UseGuards, type CanActivate } from '@nestjs/common'
+import { BymaxStorageModule, type BymaxStorageModuleOptions } from '@bymax-one/nest-storage'
+import {
+  BymaxStorageAdminModule,
+  StorageAdminService,
+  type BucketProbe,
+  type LifecycleDescription,
+  type StorageConfigDescription
+} from '@bymax-one/nest-storage/admin'
+
+declare const storageOptions: BymaxStorageModuleOptions
+// Yours: the library has no authentication.
+declare class OperatorGuard implements CanActivate {
+  canActivate(): boolean
+}
+
+@Controller('operator/storage')
+@UseGuards(OperatorGuard)
+class StorageOperatorController {
+  constructor(private readonly admin: StorageAdminService) {}
+
+  @Get('config')
+  config(): StorageConfigDescription {
+    return this.admin.describeConfig()
+  }
+
+  @Get('bucket')
+  bucket(): Promise<BucketProbe> {
+    return this.admin.checkBucket()
+  }
+
+  @Get('lifecycle')
+  lifecycle(): Promise<LifecycleDescription> {
+    return this.admin.listLifecycleRules()
+  }
+}
+
+@Module({
+  imports: [
+    BymaxStorageModule.forRoot(storageOptions),
+    BymaxStorageAdminModule.forRoot({ providerLabel: 'minio' })
+  ],
+  controllers: [StorageOperatorController],
+  providers: [OperatorGuard]
+})
+class AppModule {}
+```
+
+### What each call returns
+
+- **`describeConfig()`** is synchronous, never touches the provider, and returns one frozen object. It
+  names each field it keeps; nothing is copied from the options by spreading. It never carries the
+  access key, the secret, the session token or the KMS key id: only whether each is set. The endpoint,
+  the public base URL and the CDN URL are reduced to their host (and port), without credentials, path
+  or query. `validation.mimeWhitelist` and `validation.maxSizeBytes` are `null` when nothing restricts
+  them, which is not the same as an empty list or zero. `provider` comes from a closed table of
+  endpoint host suffixes (`aws-s3`, `cloudflare-r2`, `backblaze-b2`, `digitalocean-spaces`, `wasabi`),
+  and is `other` for every other host; a self-hosted store has no suffix to match, so name it with
+  `providerLabel`.
+- **`checkBucket({ abortSignal })`** answers `{ status: 'up' | 'degraded', latencyMs }` when the bucket
+  answers (`degraded` above `degradedAboveMs`), and `{ status: 'down', reason }` otherwise, with a
+  `reason` of `not_configured`, `not_found`, `access_denied`, `region_mismatch`, `timeout`,
+  `unreachable` or `error`. A latency is given only for an answer. One probe runs at a time per
+  service: callers that arrive while it is in flight share its result. A caller's own `abortSignal` ends
+  that caller's wait with `STORAGE_REQUEST_ABORTED` and leaves the probe for the others.
+- **`listLifecycleRules({ abortSignal })`** returns `{ isSupported, rules, isComplete }`. A provider
+  without the lifecycle API gives `isSupported: false` and no rules; a bucket with no configuration
+  gives no rules and `isSupported: true`. Each rule keeps its order of actions (`expire`,
+  `expire_noncurrent`, `abort_incomplete_multipart`, `transition`, `remove_expired_delete_marker`, and
+  `other` for an action this version does not name), `isEnabled`, and `isOutsideKeyPrefix` for a rule
+  whose prefix lies outside your `keyPrefix`. A rule filtered by tag has `prefix: null` and
+  `hasTagFilter: true`; tag keys and values are never returned. The list is cut at `maxRules`, and
+  `isComplete` says whether it was. Any other failure keeps its existing error code.
+
+### Options
+
+| Option            | Default | Bound                                                                                          |
+| ----------------- | ------- | ---------------------------------------------------------------------------------------------- |
+| `probeTimeoutMs`  | 2000    | 1 to 2147483647                                                                                |
+| `degradedAboveMs` | 500     | 1 to 2147483647                                                                                |
+| `maxRules`        | 1000    | 1 to 1000                                                                                      |
+| `providerLabel`   | derived | `aws-s3`, `cloudflare-r2`, `backblaze-b2`, `digitalocean-spaces`, `wasabi`, `minio` or `other` |
+| `isGlobal`        | `false` |                                                                                                |
+
+A value outside its bound, `NaN` or a number that is not whole stops the boot with
+`STORAGE_INVALID_CONFIG`. `forRootAsync` takes `useFactory`, `useClass` or `useExisting`, typed by
+`BymaxStorageAdminModuleAsyncOptions`, `BymaxStorageAdminOptionsFactory` and
+`BymaxStorageAdminFactoryOptions`; `forRoot` takes `BymaxStorageAdminModuleOptions`, and
+`ResolvedAdminOptions` is what the `BYMAX_STORAGE_ADMIN_OPTIONS` token holds. `AdminReadOptions` types
+the argument of the two reads, and `BucketProbeFailure`, `LifecycleAction`, `LifecycleRuleSummary` and
+`StorageProviderName` type their results.
+
+Limits of the reads:
+
+- **`describeConfig()` is the configuration, not the provider.** It cannot tell you that the bucket
+  exists; `checkBucket()` can, for the moment of the probe.
+- **A probe that is `up` says the bucket answered `HeadBucket`**, not that a write would succeed.
+- **The read-only rule is a build gate** (`pnpm check:admin-readonly`) that reads the syntax of the
+  subpath: it refuses any member of the services other than `checkBucket` and `get`. It is a tripwire for
+  the routes it lists, not a proof.
+
+The end-to-end suite runs the lifecycle read against MinIO; it is not measured against other providers.
+
+---
+
 ## ✅ Validation
 
 ```typescript
@@ -1337,6 +1455,8 @@ No endpoint, bucket, credential, key prefix or key id reaches it.
 - **Complete or abort a multipart upload signed by `SignedUrlService`.** The client sends the part ETags
   to `completeUrl` and aborts with its own signed request ([Presigned Multipart](#presigned-multipart));
   `./uploads` completes and aborts its own.
+- **Guard the administration surface.** `./admin` adds no controller and no guard, and its
+  `describeConfig()` is platform-wide ([Read-only administration](#-read-only-administration-admin)).
 - **Keep quota counts or audit records.** Both are yours, behind `IUploadQuotaPolicy` and
   `IUploadAuditSink`.
 - **Make ACLs work everywhere.** `publicRead` fails on modern AWS S3 and is not measured on R2

@@ -29,6 +29,10 @@
       "types": "./dist/observability/index.d.ts",
       "default": "./dist/observability/index.mjs"
     },
+    "./admin": {
+      "types": "./dist/admin/index.d.ts",
+      "default": "./dist/admin/index.mjs"
+    },
     "./uploads": {
       "types": "./dist/uploads/index.d.ts",
       "default": "./dist/uploads/index.mjs"
@@ -49,11 +53,12 @@
     "check:function-length": "node scripts/check-function-length.mjs",
     "check:double-assertions": "node scripts/check-double-assertions.mjs",
     "check:trufflehog-version": "node scripts/check-trufflehog-version.mjs",
+    "check:admin-readonly": "node scripts/check-admin-readonly.mjs",
     "check:published": "node scripts/check-published-surface.mjs",
     "check:runtime": "node scripts/check-consumer-runtime.mjs",
     "clean": "rm -rf dist coverage",
     "format:check": "prettier --check .",
-    "lint": "eslint src && node --test scripts/check-dist-fresh.test.mjs && node --test scripts/check-mutation-directives.test.mjs && node --test scripts/git-env-isolation.test.mjs && node --test scripts/spec-teardown.test.mjs && node scripts/check-trufflehog-version.mjs && node --test scripts/check-trufflehog-version.test.mjs",
+    "lint": "eslint src && node scripts/check-admin-readonly.mjs && node --test scripts/check-admin-readonly.test.mjs && node --test scripts/check-dist-fresh.test.mjs && node --test scripts/check-mutation-directives.test.mjs && node --test scripts/git-env-isolation.test.mjs && node --test scripts/spec-teardown.test.mjs && node scripts/check-trufflehog-version.mjs && node --test scripts/check-trufflehog-version.test.mjs",
     "lint:fix": "eslint src --fix",
     "mutation": "stryker run",
     "mutation:full": "node -e \"require('node:fs').rmSync('reports/stryker-incremental.json',{force:true,recursive:true})\" && stryker run",

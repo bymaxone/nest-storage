@@ -65,6 +65,7 @@ const SUBPATHS = {
     'HEALTH_INDICATOR_METADATA',
     'STORAGE_HEALTH_INDICATOR_NAME'
   ],
+  './admin': ['BymaxStorageAdminModule', 'StorageAdminService', 'BYMAX_STORAGE_ADMIN_OPTIONS'],
   './uploads': [
     'BymaxStorageUploadsModule',
     'UploadSessionService',

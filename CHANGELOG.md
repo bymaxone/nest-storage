@@ -15,6 +15,11 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ### Added
 
+- The `@bymax-one/nest-storage/admin` subpath: `BymaxStorageAdminModule` and `StorageAdminService`, a read-only
+  description of the configuration (`describeConfig()`), of the bucket (`checkBucket()`, one `HeadBucket`, one probe in
+  flight at a time) and of its lifecycle rules (`listLifecycleRules()`, one `GetBucketLifecycleConfiguration`). It adds
+  no controller and no guard, and never returns a credential, a session token, a KMS key id or a tag. The options
+  `probeTimeoutMs`, `degradedAboveMs`, `maxRules` and `providerLabel`, and the `pnpm check:admin-readonly` gate.
 - `StorageCapabilitiesContributor`, registered by `BymaxStorageModule`, and `BYMAX_STORAGE_CAPABILITIES`: a host that
   runs `BymaxCoreModule` with capabilities enabled learns that this package is installed, at which version, and which of
   `storage`, `storage.cdn`, `storage.encryption`, `storage.validation` and `storage.scanning` its options switch on. No

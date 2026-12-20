@@ -17,7 +17,8 @@ export const EXCLUSIONS: readonly Exclusion[] = [
       'src/server/interfaces/index.ts',
       'src/observability/index.ts',
       'src/shared/index.ts',
-      'src/uploads/index.ts'
+      'src/uploads/index.ts',
+      'src/admin/index.ts'
     ]
   },
   {
@@ -27,21 +28,23 @@ export const EXCLUSIONS: readonly Exclusion[] = [
     files: [
       'src/server/interfaces/*.interface.ts',
       'src/shared/types/*.ts',
-      'src/uploads/interfaces/*.interface.ts'
+      'src/uploads/interfaces/*.interface.ts',
+      'src/admin/interfaces/*.interface.ts'
     ]
   }
 ]
 
 /** The package entries, files the closure must hold, and the exact number of files in it. */
 export const EXPECTED = {
-  entries: 4,
+  entries: 5,
   includes: [
     'src/server/index.ts',
     'src/observability/index.ts',
     'src/shared/index.ts',
-    'src/uploads/index.ts'
+    'src/uploads/index.ts',
+    'src/admin/index.ts'
   ],
-  shipped: 121
+  shipped: 132
 }
 
 /** The build copies no non-TypeScript file. */

@@ -7,7 +7,8 @@
     "paths": {
       "@bymax-one/nest-storage": ["./src/server/index.ts"],
       "@bymax-one/nest-storage/shared": ["./src/shared/index.ts"],
-      "@bymax-one/nest-storage/uploads": ["./src/uploads/index.ts"]
+      "@bymax-one/nest-storage/uploads": ["./src/uploads/index.ts"],
+      "@bymax-one/nest-storage/admin": ["./src/admin/index.ts"]
     }
   },
   "include": ["test/e2e/**/*.ts"],
