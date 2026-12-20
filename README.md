@@ -946,13 +946,13 @@ class AppModule {}
 
 ### Options
 
-| Option            | Default | Bound                                                                                          |
-| ----------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `probeTimeoutMs`  | 2000    | 1 to 2147483647                                                                                |
-| `degradedAboveMs` | 500     | 1 to 2147483647                                                                                |
-| `maxRules`        | 1000    | 1 to 1000                                                                                      |
-| `providerLabel`   | derived | `aws-s3`, `cloudflare-r2`, `backblaze-b2`, `digitalocean-spaces`, `wasabi`, `minio` or `other` |
-| `isGlobal`        | `false` |                                                                                                |
+| Option            | Default | Bound                             |
+| ----------------- | ------- | --------------------------------- |
+| `probeTimeoutMs`  | 2000    | 1 to 2147483647                   |
+| `degradedAboveMs` | 500     | 1 to 2147483647                   |
+| `maxRules`        | 1000    | 1 to 1000                         |
+| `providerLabel`   | derived | a provider name the library knows |
+| `isGlobal`        | `false` |                                   |
 
 A value outside its bound, `NaN` or a number that is not whole stops the boot with
 `STORAGE_INVALID_CONFIG`. `forRootAsync` takes `useFactory`, `useClass` or `useExisting`, typed by
