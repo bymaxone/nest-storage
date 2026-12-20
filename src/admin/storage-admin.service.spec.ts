@@ -393,7 +393,11 @@ describe('StorageAdminService.listLifecycleRules', () => {
   })
 
   it('cuts the list at maxRules and says it is not complete', async () => {
-    const list = [1, 2, 3].map((n) => ({ ID: `r${String(n)}`, Status: 'Enabled', Expiration: { Days: n } }))
+    const list = [1, 2, 3].map((n) => ({
+      ID: `r${String(n)}`,
+      Status: 'Enabled',
+      Expiration: { Days: n }
+    }))
     const { service, close } = await harness(base, { maxRules: 2 }, rules(...list))
     const description = await service.listLifecycleRules()
     expect(description.rules.map((rule) => rule.id)).toEqual(['r1', 'r2'])

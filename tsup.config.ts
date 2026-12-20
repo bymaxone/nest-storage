@@ -10,7 +10,9 @@ import manifest from './package.json' with { type: 'json' }
  * externals because it carries zero dependencies (pure types and constants).
  */
 const server: Options = {
-  entry: { 'server/index': 'src/server/index.ts', 'uploads/index': 'src/uploads/index.ts',
+  entry: {
+    'server/index': 'src/server/index.ts',
+    'uploads/index': 'src/uploads/index.ts',
     'admin/index': 'src/admin/index.ts'
   },
   format: ['esm'],
