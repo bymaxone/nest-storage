@@ -31,5 +31,6 @@ export type {
   LifecycleBucketOptions,
   ExpirationRuleInput,
   AbortMultipartRuleInput,
-  LifecycleRuleInput
+  LifecycleRuleInput,
+  LifecycleTagInput
 } from './lifecycle-options.interface'

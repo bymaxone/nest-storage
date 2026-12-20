@@ -866,18 +866,28 @@ was never confirmed. If the tag cannot be removed, `confirm` throws and the obje
 can still expire and the call can be repeated. A multipart upload is not tagged; abort it with
 `abortIncompleteMultipartDays`.
 
-The options are typed `AbandonedCleanupOptions`, and `provider` is an `AbandonedCleanupProvider`. The module never writes the rule. Build it with `abandonedUploadRule` from the same options, and install
-it yourself (the bucket's lifecycle is the host's) with `PutBucketLifecycleConfigurationCommand` or the
-provider's tooling. `BucketLifecycleService.upsert` cannot install it: its input has no tag filter, so
-a rule written through it would expire confirmed objects too. `PutBucketLifecycleConfiguration` replaces
-the whole configuration, so send the rules the bucket already has along with this one:
+The options are typed `AbandonedCleanupOptions`, and `provider` is an `AbandonedCleanupProvider`. The module never installs the rule on its own; the bucket's lifecycle is the host's. Install it with `BucketLifecycleService.upsert`, which merges it with the rules the bucket already has and keeps it inside `keyPrefix`. `abandonedUploadRuleInput` builds the input from the same options:
+
+```ts
+import { BucketLifecycleService } from '@bymax-one/nest-storage'
+import { abandonedUploadRuleInput } from '@bymax-one/nest-storage/uploads'
+
+await lifecycle.upsert(
+  abandonedUploadRuleInput(
+    { provider: 'aws-s3', expireAfterDays: 3 },
+    { id: 'abandoned-uploads', prefix: '' } // relative to your keyPrefix; empty is all of it
+  )
+)
+```
+
+`upsert` takes the tag as `tag: { key, value }` on an expiration rule (key 1 to 128 characters, value 0 to 256). A multipart-abort rule refuses a tag. For a provider's own tooling, `abandonedUploadRule` builds the provider-shaped rule instead; it takes the stored prefix (your `keyPrefix`, then the scope). `PutBucketLifecycleConfiguration` replaces every rule in the bucket, so prefer `upsert`, and send the rules the bucket already has if you use the raw call:
 
 ```ts
 import { abandonedUploadRule } from '@bymax-one/nest-storage/uploads'
 
 const rule = abandonedUploadRule(
   { provider: 'aws-s3', expireAfterDays: 3 },
-  { id: 'abandoned-uploads', prefix: 'tenants/' } // the stored prefix: your keyPrefix, then the scope
+  { id: 'abandoned-uploads', prefix: 'tenants/' }
 )
 ```
 
@@ -1760,8 +1770,9 @@ when reported.
   `CopyOptions`, `DeleteManyOptions`, `DeleteManyResult`, `FailedDeletion`, `SignedGetUrlOptions`,
   `SignedPutUrlOptions`, `MultipartUploadUrlsOptions`, `MultipartUploadUrlsResult`.
 - **Lifecycle:** `BucketLifecycleRule` (the provider's rule as stored), `BucketLifecycleRuleView` (what
-  `get()` returns), `LifecycleRuleInput` (`ExpirationRuleInput` or `AbortMultipartRuleInput`) and
-  `LifecycleBucketOptions` (`{ bucket? }`).
+  `get()` returns), `LifecycleRuleInput` (`ExpirationRuleInput` or `AbortMultipartRuleInput`),
+  `LifecycleTagInput` (`{ key, value }`, the tag filter of an expiration rule) and `LifecycleBucketOptions`
+  (`{ bucket? }`).
 - **Capabilities (main entry):** `StorageCapabilitiesContributor`, `BYMAX_STORAGE_CAPABILITIES` and the types
   `StorageCapabilityEntry`, `StorageCapabilityContribution` and `StorageCapabilityContributor`.
 - **Extension points:** `IUploadValidator`, `IFileScanner`, `FileScanResult`, and the helpers

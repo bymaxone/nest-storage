@@ -77,7 +77,8 @@ export type {
   LifecycleBucketOptions,
   ExpirationRuleInput,
   AbortMultipartRuleInput,
-  LifecycleRuleInput
+  LifecycleRuleInput,
+  LifecycleTagInput
 } from './interfaces'
 
 // Errors

@@ -17,7 +17,10 @@ note on each entry is the compatibility contract — read it, not the number.
 
 - `abandonedCleanup` on the uploads module, off by default: a single-`PUT` upload is tagged
   `bymax-upload=pending` when it is planned (the header is signed into the URL), `confirm` removes the tag, and
-  `abandonedUploadRule(options, { id, prefix })` builds the lifecycle rule that expires what is still tagged. Only
+  `abandonedUploadRuleInput(options, { id, prefix })` builds the input that `BucketLifecycleService.upsert` takes to
+  install the rule that expires what is still tagged (it merges with the bucket's other rules), and
+  `abandonedUploadRule(options, { id, prefix })` builds the provider-shaped rule. `upsert` takes an optional
+  `tag: { key, value }` on an expiration rule. Only
   `aws-s3` and `minio` are accepted as `provider`, and the boot refuses `expireAfterDays` that does not exceed the
   upload URL lifetime plus `confirmWindowSeconds`. **Apply to a derived backend:** additive and opt-in; nothing
   changes until the option is given. With it on, a client that sends a plan's `requiredHeaders` already sends the

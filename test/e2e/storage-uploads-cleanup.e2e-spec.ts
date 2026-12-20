@@ -13,12 +13,14 @@ import { Global, Module } from '@nestjs/common'
 import { Test, type TestingModule } from '@nestjs/testing'
 import {
   BYMAX_STORAGE_S3_CLIENT,
+  BucketLifecycleService,
   BymaxStorageModule,
   providerRecipes,
   STORAGE_ERROR_CODES
 } from '@bymax-one/nest-storage'
 import {
   abandonedUploadRule,
+  abandonedUploadRuleInput,
   BYMAX_STORAGE_UPLOADS_AUDIT_SINK,
   BymaxStorageUploadsModule,
   UploadSessionService,
@@ -147,5 +149,19 @@ describe('Storage E2E — cleanup of unconfirmed uploads', () => {
         })
       )
     ).resolves.toBeDefined()
+  })
+
+  it('installs the rule through upsert and keeps the rules already in the bucket', async () => {
+    const lifecycle = moduleRef.get(BucketLifecycleService)
+    await lifecycle.upsert({ id: 'keep-me', prefix: 'scratch/', expirationDays: 30 })
+    await lifecycle.upsert(
+      abandonedUploadRuleInput(CLEANUP, { id: 'abandoned-uploads', prefix: '' })
+    )
+    const rules = await lifecycle.get()
+    expect(rules.map((rule) => rule.ID).sort()).toEqual(['abandoned-uploads', 'keep-me'])
+    const installed = rules.find((rule) => rule.ID === 'abandoned-uploads')
+    expect(installed).not.toHaveProperty('isOutsideKeyPrefix')
+    expect(installed?.Filter?.And?.Tags).toEqual([{ Key: 'bymax-upload', Value: 'pending' }])
+    expect(installed?.Expiration?.Days).toBe(3)
   })
 })

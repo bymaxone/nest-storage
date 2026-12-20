@@ -20,7 +20,7 @@ const BUDGETS = [
   {
     name: 'server (NestJS module + AWS SDK externals)',
     path: 'dist/server/index.mjs',
-    brotli: 42_316
+    brotli: 42_548
   },
   {
     name: 'observability (metrics contributor + readiness indicator)',
@@ -30,12 +30,12 @@ const BUDGETS = [
   {
     name: 'uploads (scoped upload session, with the chunks it shares with the server entry)',
     path: 'dist/uploads/index.mjs',
-    brotli: 28_201
+    brotli: 28_245
   },
   {
     name: 'admin (read-only description, with the chunks it shares with the server entry)',
     path: 'dist/admin/index.mjs',
-    brotli: 36_496
+    brotli: 36_696
   },
   { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 3_500 }
 ]
