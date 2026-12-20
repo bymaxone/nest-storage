@@ -867,8 +867,10 @@ can still expire and the call can be repeated. A multipart upload is not tagged;
 `abortIncompleteMultipartDays`.
 
 The options are typed `AbandonedCleanupOptions`, and `provider` is an `AbandonedCleanupProvider`. The module never writes the rule. Build it with `abandonedUploadRule` from the same options, and install
-it yourself (the bucket's lifecycle is the host's), for instance with `BucketLifecycleService` or the
-provider's tooling:
+it yourself (the bucket's lifecycle is the host's) with `PutBucketLifecycleConfigurationCommand` or the
+provider's tooling. `BucketLifecycleService.upsert` cannot install it: its input has no tag filter, so
+a rule written through it would expire confirmed objects too. `PutBucketLifecycleConfiguration` replaces
+the whole configuration, so send the rules the bucket already has along with this one:
 
 ```ts
 import { abandonedUploadRule } from '@bymax-one/nest-storage/uploads'

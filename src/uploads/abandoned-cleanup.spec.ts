@@ -77,7 +77,27 @@ describe('abandonedCleanup options', () => {
     ).toBe(4)
   })
 
-  it('reads each field once and refuses an object that throws on read', () => {
+  it('reads each field exactly once', () => {
+    const reads = { provider: 0, expireAfterDays: 0, confirmWindowSeconds: 0 }
+    const counted = {
+      get provider(): string {
+        reads.provider += 1
+        return 'aws-s3'
+      },
+      get expireAfterDays(): number {
+        reads.expireAfterDays += 1
+        return 4
+      },
+      get confirmWindowSeconds(): number {
+        reads.confirmWindowSeconds += 1
+        return 0
+      }
+    }
+    resolveAbandonedCleanup(counted)
+    expect(reads).toEqual({ provider: 1, expireAfterDays: 1, confirmWindowSeconds: 1 })
+  })
+
+  it('refuses an object that throws on read', () => {
     const trap = Object.defineProperty({}, 'provider', {
       get: () => {
         throw new Error('boom')
