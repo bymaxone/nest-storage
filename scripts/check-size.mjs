@@ -8,9 +8,10 @@ import { brotliCompressSync, constants as zlibConstants } from 'node:zlib'
  * Brotli-compressed bundle budgets in bytes (never gzip). The server entry
  * carries the full NestJS module surface; the AWS SDK is a peer dependency and
  * stays external, so the shipped bundle is library code only. The shared entry
- * is types and constants. The ESM build is measured, at maximum brotli quality. The server, observability and uploads ceilings are the measured size plus 30 B;
+ * is types and constants. The ESM build is measured, at maximum brotli quality. The server, observability, uploads and admin ceilings are the measured size plus 30 B;
  * an entry is counted with every chunk it imports, each compressed by itself. Brotli size does not follow source length here, so a ceiling is measured again after any
  * source change, a shorter one included.
+ * The server and uploads closures share chunks with the admin entry. The seams between those chunks, not admin code, account for their raw size (server 187 539 B, uploads 122 456 B); the server closure holds no admin source.
  * The server entry's last 474 B (measured 40 332) are the capability contributor: the metadata marker a host reads, the closed
  * list of five names, the per-name enabled flags, and the frozen contribution built once at construction with the package
  * version the build writes in.
@@ -19,7 +20,7 @@ const BUDGETS = [
   {
     name: 'server (NestJS module + AWS SDK externals)',
     path: 'dist/server/index.mjs',
-    brotli: 40_362
+    brotli: 42_316
   },
   {
     name: 'observability (metrics contributor + readiness indicator)',
@@ -29,7 +30,12 @@ const BUDGETS = [
   {
     name: 'uploads (scoped upload session, with the chunks it shares with the server entry)',
     path: 'dist/uploads/index.mjs',
-    brotli: 27_136
+    brotli: 27_551
+  },
+  {
+    name: 'admin (read-only description, with the chunks it shares with the server entry)',
+    path: 'dist/admin/index.mjs',
+    brotli: 36_496
   },
   { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 3_500 }
 ]

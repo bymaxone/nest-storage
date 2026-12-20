@@ -19,10 +19,12 @@
     "src/observability/**/*.ts",
     "src/shared/**/*.ts",
     "src/uploads/**/*.ts",
+    "src/admin/**/*.ts",
     "!src/**/*.spec.ts",
     "!src/**/index.ts",
     "!src/server/interfaces/**",
     "!src/uploads/interfaces/**",
+    "!src/admin/interfaces/**",
     "!src/shared/types/**"
   ],
   "thresholds": {
