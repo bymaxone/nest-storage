@@ -164,4 +164,31 @@ describe('Storage E2E — cleanup of unconfirmed uploads', () => {
     expect(installed?.Filter?.And?.Tags).toEqual([{ Key: 'bymax-upload', Value: 'pending' }])
     expect(installed?.Expiration?.Days).toBe(3)
   })
+
+  it('stores a tag with no prefix, on a module with no keyPrefix, as a plain Tag filter', async () => {
+    const bare = await Test.createTestingModule({
+      imports: [
+        BymaxStorageModule.forRoot(
+          providerRecipes.minio({
+            endpoint: minio.endpoint,
+            bucket: minio.bucket,
+            accessKeyId: minio.accessKeyId,
+            secretAccessKey: minio.secretAccessKey
+          })
+        )
+      ]
+    }).compile()
+    await bare.init()
+    try {
+      const lifecycle = bare.get(BucketLifecycleService)
+      await lifecycle.upsert(
+        abandonedUploadRuleInput(CLEANUP, { id: 'abandoned-everywhere', prefix: '' })
+      )
+      const installed = (await lifecycle.get()).find((rule) => rule.ID === 'abandoned-everywhere')
+      expect(installed?.Filter).toEqual({ Tag: { Key: 'bymax-upload', Value: 'pending' } })
+      await lifecycle.remove('abandoned-everywhere')
+    } finally {
+      await bare.close()
+    }
+  })
 })

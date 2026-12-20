@@ -83,6 +83,20 @@ describe('BucketLifecycleService.upsert, tag-filtered expiration rules', () => {
     ])
   })
 
+  it('stores a tag with no prefix as a plain Tag filter, since And needs two predicates', async () => {
+    const { service, send } = makeService()
+    send.mockResolvedValueOnce({ Rules: [] }).mockResolvedValueOnce({})
+    await service.upsert({ ...tagged, prefix: '' })
+    expect(written(send)).toEqual([
+      {
+        ID: 'abandoned',
+        Status: 'Enabled',
+        Filter: { Tag: { Key: 'bymax-upload', Value: 'pending' } },
+        Expiration: { Days: 3 }
+      }
+    ])
+  })
+
   it('keeps a host rule that has its own And and Tag filter, byte for byte', async () => {
     const { service, send } = makeService()
     const theirs: LifecycleRule[] = [
@@ -190,7 +204,7 @@ describe('BucketLifecycleService.upsert, tag-filtered expiration rules', () => {
   ])('refuses %s', async (_name, tag) => {
     const { service, send } = makeService()
     expect(await reasonOf(service.upsert(loose({ ...tagged, tag })))).toBe(
-      'A tag key must be a string of 1 to 128 characters'
+      'A tag key is a string of 1 to 128 characters'
     )
     expect(send).not.toHaveBeenCalled()
   })
@@ -202,7 +216,7 @@ describe('BucketLifecycleService.upsert, tag-filtered expiration rules', () => {
   ])('refuses %s', async (_name, tag) => {
     const { service } = makeService()
     expect(await reasonOf(service.upsert(loose({ ...tagged, tag })))).toBe(
-      'A tag value must be a string of at most 256 characters'
+      'A tag value is a string of up to 256 characters'
     )
   })
 
@@ -217,7 +231,7 @@ describe('BucketLifecycleService.upsert, tag-filtered expiration rules', () => {
   it('refuses a tag that is not an object', async () => {
     const { service } = makeService()
     expect(await reasonOf(service.upsert(loose({ ...tagged, tag: 'bymax' })))).toBe(
-      'A tag key must be a string of 1 to 128 characters'
+      'A tag key is a string of 1 to 128 characters'
     )
   })
 

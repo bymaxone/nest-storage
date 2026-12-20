@@ -74,16 +74,25 @@ function ruleInvalid(reason: string): StorageException {
 const MAX_TAG_KEY_LENGTH = 128
 const MAX_TAG_VALUE_LENGTH = 256
 
+/**
+ * The filter of a tagged expiration rule. S3 documents `And` as a logical AND of two or more
+ * predicates, so a tag with no prefix to pair it with is a plain `Tag` filter.
+ */
+function taggedFilter(
+  prefix: string,
+  tag: { Key: string; Value: string }
+): BucketLifecycleRule['Filter'] {
+  return prefix ? { And: { Prefix: prefix, Tags: [tag] } } : { Tag: tag }
+}
+
 /** A tag filter is a key of 1 to 128 characters and a value of 0 to 256, both strings (the S3 limits). */
 function assertTag(tag: { key?: unknown; value?: unknown }): { Key: string; Value: string } {
   const { key, value } = tag
   if (typeof key !== 'string' || key.length < 1 || key.length > MAX_TAG_KEY_LENGTH) {
-    throw ruleInvalid(`A tag key must be a string of 1 to ${toText(MAX_TAG_KEY_LENGTH)} characters`)
+    throw ruleInvalid(`A tag key is a string of 1 to ${toText(MAX_TAG_KEY_LENGTH)} characters`)
   }
   if (typeof value !== 'string' || value.length > MAX_TAG_VALUE_LENGTH) {
-    throw ruleInvalid(
-      `A tag value must be a string of at most ${toText(MAX_TAG_VALUE_LENGTH)} characters`
-    )
+    throw ruleInvalid(`A tag value is a string of up to ${toText(MAX_TAG_VALUE_LENGTH)} characters`)
   }
   return { Key: key, Value: value }
 }
@@ -351,10 +360,7 @@ export class BucketLifecycleService {
     return {
       ID: id,
       Status: 'Enabled',
-      Filter:
-        tag === undefined
-          ? { Prefix: prefix }
-          : { And: { Prefix: prefix, Tags: [assertTag(tag)] } },
+      Filter: tag === undefined ? { Prefix: prefix } : taggedFilter(prefix, assertTag(tag)),
       Expiration: { Days: rule.expirationDays }
     }
   }
