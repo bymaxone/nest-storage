@@ -13,6 +13,8 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-21
+
 ### Added
 
 - `abandonedCleanup` on the uploads module, off by default: a single-`PUT` upload is tagged
@@ -1763,4 +1765,5 @@ have regressed from. They are kept because the reasoning is worth having.
 [1.3.1]: https://github.com/bymaxone/nest-storage/compare/v1.3.0...v1.3.1
 [1.3.2]: https://github.com/bymaxone/nest-storage/compare/v1.3.1...v1.3.2
 [1.3.3]: https://github.com/bymaxone/nest-storage/compare/v1.3.2...v1.3.3
-[Unreleased]: https://github.com/bymaxone/nest-storage/compare/v1.3.3...HEAD
+[1.3.4]: https://github.com/bymaxone/nest-storage/compare/v1.3.3...v1.3.4
+[Unreleased]: https://github.com/bymaxone/nest-storage/compare/v1.3.4...HEAD
