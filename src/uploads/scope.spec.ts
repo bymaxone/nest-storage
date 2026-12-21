@@ -57,9 +57,7 @@ describe('readScope', () => {
   })
 
   it.each([[undefined], [null], ['a']])('refuses a scope that is %s', (scope) => {
-    expect(refusal(() => readScope(scope)).code).toBe(
-      STORAGE_ERROR_CODES.STORAGE_SCOPE_INVALID
-    )
+    expect(refusal(() => readScope(scope)).code).toBe(STORAGE_ERROR_CODES.STORAGE_SCOPE_INVALID)
   })
 
   it('refuses a scope whose prefix throws on read, keeping the error as the cause only', () => {
