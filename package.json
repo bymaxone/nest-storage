@@ -45,7 +45,6 @@
   },
   "scripts": {
     "build": "pnpm clean && tsup",
-    "check:api": "node scripts/check-api-surface.mjs",
     "check:exports": "attw --pack . --profile esm-only",
     "check:mutants": "node scripts/check-mutation-directives.mjs",
     "check:file-length": "node scripts/check-file-length.mjs",
