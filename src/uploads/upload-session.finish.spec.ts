@@ -236,7 +236,17 @@ describe('confirm with the cleanup of unconfirmed uploads on', () => {
     expect(inputs()[1]).toEqual({ Bucket: 'bucket', Key: `app/${KEY}` })
   })
 
-  it('keeps the tag, so the object can still expire, when the object is refused', async () => {
+  it('keeps the object and its tag, so it can still expire, when the quota cannot be asked', async () => {
+    const check = (): UploadQuotaAnswer => {
+      throw new Error('down')
+    }
+    const { service, sent } = setup({}, { check }, true, cleanup)
+    const error = await refusal(service.confirm(confirm()))
+    expect(error.code).toBe(STORAGE_ERROR_CODES.STORAGE_QUOTA_UNAVAILABLE)
+    expect(sent()).toEqual(['HeadObject'])
+  })
+
+  it('keeps the tag of an object that is not there, and removes nothing', async () => {
     const { service, sent } = setup({ HeadObjectCommand: NOT_FOUND }, undefined, true, cleanup)
     await refusal(service.confirm(confirm()))
     expect(sent()).toEqual(['HeadObject'])
