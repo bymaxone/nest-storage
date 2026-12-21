@@ -44,7 +44,7 @@ export const EXPECTED = {
     'src/uploads/index.ts',
     'src/admin/index.ts'
   ],
-  shipped: 132
+  shipped: 134
 }
 
 /** The build copies no non-TypeScript file. */

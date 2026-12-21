@@ -161,6 +161,27 @@ describe('begin', () => {
     })
   })
 
+  it('tags the object as unconfirmed, and signs the tag, only when the cleanup is on', async () => {
+    const cleanup = {
+      provider: 'aws-s3',
+      expireAfterDays: 3,
+      confirmWindowSeconds: 86_400
+    } as const
+    const off = await setup().service.begin(single())
+    expect(off).not.toHaveProperty('requiredHeaders.x-amz-tagging')
+    expect(presign.mock.lastCall?.[1]).not.toHaveProperty('input.Tagging')
+
+    const on = await setup({ uploads: { abandonedCleanup: cleanup } }).service.begin(single())
+    expect(on).toMatchObject({ requiredHeaders: { 'x-amz-tagging': 'bymax-upload=pending' } })
+    expect(presign.mock.lastCall?.[1]).toMatchObject({ input: { Tagging: 'bymax-upload=pending' } })
+    const options = presign.mock.lastCall?.[2] as {
+      signableHeaders: Set<string>
+      unhoistableHeaders: Set<string>
+    }
+    expect(options.signableHeaders.has('x-amz-tagging')).toBe(true)
+    expect(options.unhoistableHeaders.has('x-amz-tagging')).toBe(true)
+  })
+
   it('opens a multipart upload and signs its first parts', async () => {
     const { service, send } = setup()
     const plan = await service.begin(many())

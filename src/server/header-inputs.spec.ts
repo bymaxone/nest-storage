@@ -122,6 +122,8 @@ const NOT_HEADER: Record<string, string> = {
   'LifecycleBucketOptions.bucket': 'bucket name, resolved into the request path or host by the SDK',
   'ExpirationRuleInput.id': 'lifecycle rule id, sent in an XML body',
   'ExpirationRuleInput.prefix': 'lifecycle rule prefix, sent in an XML body',
+  'LifecycleTagInput.key': 'lifecycle tag key, sent in an XML body',
+  'LifecycleTagInput.value': 'lifecycle tag value, sent in an XML body',
   'AbortMultipartRuleInput.id': 'lifecycle rule id, sent in an XML body',
   'AbortMultipartRuleInput.prefix': 'lifecycle rule prefix, sent in an XML body'
 }

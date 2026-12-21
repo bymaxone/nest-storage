@@ -13,6 +13,20 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ## [Unreleased]
 
+### Added
+
+- `abandonedCleanup` on the uploads module, off by default: a single-`PUT` upload is tagged
+  `bymax-upload=pending` when it is planned (the header is signed into the URL), `confirm` removes that tag alone (it reads the tags first and writes the others back, so it needs
+  `s3:GetObjectTagging` as well as the put and delete permissions), and
+  `abandonedUploadRuleInput(options, { id, prefix })` builds the input that `BucketLifecycleService.upsert` takes to
+  install the rule that expires what is still tagged (it merges with the bucket's other rules), and
+  `abandonedUploadRule(options, { id, prefix })` builds the provider-shaped rule. `upsert` takes an optional
+  `tag: { key, value }` on an expiration rule. Only
+  `aws-s3` and `minio` are accepted as `provider`, and the boot refuses `expireAfterDays` that does not exceed the
+  upload URL lifetime plus `confirmWindowSeconds`. **Apply to a derived backend:** additive and opt-in; nothing
+  changes until the option is given. With it on, a client that sends a plan's `requiredHeaders` already sends the
+  tag; one that builds its own headers must add `x-amz-tagging`.
+
 ## [1.3.3] - 2026-12-20
 
 ### Added

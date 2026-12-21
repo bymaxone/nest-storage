@@ -833,6 +833,7 @@ it answers an `UploadQuotaAnswer`: `{ ok: true }`, or `{ ok: false, usedBytes, l
 | `uploadTtlSeconds`          | 900                             | 1 to `signedUrls.maxTtlSeconds` |
 | `maxPartsPerRequest`        | 100                             | 1 to 1000                       |
 | `quota`                     | none                            | an object with `check`          |
+| `abandonedCleanup`          | off                             | see below                       |
 | `timeoutMs`                 | the module's `requestTimeoutMs` | `0` (no deadline) to 2147483647 |
 | `isGlobal`                  | `false`                         |                                 |
 
@@ -844,6 +845,84 @@ holds.
 `BymaxStorageUploadsModuleAsyncOptions`, `BymaxStorageUploadsOptionsFactory` and
 `BymaxStorageUploadsFactoryOptions`; `forRoot` takes `BymaxStorageUploadsModuleOptions`, and
 `ResolvedUploadsOptions` is what the `BYMAX_STORAGE_UPLOADS_OPTIONS` token holds.
+
+### Cleaning up uploads that are never confirmed
+
+A single-`PUT` upload the host never confirms leaves an object behind. `abandonedCleanup` is an opt-in
+way to have the store expire it, and it is off unless you give it:
+
+```ts
+import { BymaxStorageUploadsModule } from '@bymax-one/nest-storage/uploads'
+
+BymaxStorageUploadsModule.forRoot({
+  abandonedCleanup: { provider: 'aws-s3', expireAfterDays: 3 } // confirmWindowSeconds defaults to 86400
+})
+```
+
+With it on, `begin` signs the header `x-amz-tagging: bymax-upload=pending` into the upload URL, so the
+object is stored with that tag and a client cannot drop or change it. `confirm` removes the tag once the
+object is accepted. A lifecycle rule that expires objects still carrying the tag then removes only what
+was never confirmed. If the tag cannot be removed, `confirm` throws and the object keeps its tag, so it
+can still expire and the call can be repeated. A multipart upload is not tagged; abort it with
+`abortIncompleteMultipartDays`.
+
+The options are typed `AbandonedCleanupOptions`, and `provider` is an `AbandonedCleanupProvider`. The module never installs the rule on its own; the bucket's lifecycle is the host's. Install it with `BucketLifecycleService.upsert`, which merges it with the rules the bucket already has and keeps it inside `keyPrefix`. `abandonedUploadRuleInput` builds the input from the same options:
+
+```ts
+import { BucketLifecycleService } from '@bymax-one/nest-storage'
+import { abandonedUploadRuleInput } from '@bymax-one/nest-storage/uploads'
+
+await lifecycle.upsert(
+  abandonedUploadRuleInput(
+    { provider: 'aws-s3', expireAfterDays: 3 },
+    { id: 'abandoned-uploads', prefix: '' } // relative to your keyPrefix; empty is all of it
+  )
+)
+```
+
+`upsert` takes the tag as `tag: { key, value }` on an expiration rule (key 1 to 128 characters, value 0 to 256). A multipart-abort rule refuses a tag. For a provider's own tooling, `abandonedUploadRule` builds the provider-shaped rule instead; it takes the stored prefix (your `keyPrefix`, then the scope). `PutBucketLifecycleConfiguration` replaces every rule in the bucket, so prefer `upsert`, and send the rules the bucket already has if you use the raw call:
+
+```ts
+import { abandonedUploadRule } from '@bymax-one/nest-storage/uploads'
+
+const rule = abandonedUploadRule(
+  { provider: 'aws-s3', expireAfterDays: 3 },
+  { id: 'abandoned-uploads', prefix: 'tenants/' }
+)
+```
+
+The rule filters on the prefix and the tag together, so it stays inside the module's `keyPrefix`.
+
+- **`provider` is your assertion.** A value outside `AbandonedCleanupProvider` stops the boot
+  with `STORAGE_INVALID_CONFIG`. Naming `aws-s3` while the endpoint is R2, B2, Spaces or Wasabi is
+  unsupported: the tag may be dropped or refused, so either nothing is cleaned or uploads fail.
+- **`expireAfterDays` must exceed the URL lifetime plus `confirmWindowSeconds`**, counted in days and
+  rounded up: an object is expired from the day it was written, so a rule shorter than that could remove an
+  upload the host is still about to confirm. The boot refuses a value that does not.
+- **Never run instances with and without the option side by side.** `begin` on an instance that has it
+  tags the upload, and `confirm` removes the tag only on an instance that has it. An upload that crosses
+  that line is confirmed and stays tagged, and a rule installed later expires it. Replace every instance
+  in one step rather than a rolling deploy, and remove the rule before turning the option off.
+- **The credential needs tagging permissions.** The upload carries a tag and `confirm` removes it, so the
+  credential needs `s3:GetObjectTagging`, `s3:PutObjectTagging` and `s3:DeleteObjectTagging` on the bucket.
+  `confirm` removes only that tag and writes the others back as they were; it reads the tags and then
+  writes them, so a tag a host adds between the two calls can be lost. A tag set the provider answers
+  in a shape that is not a list of key and value strings makes `confirm` fail with `STORAGE_PROVIDER_ERROR`, so
+  the failure is seen and the call can be repeated, instead of `confirm` answering as done while the object is
+  still marked for expiry.
+- **Expiry is asynchronous.** The store gives no time for it. Where the tag is gone when the rule runs, the
+  object stays; where `confirm` runs after expiry, it answers `STORAGE_OBJECT_NOT_FOUND`.
+
+| Provider            | Tag on upload and tag filter in a rule                                              | Source                                                                                                                                                                              |
+| ------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AWS S3              | documented                                                                          | [filters](https://docs.aws.amazon.com/AmazonS3/latest/userguide/intro-lifecycle-filters.html), [tagging](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-tagging.html) |
+| MinIO               | measured against the pinned image in the end-to-end suite, apart from expiry itself | the suite                                                                                                                                                                           |
+| Cloudflare R2       | not supported: object tagging is not implemented                                    | [S3 API](https://developers.cloudflare.com/r2/api/s3/api/)                                                                                                                          |
+| Backblaze B2        | not supported: `x-amz-tagging` is rejected                                          | [S3-compatible API](https://www.backblaze.com/docs/cloud-storage-s3-compatible-api)                                                                                                 |
+| DigitalOcean Spaces | not supported: no tag-based rules                                                   | [S3 compatibility](https://docs.digitalocean.com/products/spaces/reference/s3-compatibility/)                                                                                       |
+| Wasabi              | not documented: rules filter by prefix and size                                     | [lifecycle](https://docs.wasabi.com/docs/lifecycle.md)                                                                                                                              |
+
+The expiry itself is not measured, since the store's smallest unit is a day.
 
 Limits of the reads:
 
@@ -1696,8 +1775,9 @@ when reported.
   `CopyOptions`, `DeleteManyOptions`, `DeleteManyResult`, `FailedDeletion`, `SignedGetUrlOptions`,
   `SignedPutUrlOptions`, `MultipartUploadUrlsOptions`, `MultipartUploadUrlsResult`.
 - **Lifecycle:** `BucketLifecycleRule` (the provider's rule as stored), `BucketLifecycleRuleView` (what
-  `get()` returns), `LifecycleRuleInput` (`ExpirationRuleInput` or `AbortMultipartRuleInput`) and
-  `LifecycleBucketOptions` (`{ bucket? }`).
+  `get()` returns), `LifecycleRuleInput` (`ExpirationRuleInput` or `AbortMultipartRuleInput`),
+  `LifecycleTagInput` (`{ key, value }`, the tag filter of an expiration rule) and `LifecycleBucketOptions`
+  (`{ bucket? }`).
 - **Capabilities (main entry):** `StorageCapabilitiesContributor`, `BYMAX_STORAGE_CAPABILITIES` and the types
   `StorageCapabilityEntry`, `StorageCapabilityContribution` and `StorageCapabilityContributor`.
 - **Extension points:** `IUploadValidator`, `IFileScanner`, `FileScanResult`, and the helpers

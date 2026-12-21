@@ -87,6 +87,7 @@ import { quotaRefusal } from './upload-quota'
 import {
   ask,
   assemble,
+  clearPendingTag,
   drop,
   lookUp,
   openUpload,
@@ -317,7 +318,7 @@ export class UploadSessionService {
         trail,
         () => given.abortSignal,
         prepare,
-        async (upload) => await verdictOf(this.accept(upload, upload.expected))
+        async (upload) => await verdictOf(this.settle(upload))
       )
     )
   }
@@ -594,7 +595,14 @@ export class UploadSessionService {
       async () =>
         await verdictOf(
           abortable(
-            presignPut(client, this.core, target, file, ttl),
+            presignPut(
+              client,
+              this.core,
+              target,
+              file,
+              ttl,
+              this.options.abandonedCleanup !== undefined
+            ),
             file.deadline.signal,
             file.details
           )
@@ -644,6 +652,15 @@ export class UploadSessionService {
     const request = { scope: { prefix: object.prefix }, key: object.key, sizeBytes, phase }
     const refusal = await verdictOf(quotaRefusal(this.options.quota, request, object.deadline))
     if (refusal !== undefined) throw refusal
+  }
+
+  /** Accepts the object, then ends its eligibility for the cleanup of unconfirmed uploads. */
+  private async settle(upload: Checked & { expected: ExpectedUpload }): Promise<ConfirmedUpload> {
+    const stored = await verdictOf(this.accept(upload, upload.expected))
+    if (this.options.abandonedCleanup !== undefined) {
+      await verdictOf(clearPendingTag(this.s3Provider.getClient(), upload))
+    }
+    return stored
   }
 
   /** The stored object, once it is what was declared and within the quota; otherwise it is deleted. */

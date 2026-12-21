@@ -33,8 +33,21 @@ export interface ExpirationRuleInput {
   prefix: string
   /** Days after creation until an object under the prefix expires. A positive integer. */
   expirationDays: number
+  /**
+   * Narrows the rule to objects carrying this tag, next to the prefix. With a tag the prefix may be
+   * empty, which means the module's whole namespace.
+   */
+  tag?: LifecycleTagInput
   /** A rule is an expiration or an abort rule, never both. */
   abortIncompleteMultipartDays?: never
+}
+
+/** An object tag a lifecycle rule filters on. */
+export interface LifecycleTagInput {
+  /** The tag key, a non-empty string. */
+  key: string
+  /** The tag value, a string. */
+  value: string
 }
 
 /**
@@ -51,6 +64,8 @@ export interface AbortMultipartRuleInput {
   prefix: string
   /** Days after an upload starts until it is aborted. A positive integer. */
   abortIncompleteMultipartDays: number
+  /** A multipart-abort rule never filters on a tag. */
+  tag?: never
   /** A rule is an expiration or an abort rule, never both. */
   expirationDays?: never
 }

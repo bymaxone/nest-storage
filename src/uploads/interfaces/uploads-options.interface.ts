@@ -5,6 +5,29 @@
 import type { ModuleMetadata, Type } from '@nestjs/common'
 import type { IUploadQuotaPolicy } from './upload-write.interface'
 
+/** The providers the cleanup of abandoned uploads may name. */
+export type AbandonedCleanupProvider = 'aws-s3' | 'minio'
+
+/**
+ * Opt-in cleanup of a single-`PUT` upload the host never confirms. Each such upload is tagged
+ * `bymax-upload=pending` when it is planned and `confirm` removes the tag, so a lifecycle rule that
+ * expires objects carrying the tag removes only what was never confirmed.
+ */
+export interface AbandonedCleanupOptions {
+  /**
+   * The provider the endpoint belongs to, as the host asserts it. Only the providers whose tagging
+   * was measured or documented are accepted; anything else is refused at boot.
+   */
+  provider: AbandonedCleanupProvider
+  /** Days after which the lifecycle rule expires an object still tagged; at least 1. */
+  expireAfterDays: number
+  /**
+   * Longest time the host may take between the `PUT` and `confirm`, in seconds: 0 to 31 536 000.
+   * Default 86 400. `expireAfterDays` must exceed the days that `uploadTtlSeconds` plus this take.
+   */
+  confirmWindowSeconds?: number
+}
+
 /** Options of `BymaxStorageUploadsModule.forRoot`. Every one has a default. */
 export interface BymaxStorageUploadsModuleOptions {
   /** Registers the module globally. Default `false`. */
@@ -33,6 +56,8 @@ export interface BymaxStorageUploadsModuleOptions {
   maxPartsPerRequest?: number
   /** The quota rule of the host; none when absent. */
   quota?: IUploadQuotaPolicy
+  /** Cleanup of single-`PUT` uploads that are never confirmed; off when absent. */
+  abandonedCleanup?: AbandonedCleanupOptions
 }
 
 /** The options a factory of `forRootAsync` returns: `isGlobal` belongs on the descriptor. */
@@ -64,4 +89,12 @@ export interface ResolvedUploadsOptions {
   uploadTtlSeconds: number
   maxPartsPerRequest: number
   quota: IUploadQuotaPolicy | undefined
+  abandonedCleanup?: ResolvedAbandonedCleanup | undefined
+}
+
+/** The cleanup options with the default applied. */
+export interface ResolvedAbandonedCleanup {
+  readonly provider: AbandonedCleanupProvider
+  readonly expireAfterDays: number
+  readonly confirmWindowSeconds: number
 }

@@ -29,6 +29,7 @@ import { resolveBucket as resolveBucketInput } from '../utils/call-input'
 import {
   readLifecycleBucket,
   readLifecycleRule,
+  readLifecycleTag,
   type LooseLifecycleRule
 } from '../utils/request-fields'
 import { isNoLifecycleConfiguration, mapLifecycleError } from '../errors/lifecycle-error-mapper'
@@ -40,6 +41,7 @@ import {
   objectEntries,
   toText
 } from '../utils/prototype-guard'
+import { taggedFilter } from '../utils/lifecycle-filter'
 import { verdictOf } from '../utils/settle-or-cut'
 
 /**
@@ -67,6 +69,22 @@ function ruleInvalid(reason: string): StorageException {
   return new StorageException(STORAGE_ERROR_CODES.STORAGE_LIFECYCLE_RULE_INVALID, undefined, {
     reason
   })
+}
+
+/** The most characters S3 allows in a tag key and in a tag value. */
+const MAX_TAG_KEY_LENGTH = 128
+const MAX_TAG_VALUE_LENGTH = 256
+
+/** A tag filter is a key of 1 to 128 characters and a value of 0 to 256, both strings (the S3 limits). */
+function assertTag(tag: { key?: unknown; value?: unknown }): { Key: string; Value: string } {
+  const { key, value } = tag
+  if (typeof key !== 'string' || key.length < 1 || key.length > MAX_TAG_KEY_LENGTH) {
+    throw ruleInvalid(`A tag key is a string of 1 to ${toText(MAX_TAG_KEY_LENGTH)} characters`)
+  }
+  if (typeof value !== 'string' || value.length > MAX_TAG_VALUE_LENGTH) {
+    throw ruleInvalid(`A tag value is a string of up to ${toText(MAX_TAG_VALUE_LENGTH)} characters`)
+  }
+  return { Key: key, Value: value }
 }
 
 /** A day count must be a positive integer, whichever rule it belongs to. */
@@ -124,7 +142,8 @@ export class BucketLifecycleService {
    * Adds the expiration or multipart-abort rule, or replaces the rule with the same id, and writes
    * the full set back. Rules with other ids are sent exactly as they were read.
    *
-   * @param input - The rule id, key prefix and either `expirationDays` or `abortIncompleteMultipartDays`.
+   * @param input - The rule id, key prefix and either `expirationDays` (with an optional `tag` filter) or
+   *   `abortIncompleteMultipartDays`, which refuses a tag.
    * @param scoped - Optional per-call bucket override.
    * @throws StorageException `STORAGE_LIFECYCLE_RULE_INVALID` for a bad id, prefix or day count, or an id
    *   that names a rule outside `keyPrefix`;
@@ -303,6 +322,9 @@ export class BucketLifecycleService {
       if (rule.expirationDays !== undefined) {
         throw ruleInvalid('Give exactly one of expirationDays and abortIncompleteMultipartDays')
       }
+      if (rule.tag !== undefined) {
+        throw ruleInvalid('A multipart-abort rule cannot filter on a tag')
+      }
       if (typeof rule.prefix !== 'string') {
         throw ruleInvalid('Prefix must be a string')
       }
@@ -317,14 +339,18 @@ export class BucketLifecycleService {
         AbortIncompleteMultipartUpload: { DaysAfterInitiation: rule.abortIncompleteMultipartDays }
       }
     }
-    if (typeof rule.prefix !== 'string' || rule.prefix.length === 0) {
+    const tag = rule.tag === undefined ? undefined : readLifecycleTag(rule.tag)
+    if (typeof rule.prefix !== 'string' || (rule.prefix.length === 0 && tag === undefined)) {
       throw ruleInvalid('Prefix must be a non-empty string')
     }
     assertDays('expirationDays', rule.expirationDays)
+    // The tag narrows the rule, so an empty prefix is the module's namespace and still deletes only tagged objects.
+    const prefix =
+      rule.prefix === '' ? this.keyResolver.getPrefix() : this.keyResolver.normalize(rule.prefix)
     return {
       ID: id,
       Status: 'Enabled',
-      Filter: { Prefix: this.keyResolver.normalize(rule.prefix) },
+      Filter: tag === undefined ? { Prefix: prefix } : taggedFilter(prefix, assertTag(tag)),
       Expiration: { Days: rule.expirationDays }
     }
   }

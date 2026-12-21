@@ -36,3 +36,21 @@ export const DEFAULT_MAX_USAGE_PAGES = 10
 
 /** The most list pages one `measureUsage` call may be configured to read. */
 export const MAX_USAGE_PAGES_CEILING = 100
+
+/** The providers whose tagging was measured or documented, the only ones the cleanup may name. */
+export const ABANDONED_CLEANUP_PROVIDERS = ['aws-s3', 'minio'] as const
+
+/** The tag every single-`PUT` upload carries until it is confirmed. */
+export const PENDING_TAG = 'bymax-upload=pending'
+
+/** The tag as the lifecycle rule filters on it. */
+export const PENDING_TAG_FILTER = { Key: 'bymax-upload', Value: 'pending' } as const
+
+/** Seconds in the day a lifecycle rule counts in. */
+export const SECONDS_PER_DAY = 86_400
+
+/** Time the host may take between the `PUT` and `confirm` when none is configured, in seconds. */
+export const DEFAULT_CONFIRM_WINDOW_SECONDS = SECONDS_PER_DAY
+
+/** The longest expiry the cleanup may be configured with, in days. */
+export const MAX_EXPIRE_AFTER_DAYS = 3650

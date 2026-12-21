@@ -75,11 +75,13 @@ export const UPLOAD_KEYS = keysOf<UploadOptions>()([
   'onProgress'
 ])
 const LIFECYCLE_BUCKET_KEYS = keysOf<LifecycleBucketOptions>()(['bucket'])
+const LIFECYCLE_TAG_KEYS = /*#__PURE__*/ literal(['key', 'value'])
 const LIFECYCLE_RULE_KEYS = /*#__PURE__*/ literal([
   'id',
   'prefix',
   'expirationDays',
-  'abortIncompleteMultipartDays'
+  'abortIncompleteMultipartDays',
+  'tag'
 ])
 
 /** The fields of a lifecycle rule as a caller may pass them, whichever of the two rule shapes it is. */
@@ -88,6 +90,7 @@ export interface LooseLifecycleRule {
   prefix?: unknown
   expirationDays?: unknown
   abortIncompleteMultipartDays?: unknown
+  tag?: unknown
 }
 
 /** One read of the optional per-call bucket and abort signal; absent options read as no fields. */
@@ -123,6 +126,14 @@ export function readDeleteMany(options?: DeleteManyOptions): DeleteManyOptions {
 /** One read of the optional per-call bucket of a lifecycle call. */
 export function readLifecycleBucket(options?: LifecycleBucketOptions): LifecycleBucketOptions {
   return readOnce<LifecycleBucketOptions, 'bucket'>(options ?? {}, LIFECYCLE_BUCKET_KEYS)
+}
+
+/** One read of the key and value of a lifecycle tag filter. */
+export function readLifecycleTag(tag: unknown): { key?: unknown; value?: unknown } {
+  return readOnce<{ key?: unknown; value?: unknown }, 'key' | 'value'>(
+    typeof tag === 'object' && tag !== null ? tag : {},
+    LIFECYCLE_TAG_KEYS
+  )
 }
 
 /** One read of the fields of a lifecycle rule, of either shape. */
