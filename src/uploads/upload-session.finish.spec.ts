@@ -263,6 +263,18 @@ describe('confirm with the cleanup of unconfirmed uploads on', () => {
     expect(sent()).toEqual(['HeadObject', 'GetObjectTagging'])
   })
 
+  it('keeps a host tag that has the pending value under another key', async () => {
+    const host = { Key: 'state', Value: 'pending' }
+    const { service, sent, inputs } = setup(tagged(host, PENDING), undefined, true, cleanup)
+    await service.confirm(confirm())
+    expect(sent()).toEqual(['HeadObject', 'GetObjectTagging', 'PutObjectTagging'])
+    expect(inputs()[2]).toEqual({
+      Bucket: 'bucket',
+      Key: `app/${KEY}`,
+      Tagging: { TagSet: [host] }
+    })
+  })
+
   it('leaves an object with no tags alone, however often it is confirmed', async () => {
     const { service, sent } = setup({}, undefined, true, cleanup)
     await service.confirm(confirm())

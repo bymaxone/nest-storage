@@ -11,7 +11,11 @@ import { BucketLifecycleService } from '../server/services/bucket-lifecycle.serv
 import { KeyResolverService } from '../server/services/key-resolver.service'
 import { STORAGE_ERROR_CODES } from '../shared/constants/error-codes.constants'
 import { abandonedUploadRule } from './abandoned-cleanup'
-import { resolveAbandonedCleanup, resolveUploadsOptions } from './resolve-uploads-options'
+import {
+  readUploadsOptions,
+  resolveAbandonedCleanup,
+  resolveUploadsOptions
+} from './resolve-uploads-options'
 
 const core = applyDefaults({
   endpoint: 'https://s3.example.com',
@@ -31,6 +35,24 @@ function codeOf(work: () => unknown): unknown {
 }
 
 const REFUSED = STORAGE_ERROR_CODES.STORAGE_INVALID_CONFIG
+
+/** The reason a refusal gives in its response body. */
+function reasonIn(error: unknown): unknown {
+  const body = (
+    error as { getResponse(): { error: { details?: { reason?: unknown } } } }
+  ).getResponse()
+  return body.error.details?.reason
+}
+
+/** The reason of the error `work` throws, or `undefined` when it throws nothing. */
+function reasonOf(work: () => unknown): unknown {
+  try {
+    work()
+  } catch (error) {
+    return reasonIn(error)
+  }
+  return undefined
+}
 
 describe('abandonedCleanup options', () => {
   it('stays off when absent and applies the default confirm window when given', () => {
@@ -58,6 +80,64 @@ describe('abandonedCleanup options', () => {
     ]
   ])('refuses %s at boot', (_name, value) => {
     expect(codeOf(() => resolveAbandonedCleanup(value))).toBe(REFUSED)
+  })
+
+  it.each([
+    ['not an object', 'yes', 'abandonedCleanup must be an object'],
+    [
+      'an unlisted provider',
+      { provider: 'r2', expireAfterDays: 9 },
+      'abandonedCleanup.provider must be one of aws-s3, minio'
+    ],
+    [
+      'fractional days',
+      { provider: 'aws-s3', expireAfterDays: 2.5 },
+      'abandonedCleanup.expireAfterDays must be a whole number from 1 to 3650'
+    ],
+    [
+      'a negative window',
+      { provider: 'aws-s3', expireAfterDays: 9, confirmWindowSeconds: -1 },
+      'abandonedCleanup.confirmWindowSeconds must be a whole number from 0 to 315360000'
+    ],
+    [
+      'days that the URL and window outlast',
+      { provider: 'aws-s3', expireAfterDays: 2 },
+      'abandonedCleanup.expireAfterDays must exceed 2, the days that uploadTtlSeconds plus confirmWindowSeconds take'
+    ]
+  ])('says why it refuses %s', (_name, value, reason) => {
+    expect(reasonOf(() => resolveAbandonedCleanup(value))).toBe(reason)
+  })
+
+  it('accepts a confirm window of many days when the days outlast it', () => {
+    expect(
+      resolveAbandonedCleanup({
+        provider: 'aws-s3',
+        expireAfterDays: 3650,
+        confirmWindowSeconds: 3_000_000
+      }).confirmWindowSeconds
+    ).toBe(3_000_000)
+  })
+
+  it('says the options of the cleanup could not be read, and why', () => {
+    const cause = new Error('boom')
+    const trap = Object.defineProperty({}, 'provider', {
+      get: () => {
+        throw cause
+      }
+    })
+    let thrown: unknown
+    try {
+      resolveAbandonedCleanup(trap)
+    } catch (error) {
+      thrown = error
+    }
+    expect(reasonIn(thrown)).toBe('abandonedCleanup could not be read')
+    expect((thrown as { cause?: unknown }).cause).toBe(cause)
+  })
+
+  it('hands the cleanup options through the module options as given', () => {
+    const given = { provider: 'minio', expireAfterDays: 4 }
+    expect(readUploadsOptions({ abandonedCleanup: given }).abandonedCleanup).toBe(given)
   })
 
   it('counts the configured upload TTL in the days it requires', () => {
