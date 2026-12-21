@@ -196,12 +196,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/gate"
           cp "$RUNNER_TEMP/package/$TARBALL" "$RUNNER_TEMP/gate/$TARBALL"
           export PACKAGE_TARBALL="$RUNNER_TEMP/gate/$TARBALL"
-          pnpm exec attw "$PACKAGE_TARBALL" --profile esm-only
-          pnpm check:runtime
+          # The type-resolution check, the consumer load and the size budget, through the script CI runs too.
+          pnpm check:package
           # `pnpm size` reads `dist/` and ran in the verify step, together with the published-surface
           # check. They speak for the tarball only if its `dist/` is that directory, byte for byte, so
           # that is checked here.
-          pnpm size
           extracted="$RUNNER_TEMP/gate/extracted"
           mkdir -p "$extracted"
           tar -xzf "$PACKAGE_TARBALL" -C "$extracted"
