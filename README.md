@@ -903,8 +903,13 @@ The rule filters on the prefix and the tag together, so it stays inside the modu
   tags the upload, and `confirm` removes the tag only on an instance that has it. An upload that crosses
   that line is confirmed and stays tagged, and a rule installed later expires it. Replace every instance
   in one step rather than a rolling deploy, and remove the rule before turning the option off.
-- **The credential needs tagging permissions.** The upload carries a tag and `confirm` deletes it, so the
-  credential needs `s3:PutObjectTagging` and `s3:DeleteObjectTagging` on the bucket.
+- **The credential needs tagging permissions.** The upload carries a tag and `confirm` removes it, so the
+  credential needs `s3:GetObjectTagging`, `s3:PutObjectTagging` and `s3:DeleteObjectTagging` on the bucket.
+  `confirm` removes only that tag and writes the others back as they were; it reads the tags and then
+  writes them, so a tag a host adds between the two calls can be lost. A tag set the provider answers
+  in a shape that is not a list of key and value strings makes `confirm` fail with `STORAGE_PROVIDER_ERROR`, so
+  the failure is seen and the call can be repeated, instead of `confirm` answering as done while the object is
+  still marked for expiry.
 - **Expiry is asynchronous.** The store gives no time for it. Where the tag is gone when the rule runs, the
   object stays; where `confirm` runs after expiry, it answers `STORAGE_OBJECT_NOT_FOUND`.
 

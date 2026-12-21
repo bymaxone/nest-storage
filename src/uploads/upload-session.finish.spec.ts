@@ -229,11 +229,73 @@ describe('complete', () => {
 describe('confirm with the cleanup of unconfirmed uploads on', () => {
   const cleanup = { provider: 'minio', expireAfterDays: 3, confirmWindowSeconds: 86_400 } as const
 
+  const PENDING = { Key: 'bymax-upload', Value: 'pending' }
+  const tagged = (...TagSet: unknown[]): Answers => ({ GetObjectTaggingCommand: { TagSet } })
+
   it('removes the pending tag once the object is accepted', async () => {
-    const { service, sent, inputs } = setup({}, undefined, true, cleanup)
+    const { service, sent, inputs } = setup(tagged(PENDING), undefined, true, cleanup)
     await service.confirm(confirm())
-    expect(sent()).toEqual(['HeadObject', 'DeleteObjectTagging'])
-    expect(inputs()[1]).toEqual({ Bucket: 'bucket', Key: `app/${KEY}` })
+    expect(sent()).toEqual(['HeadObject', 'GetObjectTagging', 'DeleteObjectTagging'])
+    expect(inputs()[2]).toEqual({ Bucket: 'bucket', Key: `app/${KEY}` })
+  })
+
+  it('writes back the tags of the host, in their order and with their values', async () => {
+    const host = [
+      { Key: 'team', Value: 'a b' },
+      { Key: 'bymax-upload', Value: 'Pending' },
+      { Key: 'zone', Value: '' }
+    ]
+    const answers = tagged(host[0], PENDING, host[1], host[2])
+    const { service, sent, inputs } = setup(answers, undefined, true, cleanup)
+    await service.confirm(confirm())
+    expect(sent()).toEqual(['HeadObject', 'GetObjectTagging', 'PutObjectTagging'])
+    expect(inputs()[2]).toEqual({
+      Bucket: 'bucket',
+      Key: `app/${KEY}`,
+      Tagging: { TagSet: host }
+    })
+  })
+
+  it('leaves an object alone that no longer carries the pending tag', async () => {
+    const host = { Key: 'bymax-upload', Value: 'done' }
+    const { service, sent } = setup(tagged(host), undefined, true, cleanup)
+    await service.confirm(confirm())
+    expect(sent()).toEqual(['HeadObject', 'GetObjectTagging'])
+  })
+
+  it('leaves an object with no tags alone, however often it is confirmed', async () => {
+    const { service, sent } = setup({}, undefined, true, cleanup)
+    await service.confirm(confirm())
+    await service.confirm(confirm())
+    expect(sent()).toEqual(['HeadObject', 'GetObjectTagging', 'HeadObject', 'GetObjectTagging'])
+  })
+
+  it.each([
+    ['a tag set that is not a list', { GetObjectTaggingCommand: { TagSet: 'x' } }],
+    ['a tag with no value', tagged({ Key: 'k' })],
+    ['a tag that is not an object', tagged(7)]
+  ])('keeps the tag and reports the failure for %s', async (_, answers) => {
+    const { service, sent } = setup(answers, undefined, true, cleanup)
+    const error = await refusal(service.confirm(confirm()))
+    expect(error.code).toBe(STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR)
+    expect(sent()).toEqual(['HeadObject', 'GetObjectTagging'])
+  })
+
+  it('keeps the tag and reports the failure when the tags cannot be read', async () => {
+    const down = Object.assign(new Error('down'), { name: 'InternalError' })
+    const { service, sent } = setup({ GetObjectTaggingCommand: down }, undefined, true, cleanup)
+    const error = await refusal(service.confirm(confirm()))
+    expect(error.code).toBe(STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR)
+    expect(sent()).toEqual(['HeadObject', 'GetObjectTagging'])
+  })
+
+  it('keeps the tag and reports the failure when the others cannot be written back', async () => {
+    const down = Object.assign(new Error('down'), { name: 'InternalError' })
+    const answers = { ...tagged(PENDING, { Key: 'k', Value: 'v' }), PutObjectTaggingCommand: down }
+    const { service, sent } = setup(answers, undefined, true, cleanup)
+    const error = await refusal(service.confirm(confirm()))
+    expect(error.code).toBe(STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR)
+    expect(sent()).toEqual(['HeadObject', 'GetObjectTagging', 'PutObjectTagging'])
   })
 
   it('keeps the object and its tag, so it can still expire, when the quota cannot be asked', async () => {
@@ -254,10 +316,11 @@ describe('confirm with the cleanup of unconfirmed uploads on', () => {
 
   it('keeps the tag and reports the failure when it cannot be removed', async () => {
     const down = Object.assign(new Error('down'), { name: 'InternalError' })
-    const { service, sent } = setup({ DeleteObjectTaggingCommand: down }, undefined, true, cleanup)
+    const answers = { ...tagged(PENDING), DeleteObjectTaggingCommand: down }
+    const { service, sent } = setup(answers, undefined, true, cleanup)
     const error = await refusal(service.confirm(confirm()))
     expect(error.code).toBe(STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR)
-    expect(sent()).toEqual(['HeadObject', 'DeleteObjectTagging'])
+    expect(sent()).toEqual(['HeadObject', 'GetObjectTagging', 'DeleteObjectTagging'])
   })
 
   it('leaves the tag alone when the cleanup is off', async () => {

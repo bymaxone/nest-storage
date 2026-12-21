@@ -7,20 +7,25 @@ import {
   AbortMultipartUploadCommand,
   CompleteMultipartUploadCommand,
   DeleteObjectTaggingCommand,
+  GetObjectTaggingCommand,
   HeadObjectCommand,
-  type S3Client
+  PutObjectTaggingCommand,
+  type S3Client,
+  type Tag
 } from '@aws-sdk/client-s3'
 import { STORAGE_ERROR_CODES } from '../shared/constants/error-codes.constants'
 import type { ResolvedBymaxStorageOptions } from '../server/config/resolved-options'
 import { mapAwsError } from '../server/errors/aws-error-mapper'
 import { StorageException } from '../server/errors/storage-exception'
 import { sendOptions } from '../server/utils/abort-support'
-import { readField } from '../server/utils/read-once'
+import { arrayIsArray } from '../server/utils/prototype-guard'
+import { readField, readOptionalField } from '../server/utils/read-once'
 import { verdictOf } from '../server/utils/settle-or-cut'
 import type { CallDeadline } from './call-deadline'
 import type { GivenPart } from './upload-inputs'
 import { mismatch, toStoredObject, type StoredObject } from './upload-object'
 import { createMultipartCommand } from './upload-presign'
+import { PENDING_TAG_FILTER } from './uploads.constants'
 
 /** What the provider answers about parts it will not put together. */
 const REFUSED_PARTS = ['InvalidPart', 'InvalidPartOrder', 'EntityTooSmall']
@@ -204,8 +209,31 @@ export async function lookUp(client: S3Client, object: Checked): Promise<StoredO
 }
 
 /**
- * Removes the tags of a confirmed object, which ends its eligibility for the cleanup of unconfirmed
- * uploads. An object with no tags answers the same.
+ * The tag set an answer carries, each tag as the provider gave it.
+ *
+ * @throws StorageException `STORAGE_PROVIDER_ERROR` for a tag set that is not a list of key and value
+ * strings. The answer is never read as "no tags": that would end the call as done while the object is
+ * still marked for expiry, so it fails visibly, the tag stays and the call can be repeated.
+ */
+function tagSetOf(answer: unknown, details: Record<string, unknown>): Tag[] {
+  const set = readOptionalField(answer, 'TagSet') ?? []
+  const tags: Tag[] = []
+  for (const entry of arrayIsArray(set) ? set : [undefined]) {
+    const Key = readOptionalField(entry, 'Key')
+    const Value = readOptionalField(entry, 'Value')
+    if (typeof Key !== 'string' || typeof Value !== 'string') {
+      throw new StorageException(STORAGE_ERROR_CODES.STORAGE_PROVIDER_ERROR, undefined, details)
+    }
+    tags.push({ Key, Value })
+  }
+  return tags
+}
+
+/**
+ * Ends the eligibility of a confirmed object for the cleanup of unconfirmed uploads by removing the
+ * pending tag, and only that one: a tag whose key and value are not exactly what the module wrote stays,
+ * in its order and with its values. An object that no longer carries the pending tag is left alone.
+ * The tags are read and then written back, so a tag the host adds in between can be lost.
  *
  * @param client - The module's client.
  * @param object - The confirmed object.
@@ -213,6 +241,23 @@ export async function lookUp(client: S3Client, object: Checked): Promise<StoredO
  * it can still expire and the call can be repeated.
  */
 export async function clearPendingTag(client: S3Client, object: Checked): Promise<void> {
-  const command = new DeleteObjectTaggingCommand({ Bucket: object.bucket, Key: object.finalKey })
-  await verdictOf(ask(() => client.send(command, sendOptions(object.deadline.signal)), object))
+  const target = { Bucket: object.bucket, Key: object.finalKey }
+  const options = sendOptions(object.deadline.signal)
+  const read = await verdictOf(
+    ask(() => client.send(new GetObjectTaggingCommand(target), options), object)
+  )
+  const tags = tagSetOf(read, object.details)
+  const TagSet = tags.filter(
+    (t) => t.Key !== PENDING_TAG_FILTER.Key || t.Value !== PENDING_TAG_FILTER.Value
+  )
+  if (TagSet.length === tags.length) return
+  await verdictOf(
+    ask(
+      () =>
+        TagSet.length === 0
+          ? client.send(new DeleteObjectTaggingCommand(target), options)
+          : client.send(new PutObjectTaggingCommand({ ...target, Tagging: { TagSet } }), options),
+      object
+    )
+  )
 }

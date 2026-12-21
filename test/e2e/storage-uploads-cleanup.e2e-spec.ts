@@ -7,7 +7,9 @@
 import {
   GetObjectTaggingCommand,
   PutBucketLifecycleConfigurationCommand,
-  type S3Client
+  PutObjectTaggingCommand,
+  type S3Client,
+  type Tag
 } from '@aws-sdk/client-s3'
 import { Global, Module } from '@nestjs/common'
 import { Test, type TestingModule } from '@nestjs/testing'
@@ -123,6 +125,37 @@ describe('Storage E2E — cleanup of unconfirmed uploads', () => {
       expected: { contentType: 'text/plain', sizeBytes: 5 }
     })
     expect(await tagsOf(plan.key)).toEqual({})
+  })
+
+  it('keeps the tags a host added, in their order, and confirms again without touching them', async () => {
+    const plan = await begin()
+    await send(plan.url, 'first', plan.requiredHeaders)
+    const Key = `${KEY_PREFIX}${plan.key}`
+    const host = [
+      { Key: 'team', Value: 'a b' },
+      { Key: 'zone', Value: '' }
+    ]
+    await client.send(
+      new PutObjectTaggingCommand({
+        Bucket: minio.bucket,
+        Key,
+        Tagging: {
+          TagSet: [host[0] as Tag, { Key: 'bymax-upload', Value: 'pending' }, host[1] as Tag]
+        }
+      })
+    )
+    const request = {
+      scope: SCOPE,
+      actor: ACTOR,
+      key: plan.key,
+      expected: { contentType: 'text/plain', sizeBytes: 5 }
+    }
+    await uploads.confirm(request)
+    const read = async (): Promise<Tag[]> =>
+      (await client.send(new GetObjectTaggingCommand({ Bucket: minio.bucket, Key }))).TagSet ?? []
+    expect(await read()).toEqual(host)
+    await uploads.confirm(request)
+    expect(await read()).toEqual(host)
   })
 
   it('leaves nothing behind when the confirm refuses the object', async () => {

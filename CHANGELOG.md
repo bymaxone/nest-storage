@@ -16,7 +16,8 @@ note on each entry is the compatibility contract — read it, not the number.
 ### Added
 
 - `abandonedCleanup` on the uploads module, off by default: a single-`PUT` upload is tagged
-  `bymax-upload=pending` when it is planned (the header is signed into the URL), `confirm` removes the tag, and
+  `bymax-upload=pending` when it is planned (the header is signed into the URL), `confirm` removes that tag alone (it reads the tags first and writes the others back, so it needs
+  `s3:GetObjectTagging` as well as the put and delete permissions), and
   `abandonedUploadRuleInput(options, { id, prefix })` builds the input that `BucketLifecycleService.upsert` takes to
   install the rule that expires what is still tagged (it merges with the bucket's other rules), and
   `abandonedUploadRule(options, { id, prefix })` builds the provider-shaped rule. `upsert` takes an optional

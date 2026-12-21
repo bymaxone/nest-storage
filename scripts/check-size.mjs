@@ -30,7 +30,7 @@ const BUDGETS = [
   {
     name: 'uploads (scoped upload session, with the chunks it shares with the server entry)',
     path: 'dist/uploads/index.mjs',
-    brotli: 28_245
+    brotli: 28_440
   },
   {
     name: 'admin (read-only description, with the chunks it shares with the server entry)',
