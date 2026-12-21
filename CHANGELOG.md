@@ -13,6 +13,8 @@ note on each entry is the compatibility contract — read it, not the number.
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-21
+
 ### Added
 
 - `abandonedCleanup` on the uploads module, off by default: a single-`PUT` upload is tagged
@@ -23,9 +25,14 @@ note on each entry is the compatibility contract — read it, not the number.
   `abandonedUploadRule(options, { id, prefix })` builds the provider-shaped rule. `upsert` takes an optional
   `tag: { key, value }` on an expiration rule. Only
   `aws-s3` and `minio` are accepted as `provider`, and the boot refuses `expireAfterDays` that does not exceed the
-  upload URL lifetime plus `confirmWindowSeconds`. **Apply to a derived backend:** additive and opt-in; nothing
-  changes until the option is given. With it on, a client that sends a plan's `requiredHeaders` already sends the
-  tag; one that builds its own headers must add `x-amz-tagging`.
+  upload URL lifetime plus `confirmWindowSeconds`.
+
+#### Apply to a derived backend
+
+Additive and opt-in: nothing changes until `abandonedCleanup` is given. With it on, a client that sends a plan's
+`requiredHeaders` already sends the tag; one that builds its own headers must add `x-amz-tagging`. The credential
+that confirms uploads then needs `s3:GetObjectTagging`, `s3:PutObjectTagging` and `s3:DeleteObjectTagging`, and the
+host installs the expiration rule once with `BucketLifecycleService.upsert`.
 
 ## [1.3.3] - 2026-12-20
 
@@ -1763,4 +1770,5 @@ have regressed from. They are kept because the reasoning is worth having.
 [1.3.1]: https://github.com/bymaxone/nest-storage/compare/v1.3.0...v1.3.1
 [1.3.2]: https://github.com/bymaxone/nest-storage/compare/v1.3.1...v1.3.2
 [1.3.3]: https://github.com/bymaxone/nest-storage/compare/v1.3.2...v1.3.3
-[Unreleased]: https://github.com/bymaxone/nest-storage/compare/v1.3.3...HEAD
+[1.3.4]: https://github.com/bymaxone/nest-storage/compare/v1.3.3...v1.3.4
+[Unreleased]: https://github.com/bymaxone/nest-storage/compare/v1.3.4...HEAD
