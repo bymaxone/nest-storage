@@ -30,6 +30,9 @@ jobs:
       run-format-check: true
       run-build: false # build + integrity + size verified in the `verify` job below
       unit-command: pnpm test:cov:all
+      # The type-resolution check, the consumer load and the size budget, run on the packed tarball.
+      # release.yml runs the same script.
+      package-gates-command: pnpm check:package
       run-mutation: true
       mutation-inventory: enforce
       mutation-dispatch: true
