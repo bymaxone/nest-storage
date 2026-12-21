@@ -57,7 +57,7 @@ describe('readScope', () => {
   })
 
   it.each([[undefined], [null], ['a']])('refuses a scope that is %s', (scope) => {
-    expect(refusal(() => readScope(scope as never)).code).toBe(
+    expect(refusal(() => readScope(scope)).code).toBe(
       STORAGE_ERROR_CODES.STORAGE_SCOPE_INVALID
     )
   })
