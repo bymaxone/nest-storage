@@ -111,7 +111,7 @@ describe('StorageService — upload metadata', () => {
         }
       })
 
-      const thrown = await service.upload(request as never).catch((error: unknown) => error)
+      const thrown = await service.upload(request).catch((error: unknown) => error)
 
       expect(thrown).toMatchObject({
         response: { error: { code: 'STORAGE_VALIDATION_FAILED' } },
@@ -154,7 +154,7 @@ describe('StorageService — upload metadata', () => {
       }
     })
 
-    const thrown = await service.upload(request as never).catch((error: unknown) => error)
+    const thrown = await service.upload(request).catch((error: unknown) => error)
 
     expect(thrown).toMatchObject({ response: { error: { code: 'STORAGE_VALIDATION_FAILED' } } })
     expect(stream.destroyed).toBe(true)
