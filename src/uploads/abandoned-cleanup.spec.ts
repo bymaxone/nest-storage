@@ -128,6 +128,13 @@ describe('abandonedUploadRule', () => {
     })
   })
 
+  it('filters on the tag alone when there is no prefix, since And needs two predicates', () => {
+    expect(
+      abandonedUploadRule({ provider: 'aws-s3', expireAfterDays: 3 }, { id: 'r', prefix: '' })
+        .Filter
+    ).toEqual({ Tag: { Key: 'bymax-upload', Value: 'pending' } })
+  })
+
   it('answers to the same check as boot: options boot refuses build no rule', () => {
     const refused = { provider: 'aws-s3', expireAfterDays: 2 } as const
     expect(codeOf(() => resolveAbandonedCleanup(refused))).toBe(REFUSED)

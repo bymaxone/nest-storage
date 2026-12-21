@@ -6,6 +6,7 @@ import type {
   BucketLifecycleRule,
   ExpirationRuleInput
 } from '../server/interfaces/lifecycle-options.interface'
+import { taggedFilter } from '../server/utils/lifecycle-filter'
 import { objectFreeze } from '../server/utils/prototype-guard'
 import type { AbandonedCleanupOptions } from './interfaces/uploads-options.interface'
 import { resolveAbandonedCleanup } from './resolve-uploads-options'
@@ -33,7 +34,7 @@ export function abandonedUploadRule(
   return objectFreeze({
     ID: input.id,
     Status: 'Enabled',
-    Filter: { And: { Prefix: input.prefix, Tags: [{ ...PENDING_TAG_FILTER }] } },
+    Filter: taggedFilter(input.prefix, { ...PENDING_TAG_FILTER }),
     Expiration: { Days: resolved.expireAfterDays }
   })
 }

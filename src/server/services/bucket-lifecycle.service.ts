@@ -41,6 +41,7 @@ import {
   objectEntries,
   toText
 } from '../utils/prototype-guard'
+import { taggedFilter } from '../utils/lifecycle-filter'
 import { verdictOf } from '../utils/settle-or-cut'
 
 /**
@@ -73,17 +74,6 @@ function ruleInvalid(reason: string): StorageException {
 /** The most characters S3 allows in a tag key and in a tag value. */
 const MAX_TAG_KEY_LENGTH = 128
 const MAX_TAG_VALUE_LENGTH = 256
-
-/**
- * The filter of a tagged expiration rule. S3 documents `And` as a logical AND of two or more
- * predicates, so a tag with no prefix to pair it with is a plain `Tag` filter.
- */
-function taggedFilter(
-  prefix: string,
-  tag: { Key: string; Value: string }
-): BucketLifecycleRule['Filter'] {
-  return prefix ? { And: { Prefix: prefix, Tags: [tag] } } : { Tag: tag }
-}
 
 /** A tag filter is a key of 1 to 128 characters and a value of 0 to 256, both strings (the S3 limits). */
 function assertTag(tag: { key?: unknown; value?: unknown }): { Key: string; Value: string } {
