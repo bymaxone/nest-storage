@@ -405,6 +405,27 @@ describe.each(['mimeWhitelist', 'customValidators'])('validation.%s length', (na
     expect(lengthReads).toBe(1)
   })
 
+  it('refuses at boot an array of 1001 entries without reading a single entry', () => {
+    // Scenario: an array reading 1001 long is refused by its length alone; `map` asks `has` before `get`,
+    // so both traps count an index read, and the refusal must come before either runs.
+    let indexReads = 0
+    const isIndex = (key: string | symbol): boolean => typeof key === 'string' && /^\d+$/.test(key)
+    const oversized = new Proxy([] as string[], {
+      get: (target, key): unknown => {
+        if (key === 'length') return 1001
+        if (isIndex(key)) indexReads += 1
+        return Reflect.get(target, key) as unknown
+      },
+      has: (target, key): boolean => {
+        if (isIndex(key)) indexReads += 1
+        return Reflect.has(target, key)
+      }
+    })
+
+    expect(refusedAtBoot({ ...valid, validation: { [name]: oversized } })).toBe(tooMany)
+    expect(indexReads).toBe(0)
+  })
+
   it('accepts an array of exactly 1000 entries', () => {
     const entries =
       name === 'mimeWhitelist'
