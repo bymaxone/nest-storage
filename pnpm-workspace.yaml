@@ -32,12 +32,12 @@ overrides:
   'brace-expansion@1': '^1.1.17'
   # GHSA-6j4f-fj2g-mc7p (CVSS 7.5), GHSA-qhr7-859c-m2p7 (CVSS 7.5) and GHSA-q2hr-2g5m-vwhr
   # (CVSS 5.3) — algorithmic-complexity denial of service in brace expansion. Arrives through
-  # `minimatch` under `archiver` (2.x, via `testcontainers`) and under the lint and test
-  # tooling (5.x); `dependencies` is empty, so nothing here ships it. The floors are the
-  # first releases that clear all three on each line (2.1.7 and 5.0.12). Remove once
-  # `archiver` and `minimatch` resolve at or above them without help.
+  # `minimatch` under `archiver` (2.x, via `testcontainers`); `dependencies` is empty, so
+  # nothing here ships it. The floor is the first release that clears all three on the 2 line
+  # (2.1.7). Remove once `archiver` and `minimatch` resolve at or above it without help. The 5
+  # line has no entry: minimatch 11.0.25 and later ask for ^5.1.6 themselves, and an override
+  # on 5 would keep an older copy that minimatch does not accept.
   'brace-expansion@2': '^2.1.7'
-  'brace-expansion@5': '^5.0.12'
   # GHSA-73wf-gq98-2v4g (CVSS 7.5). Arrives as a transitive of @babel/core, which both
   # `jest` and `@stryker-mutator/*` pull in independently — dropping either would not
   # remove it. `dependencies` is empty, so nothing here ships it. A floor rather than an exact
@@ -121,12 +121,13 @@ overrides:
   # once the parents' own ranges are above these floors.
   'glob@10': '^14.0.2'
   'glob@13': '^14.0.2'
-  # GHSA-3924-r96c-gp9w (low, minimatch 11.0.6 to 11.0.9) raises the minimatch floor to 11.0.10.
-  # The 11 line needs its own entry: parents that ask for ^11 are not matched by the selectors for
-  # older majors.
-  'minimatch@9': '^11.0.10'
-  'minimatch@10': '^11.0.10'
-  'minimatch@11': '^11.0.10'
+  # GHSA-p9q2-3w37-w9wr (medium, 5.9, compile-time CPU denial of service) affects minimatch >=11.0.0
+  # <11.0.25 and is fixed in 11.0.25, so the floor is 11.0.25. It also covers GHSA-3924-r96c-gp9w
+  # (low, 11.0.6 to 11.0.9). The 11 line needs its own entry: parents that ask for ^11 are not
+  # matched by the selectors for older majors.
+  'minimatch@9': '^11.0.25'
+  'minimatch@10': '^11.0.25'
+  'minimatch@11': '^11.0.25'
   # GHSA-7mx3-vvmw-hjmv and GHSA-c4qx-w738-7hr3 (high), and GHSA-37g9-w4hg-h9qr (high, ws below 8.23.0).
   # Arrive through `@nestjs/graphql` and `@apollo/server`, which only the GraphQL boot spec uses;
   # nothing here ships them. Remove once those parents resolve them at or above these floors.
