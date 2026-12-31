@@ -116,11 +116,13 @@ overrides:
   # first patched release. Remove once `mutation-server-protocol` resolves it at or above that.
   'zod@4': '^4.6.6'
   # GHSA-hp5p-9wvv-f553, GHSA-c2rc-mfgr-7g6v and GHSA-ph72-6qx5-m2gq (glob below 15.0.5; the last
-  # is fixed only there) and GHSA-g3hv-75wg-m249 (minimatch >=7 <11.0.1). Arrive only through the
-  # test tooling (`@jest/reporters`, `jest-config`, `jest-runtime` and `test-exclude` under jest's
-  # coverage); `dependencies` is empty, so nothing here ships them. Both glob majors the parents ask
-  # for are raised to the first patched release. Remove once the parents' own ranges are above these
-  # floors.
+  # is fixed only there) and GHSA-g3hv-75wg-m249 (minimatch >=7 <11.0.1). glob arrives only through
+  # the test tooling (`@jest/reporters`, `jest-config`, `jest-runtime` and `test-exclude` under
+  # jest's coverage); minimatch through the lint, mutation and test tooling (`eslint` with
+  # `@eslint/config-array`, `@typescript-eslint/typescript-estree`, `@stryker-mutator/core`,
+  # `test-exclude` and `glob`). `dependencies` is empty, so nothing here ships either. Both glob
+  # majors the parents ask for are raised to the first patched release. Remove once the parents' own
+  # ranges are above these floors.
   'glob@10': '^15.0.5'
   'glob@13': '^15.0.5'
   # GHSA-p9q2-3w37-w9wr (medium, 5.9, compile-time CPU denial of service) affects minimatch >=11.0.0
