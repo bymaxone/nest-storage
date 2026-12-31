@@ -64,11 +64,12 @@ overrides:
   # pinned because either can enter that way. Patched rather than excluded from the scan:
   # the fix is a patch bump within each major, and a scanner told to ignore dev
   # dependencies would stay blind after this advisory is gone.
-  # GHSA-2883-xcg3-v3hh (CVSS 7.5) — `maxTotalMergeKeys` does not bound CPU use for empty
-  # merge sources; 3.15.2 is the first patched 3.x. Reached through `@istanbuljs/load-nyc-config`
-  # under jest's coverage tooling.
-  'js-yaml@3': '^3.15.2'
-  'js-yaml@4': '^4.3.1'
+  # GHSA-2xrw-5p2q-h55j — a defect in js-yaml's merge-key handling, fixed in 3.15.3 and 4.3.3.
+  # 3.x arrives through `@istanbuljs/load-nyc-config` under jest's coverage tooling, 4.x through
+  # `cosmiconfig`; `dependencies` is empty, so nothing here ships either. Each line is raised to
+  # its first patched release. Remove once those parents resolve them at or above these floors.
+  'js-yaml@3': '^3.15.3'
+  'js-yaml@4': '^4.3.3'
   # GHSA-535w-7cp7-47q4, GHSA-qfvm-cv95-jqjf, GHSA-wc9g-mqfw-jrwm (CVSS 7.5 each),
   # GHSA-q7qp-rjg7-q26m (7.5), GHSA-3pph-fpjx-jg34 (5.3) and GHSA-qvfw-j98x-7q72 (3.7) —
   # aborted-upload resource exhaustion and file-size-limit bypass. Arrives through
@@ -114,13 +115,16 @@ overrides:
   # `@stryker-mutator/core`, i.e. the manual mutation gate; nothing here ships it. 4.6.6 is the
   # first patched release. Remove once `mutation-server-protocol` resolves it at or above that.
   'zod@4': '^4.6.6'
-  # GHSA-3g3m-2fjr-6pw4 (glob >=9 <14.0.2) and GHSA-g3hv-75wg-m249 (minimatch >=7 <11.0.1).
-  # Arrive only through the test, mutation and lint tooling (`archiver` under `testcontainers`,
-  # `test-exclude` under jest's coverage); `dependencies` is empty, so nothing here ships them.
-  # Both majors on each line that resolves are raised to the first patched release. Remove
-  # once the parents' own ranges are above these floors.
-  'glob@10': '^14.0.2'
-  'glob@13': '^14.0.2'
+  # GHSA-hp5p-9wvv-f553, GHSA-c2rc-mfgr-7g6v and GHSA-ph72-6qx5-m2gq (glob below 15.0.5; the last
+  # is fixed only there) and GHSA-g3hv-75wg-m249 (minimatch >=7 <11.0.1). glob arrives only through
+  # the test tooling (`@jest/reporters`, `jest-config`, `jest-runtime` and `test-exclude` under
+  # jest's coverage); minimatch through the lint, mutation and test tooling (`eslint` with
+  # `@eslint/config-array`, `@typescript-eslint/typescript-estree`, `@stryker-mutator/core`,
+  # `test-exclude` and `glob`). `dependencies` is empty, so nothing here ships either. Both glob
+  # majors the parents ask for are raised to the first patched release. Remove once the parents' own
+  # ranges are above these floors.
+  'glob@10': '^15.0.5'
+  'glob@13': '^15.0.5'
   # GHSA-p9q2-3w37-w9wr (medium, 5.9, compile-time CPU denial of service) affects minimatch >=11.0.0
   # <11.0.25 and is fixed in 11.0.25, so the floor is 11.0.25. It also covers GHSA-3924-r96c-gp9w
   # (low, 11.0.6 to 11.0.9). The 11 line needs its own entry: parents that ask for ^11 are not
@@ -128,8 +132,13 @@ overrides:
   'minimatch@9': '^11.0.25'
   'minimatch@10': '^11.0.25'
   'minimatch@11': '^11.0.25'
-  # GHSA-7mx3-vvmw-hjmv and GHSA-c4qx-w738-7hr3 (high), and GHSA-37g9-w4hg-h9qr (high, ws below 8.23.0).
-  # Arrive through `@nestjs/graphql` and `@apollo/server`, which only the GraphQL boot spec uses;
-  # nothing here ships them. Remove once those parents resolve them at or above these floors.
+  # GHSA-7mx3-vvmw-hjmv and GHSA-c4qx-w738-7hr3 (high). Arrive through `@nestjs/graphql` and
+  # `@apollo/server`, which only the GraphQL boot spec uses; nothing here ships them. Remove once
+  # those parents resolve them at or above this floor.
   '@graphql-tools/utils@12': '^12.0.2'
-  'ws@8': '^8.23.0'
+  # GHSA-37g9-w4hg-h9qr (high, ws below 8.23.0), GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr (fixed
+  # in 8.23.2). Arrives through `@nestjs/graphql` and `graphql-ws`, which only the GraphQL boot spec
+  # uses; nothing here ships it, and this package declares no dependency or peer on `ws`. The selector
+  # is the whole 8 line, so every 8.x below the floor is raised. Remove once those parents resolve
+  # it at or above 8.23.2.
+  'ws@8': '^8.23.2'
